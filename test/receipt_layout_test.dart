@@ -81,6 +81,19 @@ void main() {
       expect(text, isNot(contains('|')));
     });
 
+    test('hanya footer center dan Amount satu baris bold', () {
+      final lines = ReceiptBuilder.buildReceiptLines(_receipt());
+
+      expect(
+        lines.where((line) => line.center).map((line) => line.text).toList(),
+        ['Terima kasih dan selamat jalan'],
+      );
+      expect(lines[12].text.contains('\n'), isFalse);
+      expect(lines[12].text.length, 32);
+      expect(lines[12].bold, isTrue);
+      expect(lines[12].center, isFalse);
+    });
+
     test('vehicle no tampil bila diisi', () {
       final lines = ReceiptBuilder.buildReceiptLines(
         _receipt(vehicleNo: 'B 1234 XY'),

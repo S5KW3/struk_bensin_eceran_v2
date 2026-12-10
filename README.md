@@ -17,7 +17,10 @@ beserta riwayat transaksi di SQLite dan fitur cetak ulang (reprint).
 - Printer thermal Bluetooth (misalnya Gprinter GP-58N) melalui package
   `print_bluetooth_thermal`. Struktur 58 mm dibangun manual dengan helper
   `leftRight(left, right, 32)` dan `Generator.text`; tidak memakai
-  `PosColumn`/`generator.row` dan tidak ada garis vertical.
+  `PosColumn`/`generator.row` dan tidak ada garis vertical. Hanya footer
+  “Terima kasih” rata center; header, receipt no, dan baris tabel rata kiri.
+  Bold Amount memakai `PosStyles(bold: true)` dalam satu panggilan
+  `generator.text` per baris.
 - Contoh struk cetak cepat dari halaman Pengaturan.
 - Unit test untuk kalkulasi volume, nomor receipt, format teks struk,
   helper `leftRight`, dan struktur 17 baris pada kertas 58 mm.

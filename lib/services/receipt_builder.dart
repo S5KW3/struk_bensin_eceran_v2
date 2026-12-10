@@ -41,8 +41,13 @@ class ReceiptBuilder {
       bold: line.bold,
     );
     final bytes = <int>[];
-    for (final wrapped in wrapReceiptLine(line.text)) {
-      bytes.addAll(generator.text(wrapped, styles: styles));
+    // Satu baris struk = satu panggilan generator.text. Untuk baris normal
+    // (<= 32 karakter) tidak ada loop yang bisa melakukan cetak ganda.
+    final parts = line.text.length <= receiptWidth
+        ? <String>[line.text]
+        : wrapReceiptLine(line.text);
+    for (final part in parts) {
+      bytes.addAll(generator.text(part, styles: styles));
     }
     return bytes;
   }
@@ -53,37 +58,48 @@ class ReceiptBuilder {
   }) {
     final now = printedAt ?? receipt.createdAt;
     final lines = <ReceiptLine>[
-      ReceiptLine(receipt.storeName, bold: true),
+      ReceiptLine(receipt.storeName, bold: true, center: false),
       ..._addressLines(receipt.storeAddress),
       if (receipt.storePhone.trim().isNotEmpty)
-        ReceiptLine('Tlp ${receipt.storePhone}'),
-      const ReceiptLine(''),
+        ReceiptLine('Tlp ${receipt.storePhone}', center: false),
+      const ReceiptLine('', center: false),
       ReceiptLine(
         leftRight(
           '${_two(now.day)}/${_two(now.month)}/${now.year}',
           '${_two(now.hour)}:${_two(now.minute)}',
           receiptWidth,
         ),
+        center: false,
       ),
-      ReceiptLine('Receipt No. :${receipt.receiptNo}'),
-      const ReceiptLine(''),
-      ReceiptLine(leftRight('Pump No.', receipt.pumpNo, receiptWidth)),
-      ReceiptLine(leftRight('Grade', receipt.grade, receiptWidth)),
+      ReceiptLine('Receipt No. :${receipt.receiptNo}', center: false),
+      const ReceiptLine('', center: false),
+      ReceiptLine(
+        leftRight('Pump No.', receipt.pumpNo, receiptWidth),
+        center: false,
+      ),
+      ReceiptLine(
+        leftRight('Grade', receipt.grade, receiptWidth),
+        center: false,
+      ),
       ReceiptLine(
         leftRight('Volume', formatVolume(receipt.volume), receiptWidth),
+        center: false,
       ),
       ReceiptLine(
         leftRight('Unit Price', '${receipt.unitPrice}', receiptWidth),
+        center: false,
       ),
       ReceiptLine(
         leftRight('Amount', '${receipt.amount}', receiptWidth),
         bold: true,
+        center: false,
       ),
-      const ReceiptLine(''),
+      const ReceiptLine('', center: false),
       ReceiptLine(
         leftRight('Vehicle No.', receipt.vehicleDisplay, receiptWidth),
+        center: false,
       ),
-      const ReceiptLine(''),
+      const ReceiptLine('', center: false),
       const ReceiptLine(
         'Terima kasih dan selamat jalan',
         center: true,
@@ -97,7 +113,7 @@ class ReceiptBuilder {
     for (final raw in address.split('\n')) {
       final line = raw.endsWith('\r') ? raw.substring(0, raw.length - 1) : raw;
       if (line.trim().isEmpty) continue;
-      lines.add(ReceiptLine(line));
+      lines.add(ReceiptLine(line, center: false));
     }
     return lines;
   }
