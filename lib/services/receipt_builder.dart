@@ -4,10 +4,18 @@ import '../models/receipt.dart';
 import '../utils/format.dart';
 
 const int receiptWidth = 32;
-// esc_pos_utils_plus memakai grid 12 kolom; 5 + 7 = 12.
-// Pada kertas 58 mm (32 karakter), 5/12 ≈ 13 dan 7/12 ≈ 19 karakter.
-const int labelColumnWidth = 5;
-const int valueColumnWidth = 7;
+
+class ReceiptLine {
+  const ReceiptLine(
+    this.text, {
+    this.bold = false,
+    this.center = false,
+  });
+
+  final String text;
+  final bool bold;
+  final bool center;
+}
 
 class ReceiptBuilder {
   const ReceiptBuilder._();
@@ -19,95 +27,88 @@ class ReceiptBuilder {
 
     void add(List<int> data) => bytes.addAll(data);
 
-    final now = printedAt ?? receipt.createdAt;
-
-    _addCentered(bytes, generator, receipt.storeName, bold: true);
-    _addCentered(bytes, generator, receipt.storeAddress);
-    if (receipt.storePhone.trim().isNotEmpty) {
-      _addCentered(bytes, generator, 'Tlp ${receipt.storePhone}');
+    for (final line in buildReceiptLines(receipt, printedAt: printedAt)) {
+      add(_printLine(generator, line));
     }
-    add(generator.text(''));
-    add(
-      generator.text(
-        '${_twoDigit(now.day)}/${_twoDigit(now.month)}/${now.year}    '
-        '${_twoDigit(now.hour)}:${_twoDigit(now.minute)}',
-        styles: const PosStyles(align: PosAlign.center),
-      ),
-    );
-    _addWrapped(bytes, generator, 'Receipt No. : ${receipt.receiptNo}');
-    add(generator.text('-' * receiptWidth));
-
-    add(_row(generator, 'Pump No.', receipt.pumpNo));
-    add(_row(generator, 'Grade', receipt.grade));
-    add(_row(generator, 'Volume', formatVolume(receipt.volume)));
-    add(_row(generator, 'Unit Price', '${receipt.unitPrice}'));
-    add(_row(generator, 'Amount', '${receipt.amount}'));
-
-    add(generator.text('-' * receiptWidth));
-    _addWrapped(
-      bytes,
-      generator,
-      'Vehicle No. ${receipt.vehicleDisplay}',
-    );
-    add(generator.text(''));
-    add(
-      generator.text(
-        'Terima kasih dan selamat jalan',
-        styles: const PosStyles(align: PosAlign.center),
-      ),
-    );
     add(generator.cut());
 
     return bytes;
   }
 
-  static List<int> _row(Generator generator, String label, String value) {
-    return generator.row([
-      PosColumn(
-        text: fitReceiptColumn(label, labelColumnWidth),
-        width: labelColumnWidth,
-      ),
-      PosColumn(
-        text: fitReceiptColumn(value, 18),
-        width: valueColumnWidth,
-      ),
-    ]);
-  }
-
-  static void _addCentered(
-    List<int> bytes,
-    Generator generator,
-    String text, {
-    bool bold = false,
-  }) {
-    for (final line in wrapReceiptLine(text)) {
-      bytes.addAll(
-        generator.text(
-          line,
-          styles: PosStyles(align: PosAlign.center, bold: bold),
-        ),
-      );
+  static List<int> _printLine(Generator generator, ReceiptLine line) {
+    final styles = PosStyles(
+      align: line.center ? PosAlign.center : PosAlign.left,
+      bold: line.bold,
+    );
+    final bytes = <int>[];
+    for (final wrapped in wrapReceiptLine(line.text)) {
+      bytes.addAll(generator.text(wrapped, styles: styles));
     }
+    return bytes;
   }
 
-  static void _addWrapped(
-    List<int> bytes,
-    Generator generator,
-    String text, {
-    PosAlign align = PosAlign.left,
-    bool bold = false,
+  static List<ReceiptLine> buildReceiptLines(
+    Receipt receipt, {
+    DateTime? printedAt,
   }) {
-    for (final line in wrapReceiptLine(text)) {
-      bytes.addAll(
-        generator.text(
-          line,
-          styles: PosStyles(align: align, bold: bold),
+    final now = printedAt ?? receipt.createdAt;
+    final lines = <ReceiptLine>[
+      ReceiptLine(receipt.storeName, bold: true),
+      ..._addressLines(receipt.storeAddress),
+      if (receipt.storePhone.trim().isNotEmpty)
+        ReceiptLine('Tlp ${receipt.storePhone}'),
+      const ReceiptLine(''),
+      ReceiptLine(
+        leftRight(
+          '${_two(now.day)}/${_two(now.month)}/${now.year}',
+          '${_two(now.hour)}:${_two(now.minute)}',
+          receiptWidth,
         ),
-      );
-    }
+      ),
+      ReceiptLine('Receipt No. :${receipt.receiptNo}'),
+      const ReceiptLine(''),
+      ReceiptLine(leftRight('Pump No.', receipt.pumpNo, receiptWidth)),
+      ReceiptLine(leftRight('Grade', receipt.grade, receiptWidth)),
+      ReceiptLine(
+        leftRight('Volume', formatVolume(receipt.volume), receiptWidth),
+      ),
+      ReceiptLine(
+        leftRight('Unit Price', '${receipt.unitPrice}', receiptWidth),
+      ),
+      ReceiptLine(
+        leftRight('Amount', '${receipt.amount}', receiptWidth),
+        bold: true,
+      ),
+      const ReceiptLine(''),
+      ReceiptLine(
+        leftRight('Vehicle No.', receipt.vehicleDisplay, receiptWidth),
+      ),
+      const ReceiptLine(''),
+      const ReceiptLine(
+        'Terima kasih dan selamat jalan',
+        center: true,
+      ),
+    ];
+    return lines;
   }
 
-  static String _twoDigit(int value) => value.toString().padLeft(2, '0');
+  static List<ReceiptLine> _addressLines(String address) {
+    final lines = <ReceiptLine>[];
+    for (final raw in address.split('\n')) {
+      final line = raw.endsWith('\r') ? raw.substring(0, raw.length - 1) : raw;
+      if (line.trim().isEmpty) continue;
+      lines.add(ReceiptLine(line));
+    }
+    return lines;
+  }
+
+  static String _two(int value) => value.toString().padLeft(2, '0');
+}
+
+String leftRight(String left, String right, int width) {
+  final remaining = width - left.length - right.length;
+  if (remaining < 0) return left + right;
+  return left + (' ' * remaining) + right;
 }
 
 List<String> wrapReceiptLine(String text, {int maxChars = receiptWidth}) {
@@ -134,18 +135,4 @@ List<String> wrapReceiptLine(String text, {int maxChars = receiptWidth}) {
     lines.add(buffer.toString());
   }
   return lines;
-}
-
-String fitReceiptColumn(String text, int maxChars) {
-  if (maxChars <= 0) return '';
-  if (text.runes.length <= maxChars) return text;
-
-  final buffer = StringBuffer();
-  var count = 0;
-  for (final rune in text.runes) {
-    if (count == maxChars) break;
-    buffer.writeCharCode(rune);
-    count++;
-  }
-  return buffer.toString();
 }

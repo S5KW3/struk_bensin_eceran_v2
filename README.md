@@ -15,13 +15,12 @@ beserta riwayat transaksi di SQLite dan fitur cetak ulang (reprint).
 - Simpan transaksi beserta snapshot header toko saat itu ke SQLite.
 - Cetak ulang (reprint) dari riwayat dengan format dan data transaksi yang sama.
 - Printer thermal Bluetooth (misalnya Gprinter GP-58N) melalui package
-  `print_bluetooth_thermal`, memakai `esc_pos_utils_plus` dengan
-  `Generator.row()` untuk baris tabel di kertas 58 mm.
-  Catatan: `esc_pos_utils_plus` memakai grid 12 kolom; lebar 5 + 7 setara
-  proporsi 12/20 karakter pada kertas 58 mm.
+  `print_bluetooth_thermal`. Struktur 58 mm dibangun manual dengan helper
+  `leftRight(left, right, 32)` dan `Generator.text`; tidak memakai
+  `PosColumn`/`generator.row` dan tidak ada garis vertical.
 - Contoh struk cetak cepat dari halaman Pengaturan.
 - Unit test untuk kalkulasi volume, nomor receipt, format teks struk,
-  dan lebar kolom 58 mm.
+  helper `leftRight`, dan struktur 17 baris pada kertas 58 mm.
 
 ## Menjalankan
 

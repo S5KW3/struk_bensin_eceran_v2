@@ -1,29 +1,91 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/services/receipt_builder.dart';
 
+Receipt _receipt({String vehicleNo = ''}) {
+  return Receipt(
+    receiptNo: '020123',
+    storeName: 'SPBU MINI 47-42100',
+    storeAddress: 'Jl. Ahmad Yani km 3\nBalaraja',
+    storePhone: '081300005000',
+    createdAt: DateTime(2026, 12, 10, 9, 30),
+    pumpNo: '01',
+    grade: 'PERTALITE',
+    volume: 1.54,
+    unitPrice: 13000,
+    amount: 20000,
+    vehicleNo: vehicleNo,
+  );
+}
+
 void main() {
-  group('tata letak struk 58 mm', () {
-    test('total grid kolom sesuai 12 dan lebar struk 32', () {
-      expect(receiptWidth, 32);
-      expect(labelColumnWidth + valueColumnWidth, 12);
+  group('leftRight', () {
+    test('menyusun kiri-kanan dengan spasi tepat sampai width 32', () {
+      final line = leftRight('10/12/2026', '09:30', 32);
+
+      expect(line, "10/12/2026${' ' * 17}09:30");
+      expect(line.length, 32);
     });
 
-    test('wrapReceiptLine memotong teks lebih dari 32 karakter', () {
-      final lines = wrapReceiptLine('x' * 40);
+    test('Amount tetap tiga puluh dua karakter', () {
+      final line = leftRight('Amount', '20000', 32);
 
-      expect(lines, hasLength(2));
-      expect(lines.first.length, 32);
-      expect(lines.last.length, 8);
+      expect(line, "Amount${' ' * 21}20000");
+      expect(line.length, 32);
+    });
+  });
+
+  group('struktur struk 58 mm', () {
+    test('menghasilkan 17 baris sesuai struktur', () {
+      final lines = ReceiptBuilder.buildReceiptLines(_receipt());
+
+      expect(lines, hasLength(17));
+      expect(lines.map((line) => line.text).toList(), [
+        'SPBU MINI 47-42100',
+        'Jl. Ahmad Yani km 3',
+        'Balaraja',
+        'Tlp 081300005000',
+        '',
+        leftRight('10/12/2026', '09:30', 32),
+        'Receipt No. :020123',
+        '',
+        leftRight('Pump No.', '01', 32),
+        leftRight('Grade', 'PERTALITE', 32),
+        leftRight('Volume', '1,54', 32),
+        leftRight('Unit Price', '13000', 32),
+        leftRight('Amount', '20000', 32),
+        '',
+        leftRight('Vehicle No.', 'Not Entered', 32),
+        '',
+        'Terima kasih dan selamat jalan',
+      ]);
     });
 
-    test('wrapReceiptLine mempertahankan baris kosong', () {
-      expect(wrapReceiptLine('abc\n\ndef'), ['abc', '', 'def']);
+    test('baris 1 dan 13 bold, baris 17 rata tengah', () {
+      final lines = ReceiptBuilder.buildReceiptLines(_receipt());
+
+      expect(lines[0].bold, isTrue);
+      expect(lines[12].bold, isTrue);
+      expect(lines[16].center, isTrue);
+      expect(lines[1].bold, isFalse);
+      expect(lines[8].bold, isFalse);
     });
 
-    test('fitReceiptColumn memotong nilai kolom', () {
-      expect(fitReceiptColumn('x' * 25, 20).length, 20);
-      expect(fitReceiptColumn('abc', 20), 'abc');
-      expect(fitReceiptColumn('x' * 25, 18).length, 18);
+    test('tidak ada teks terpotong dan tidak ada garis separator', () {
+      final lines = ReceiptBuilder.buildReceiptLines(_receipt());
+      final text = lines.map((line) => line.text).join('\n');
+
+      expect(lines.map((line) => line.text.length), everyElementLessThanOrEqualTo(32));
+      expect(text, isNot(contains('--------------------------------')));
+      expect(text, isNot(contains('|')));
+    });
+
+    test('vehicle no tampil bila diisi', () {
+      final lines = ReceiptBuilder.buildReceiptLines(
+        _receipt(vehicleNo: 'B 1234 XY'),
+      );
+
+      expect(lines[14].text, leftRight('Vehicle No.', 'B 1234 XY', 32));
     });
   });
 }
