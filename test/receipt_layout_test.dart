@@ -75,7 +75,8 @@ void main() {
       final lines = ReceiptBuilder.buildReceiptLines(_receipt());
       final text = lines.map((line) => line.text).join('\n');
 
-      expect(lines.map((line) => line.text.length), everyElementLessThanOrEqualTo(32));
+      final lengths = lines.map((line) => line.text.length).toList();
+      expect(lengths.every((length) => length <= 32), isTrue);
       expect(text, isNot(contains('--------------------------------')));
       expect(text, isNot(contains('|')));
     });
