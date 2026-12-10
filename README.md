@@ -25,6 +25,28 @@ beserta riwayat transaksi di SQLite dan fitur cetak ulang (reprint).
 - Unit test untuk kalkulasi volume, nomor receipt, format teks struk,
   helper `leftRight`, dan struktur 17 baris pada kertas 58 mm.
 
+## Parser template struk
+
+Layout struk kini dijalankan melalui template JSON + `TemplateParser`
+(menjadi `List<ReceiptOp>`) lalu `ReceiptRenderer` (ESC/POS). `ReceiptLine`
+tidak diubah; ukuran karakter disimpan di `TextOp`, sedangkan align right
+diterapkan sebagai leading padding, konsisten dengan `leftRight()` — bukan
+properti `ReceiptLine`.
+
+- Template default dibuat kondisional: baris `Tlp ...` hanya muncul bila
+  `storePhone` tidak kosong, sehingga tetap identik dengan `buildReceiptLines()`
+  lama.
+- QR memakai `generator.qrcode()` dari `esc_pos_utils_plus 2.0.4`
+  (parameter default: center, ukuran 4, correction L); align/bold/size di
+  JSON belum diterapkan untuk QR.
+- `image` dan `barcode` tersedia di model/JSON, tetapi parser belum
+  mendukungnya dan melempar `UnsupportedElementException`; keduanya tidak
+  dipakai di template default.
+- Reprint memakai template aktif; transaksi lama mengikuti template terbaru.
+  Kolom `template_id` pada tabel `receipts` ditunda ke fase berikutnya.
+- Template default dan golden bytes menggunakan `CapabilityProfile.load(name: 'default')`;
+  `esc_pos_utils_plus` dipin exact `2.0.4`.
+
 ## Menjalankan
 
 Dengan Flutter SDK terpasang:
@@ -99,15 +121,24 @@ lib/
   main.dart
   data/database_helper.dart
   models/
+    receipt_line.dart
+    receipt_template.dart
   screens/
-  services/receipt_builder.dart
-  services/thermal_printer.dart
+  services/
+    default_receipt_template.dart
+    receipt_builder.dart
+    receipt_renderer.dart
+    template_parser.dart
+    thermal_printer.dart
   utils/
-test/
-  calculation_test.dart
-  receipt_no_test.dart
-  receipt_text_test.dart
-  receipt_layout_test.dart
+  test/
+    calculation_test.dart
+    receipt_no_test.dart
+    receipt_text_test.dart
+    receipt_layout_test.dart
+    receipt_template_test.dart
+    template_parser_test.dart
+    receipt_renderer_golden_test.dart
 .github/workflows/build.yml
 android/          (project Android Flutter)
 ```
