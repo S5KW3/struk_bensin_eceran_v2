@@ -90,12 +90,8 @@ class _TemplateElementEditorSheetState
   }
 
   void _submit() {
-    final valid = _formKey.currentState?.validate() ?? false;
-    debugPrint('submit: valid=$valid content=${_controller.text}');
-    if (!valid) return;
-    debugPrint('submit: calling onSaved');
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     widget.onSaved(_buildElement(_controller.text));
-    debugPrint('submit: onSaved done');
     Navigator.of(context).pop();
   }
 
