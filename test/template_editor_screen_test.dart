@@ -108,10 +108,7 @@ void main() {
       debugPrint('editable before save: $editableBefore');
       await tester.tap(find.text('Simpan'));
       await tester.pumpAndSettle();
-      debugPrint(
-        'after save: batal=${find.text('Batal').evaluate().length} '
-        'sheets=${find.byType(ModalBottomSheet).evaluate().length}',
-      );
+      debugPrint('after save: batal=${find.text('Batal').evaluate().length}');
       await tester.scrollUntilVisible(
         find.textContaining('Text: Baru'),
         200,
