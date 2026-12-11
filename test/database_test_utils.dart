@@ -1,5 +1,4 @@
 import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/data/database_helper.dart';
 
@@ -37,16 +36,20 @@ Future<Database> openV2Database(String directoryPath) async {
   final path = p.join(directoryPath, 'test.db');
   final v1 = await databaseFactoryFfi.openDatabase(
     path,
-    version: 1,
-    onCreate: createV1Schema,
+    options: OpenDatabaseOptions(
+      version: 1,
+      onCreate: createV1Schema,
+    ),
   );
   await v1.close();
 
   return databaseFactoryFfi.openDatabase(
     path,
-    version: 2,
-    onCreate: _createEmpty,
-    onUpgrade: DatabaseHelper.onUpgrade,
+    options: OpenDatabaseOptions(
+      version: 2,
+      onCreate: _createEmpty,
+      onUpgrade: DatabaseHelper.onUpgrade,
+    ),
   );
 }
 
