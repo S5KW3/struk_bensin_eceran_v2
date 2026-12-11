@@ -106,14 +106,12 @@ void main() {
           .map((element) => (element.widget as EditableText).controller.text)
           .toList();
       debugPrint('editable before save: $editableBefore');
-      debugPrint(
-        'filled buttons: '
-        '${find.byType(FilledButton).evaluate().map((element) { final button = element.widget as FilledButton; final child = button.child; return child is Text ? child.data : null; }).toList()}',
-      );
-      debugPrint('simpan texts: ${find.text('Simpan').evaluate().length}');
-      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Simpan'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+            await tester.scrollUntilVisible(
+              find.widgetWithText(FilledButton, 'Simpan'),
+              300,
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
       await tester.pumpAndSettle();
       debugPrint('after save: batal=${find.text('Batal').evaluate().length}');
       await tester.scrollUntilVisible(
