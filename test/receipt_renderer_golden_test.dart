@@ -107,6 +107,32 @@ Future<List<int>> _legacyBuildBytes(
   return bytes;
 }
 
+Future<List<int>> _renderTemplate(
+  ReceiptTemplate template,
+  Map<String, String> data,
+) async {
+  final ops = const TemplateParser().parse(template, data);
+  return const ReceiptRenderer().render(
+    ops,
+    paperWidth: template.paperWidth,
+  );
+}
+
+bool _containsSequence(List<int> bytes, List<int> sequence) {
+  if (sequence.isEmpty) return true;
+  for (var i = 0; i <= bytes.length - sequence.length; i++) {
+    var matched = true;
+    for (var j = 0; j < sequence.length; j++) {
+      if (bytes[i + j] != sequence[j]) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return true;
+  }
+  return false;
+}
+
 Receipt _receipt({
   String storeName = 'SPBU MINI 47-42100',
   String storeAddress = 'Jl. Ahmad Yani km 3\nBalaraja',
@@ -180,5 +206,73 @@ void main() {
 
     expect(wide, isNot(equals(normal)));
     expect(big, isNot(equals(normal)));
+  });
+
+  test('size wide memakai GS ! 0x10 dan big 0x11', () async {
+    // Catatan: esc_pos_utils_plus 2.0.4 memakai GS ! (0x1D 0x21), bukan
+    // ESC ! (0x1B 0x21), untuk perintah ukuran karakter.
+    final wideBytes = await _renderTemplate(
+      const ReceiptTemplate(
+        paperWidth: 32,
+        elements: [TextElement('WIDE', size: TextSize.wide)],
+      ),
+      const <String, String>{},
+    );
+    expect(
+      _containsSequence(wideBytes, [0x1D, 0x21, 0x10]),
+      isTrue,
+      reason: 'wide harus memakai GS ! 0x10',
+    );
+
+    final bigBytes = await _renderTemplate(
+      const ReceiptTemplate(
+        paperWidth: 32,
+        elements: [TextElement('BIG', size: TextSize.big)],
+      ),
+      const <String, String>{},
+    );
+    expect(
+      _containsSequence(bigBytes, [0x1D, 0x21, 0x11]),
+      isTrue,
+      reason: 'big harus memakai GS ! 0x11',
+    );
+  });
+
+  test('storePhone kosong: tanpa baris Tlp dan bytes identik legacy',
+      () async {
+    final receipt = _receipt(storeAddress: 'Jl. Contoh', storePhone: '');
+    expect(
+      _legacyBuildReceiptLines(receipt)
+          .any((line) => line.text.startsWith('Tlp ')),
+      isFalse,
+    );
+
+    final data = receiptData(receipt);
+    final newBytes = await _renderTemplate(defaultReceiptTemplate(data), data);
+    expect(newBytes, await _legacyBuildBytes(receipt));
+  });
+
+  test('teks panjang memicu wrapReceiptLine dan bytes identik legacy',
+      () async {
+    // Receipt tidak punya field item name; storeName adalah teks terpanjang
+    // yang memakai jalur wrapReceiptLine yang sama.
+    final receipt = _receipt(
+      storeName:
+          'SPBU MINI 47-42100 NAMA TOKO PANJANG DICETAK DENGAN WRAP',
+    );
+    expect(receipt.storeName.length, greaterThan(receiptWidth));
+
+    final data = receiptData(receipt);
+    final newBytes = await _renderTemplate(defaultReceiptTemplate(data), data);
+    expect(newBytes, await _legacyBuildBytes(receipt));
+  });
+
+  test('nama toko non-ASCII "Toko É" bytes identik legacy', () async {
+    final receipt = _receipt(storeName: 'Toko É');
+    final data = receiptData(receipt);
+    expect(data['storeName'], 'Toko É');
+
+    final newBytes = await _renderTemplate(defaultReceiptTemplate(data), data);
+    expect(newBytes, await _legacyBuildBytes(receipt));
   });
 }

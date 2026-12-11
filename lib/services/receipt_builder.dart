@@ -22,6 +22,11 @@ class ReceiptBuilder {
     );
   }
 
+  /// Baris struk versi legacy/orakel.
+  ///
+  /// [build] tidak memanggil metode ini lagi; jalur cetak memakai template,
+  /// parser, dan renderer. Method ini tetap dipakai oleh helper teks
+  /// `buildReceiptText` dan test oracle/golden bytes.
   static List<ReceiptLine> buildReceiptLines(
     Receipt receipt, {
     DateTime? printedAt,
