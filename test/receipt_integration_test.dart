@@ -31,7 +31,7 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
-  Receipt _receipt({required String storePhone}) {
+  Receipt receiptFixture({required String storePhone}) {
     return Receipt(
       receiptNo: '020123',
       storeName: 'SPBU MINI 47-42100',
@@ -47,7 +47,7 @@ void main() {
     );
   }
 
-  Map<String, String> _seedData() {
+  Map<String, String> seedData() {
     const settings = AppSettings();
     return {
       'storeName': settings.storeName,
@@ -56,7 +56,7 @@ void main() {
     };
   }
 
-  Future<List<int>> _render(ReceiptTemplate template, Receipt receipt) async {
+  Future<List<int>> renderTemplate(ReceiptTemplate template, Receipt receipt) async {
     final data = receiptData(receipt);
     final ops = const TemplateParser().parse(template, data);
     return await const ReceiptRenderer().render(
@@ -65,16 +65,16 @@ void main() {
     );
   }
 
-  Future<List<int>> _dbPipeline(Receipt receipt) async {
+  Future<List<int>> runDbPipeline(Receipt receipt) async {
     final template = await resolveReceiptTemplate(db, receipt);
     return ReceiptBuilder.build(receipt, template: template);
   }
 
   test('3.4 storePhone terisi: bytes alur DB identik default in-memory per-receipt',
       () async {
-    final receipt = _receipt(storePhone: '081300005000');
-    final actual = await _dbPipeline(receipt);
-    final expected = await _render(
+    final receipt = receiptFixture(storePhone: '081300005000');
+    final actual = await runDbPipeline(receipt);
+    final expected = await renderTemplate(
       defaultReceiptTemplate(receiptData(receipt)),
       receipt,
     );
@@ -84,10 +84,10 @@ void main() {
 
   test('3.4 storePhone kosong: bytes alur DB identik template default hasil seed '
       '(known limitation Tlp kosong)', () async {
-    final receipt = _receipt(storePhone: '');
-    final actual = await _dbPipeline(receipt);
-    final seeded = await _render(defaultReceiptTemplate(_seedData()), receipt);
-    final legacyPerReceipt = await _render(
+    final receipt = receiptFixture(storePhone: '');
+    final actual = await runDbPipeline(receipt);
+    final seeded = await renderTemplate(defaultReceiptTemplate(seedData()), receipt);
+    final legacyPerReceipt = await renderTemplate(
       defaultReceiptTemplate(receiptData(receipt)),
       receipt,
     );
