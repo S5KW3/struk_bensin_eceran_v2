@@ -1,3 +1,4 @@
+import '../models/app_settings.dart';
 import '../models/receipt.dart';
 import '../models/receipt_line.dart';
 import '../models/receipt_template.dart';
@@ -49,6 +50,46 @@ ReceiptTemplate defaultReceiptTemplate(Map<String, String> data) {
   ];
 
   return ReceiptTemplate(paperWidth: receiptWidth, elements: elements);
+}
+
+/// Template default kanonik memakai [AppSettings] default.
+ReceiptTemplate canonicalDefaultTemplate() {
+  const settings = AppSettings();
+  return _defaultTemplateForPhone(settings.storePhone);
+}
+
+/// True bila struktur elemen sama dengan default, mengabaikan align.
+///
+/// Dipakai untuk menormalkan template default hasil seed yang masih rusak
+/// (mis. header/receiptNo center). Template dengan isi/format berbeda dianggap
+/// custom dan tidak ditimpa.
+bool isDefaultTemplateStructure(ReceiptTemplate template) {
+  if (template.paperWidth != receiptWidth) return false;
+  return _sameStructure(template, _defaultTemplateForPhone('0')) ||
+      _sameStructure(template, _defaultTemplateForPhone(''));
+}
+
+bool _sameStructure(ReceiptTemplate a, ReceiptTemplate b) {
+  if (a.elements.length != b.elements.length) return false;
+  for (var i = 0; i < a.elements.length; i++) {
+    final x = a.elements[i];
+    final y = b.elements[i];
+    if (x.type != y.type ||
+        x.content != y.content ||
+        x.bold != y.bold ||
+        x.size != y.size) {
+      return false;
+    }
+  }
+  return true;
+}
+
+ReceiptTemplate _defaultTemplateForPhone(String phone) {
+  return defaultReceiptTemplate({
+    'storeName': '{{storeName}}',
+    'storeAddress': '{{storeAddress}}',
+    'storePhone': phone,
+  });
 }
 
 String _two(int value) => value.toString().padLeft(2, '0');

@@ -36,6 +36,8 @@ class SpacerOp extends ReceiptOp {
 class TemplateParser {
   const TemplateParser();
 
+  static final RegExp _placeholderPattern = RegExp(r'\{\{([^{}]+)\}\}');
+
   List<ReceiptOp> parse(ReceiptTemplate template, Map<String, String> data) {
     if (template.paperWidth <= 0) {
       throw const FormatException('paperWidth harus positif.');
@@ -68,27 +70,57 @@ class TemplateParser {
     Map<String, String> data,
     int paperWidth,
   ) {
-    final resolved = _resolvePlaceholders(element.content, data);
-    final lines = resolved.split('\n');
     final ops = <TextOp>[];
 
-    for (final raw in lines) {
-      final line = raw.endsWith('\r') ? raw.substring(0, raw.length - 1) : raw;
-      if (line.trim().isEmpty) continue;
+    for (final raw in element.content.split('\n')) {
+      final rawLine = raw.endsWith('\r') ? raw.substring(0, raw.length - 1) : raw;
+      if (rawLine.trim().isEmpty) continue;
 
-      final aligned = _align(line, element.align, paperWidth);
-      ops.add(
-        TextOp(
-          ReceiptLine(
-            aligned,
-            center: element.align == ReceiptAlign.center,
-            bold: element.bold,
-          ),
-          element.size,
-        ),
-      );
+      final placeholders = _placeholderPattern.allMatches(rawLine).toList();
+      if (placeholders.isEmpty) {
+        final line = _resolvePlaceholders(rawLine, data);
+        if (line.trim().isEmpty) continue;
+        _addTextOp(ops, line, element, paperWidth);
+        continue;
+      }
+
+      final allPlaceholdersEmpty = placeholders.every((match) {
+        final key = match.group(1)?.trim() ?? '';
+        if (key.isEmpty) return false;
+        final value = data[key];
+        return value != null && value.trim().isEmpty;
+      });
+      if (allPlaceholdersEmpty) continue;
+
+      final resolved = _resolvePlaceholders(rawLine, data);
+      for (final expanded in resolved.split('\n')) {
+        final line = expanded.endsWith('\r')
+            ? expanded.substring(0, expanded.length - 1)
+            : expanded;
+        if (line.trim().isEmpty) continue;
+        _addTextOp(ops, line, element, paperWidth);
+      }
     }
     return ops;
+  }
+
+  void _addTextOp(
+    List<TextOp> ops,
+    String line,
+    TextElement element,
+    int paperWidth,
+  ) {
+    final aligned = _align(line, element.align, paperWidth);
+    ops.add(
+      TextOp(
+        ReceiptLine(
+          aligned,
+          center: element.align == ReceiptAlign.center,
+          bold: element.bold,
+        ),
+        element.size,
+      ),
+    );
   }
 
   TextOp _parseDivider(

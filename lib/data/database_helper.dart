@@ -5,7 +5,9 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/app_settings.dart';
 import '../models/receipt.dart';
+import '../models/receipt_template.dart';
 import '../services/default_receipt_template.dart';
+import '../services/receipt_template_repository.dart';
 
 class DatabaseHelper {
   DatabaseHelper._();
@@ -100,9 +102,9 @@ class DatabaseHelper {
 
   /// Menyisipkan template default aktif bila tabel masih kosong.
   ///
-  /// Dipanggil setelah skema dibuat dan aman dipanggil ulang.
-  /// Template default dibangun dengan [AppSettings] default
-  /// (storePhone non-empty), sehingga baris Tlp ikut disisipkan.
+  /// Dipanggil setelah skema dibuat dan aman dipanggil ulang. Setelah
+  /// memastikan ada default, memanggil [syncDefaultTemplateIfNeeded] untuk
+  /// memperbaiki template default lama yang masih memakai align center.
   static Future<void> seedDefaultTemplateIfEmpty(Database db) async {
     await db.transaction((txn) async {
       final existing = await txn.query(_receiptTemplatesTable, limit: 1);
@@ -122,6 +124,55 @@ class DatabaseHelper {
         'created_at': now,
         'updated_at': now,
       });
+    });
+
+    await syncDefaultTemplateIfNeeded(db);
+  }
+
+  /// Menyinkronkan template default aktif dengan [canonicalDefaultTemplate].
+  ///
+  /// Hanya template yang strukturnya sama dengan default (mengabaikan align)
+  /// yang ditimpa, sehingga template default hasil seed lama dengan align
+  /// center bisa diperbaiki. Template non-default tidak disentuh.
+  static Future<void> syncDefaultTemplateIfNeeded(Database db) async {
+    final repository = ReceiptTemplateRepository(db);
+    final templates = await repository.getAllTemplates();
+    final canonical = canonicalDefaultTemplate();
+
+    for (final record in templates) {
+      if (!record.isActive) continue;
+      if (!isDefaultTemplateStructure(record.template)) continue;
+      if (jsonEncode(record.template.toJson()) ==
+          jsonEncode(canonical.toJson())) {
+        continue;
+      }
+      await _updateTemplate(db, record.id, canonical);
+    }
+  }
+
+  static Future<void> _updateTemplate(
+    Database db,
+    int id,
+    ReceiptTemplate template,
+  ) async {
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        _receiptTemplatesTable,
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      if (rows.isEmpty) {
+        throw StateError('Template tidak ditemukan: $id');
+      }
+      await txn.update(
+        _receiptTemplatesTable,
+        {
+          'json': jsonEncode(template.toJson()),
+          'updated_at': DateTime.now().millisecondsSinceEpoch,
+        },
+        where: 'id = ?',
+        whereArgs: [id],
+      );
     });
   }
 

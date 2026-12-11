@@ -83,21 +83,19 @@ void main() {
     expect(actual, expected);
   });
 
-  test('3.4 storePhone kosong: bytes alur DB identik template default hasil seed '
-      '(known limitation Tlp kosong)', () async {
-    final receipt = receiptFixture(storePhone: '');
-    final actual = await runDbPipeline(receipt);
-    final seeded = await renderTemplate(defaultReceiptTemplate(seedData()), receipt);
-    final legacyPerReceipt = await renderTemplate(
-      defaultReceiptTemplate(receiptData(receipt)),
-      receipt,
-    );
+  test('3.4 storePhone kosong: bytes alur DB identik legacy tanpa Tlp',
+        () async {
+      final receipt = receiptFixture(storePhone: '');
+      final actual = await runDbPipeline(receipt);
+      final seeded = await renderTemplate(defaultReceiptTemplate(seedData()), receipt);
+      final legacyPerReceipt = await renderTemplate(
+        defaultReceiptTemplate(receiptData(receipt)),
+        receipt,
+      );
 
-    // Template default hasil seed memakai AppSettings default, sehingga memuat
-    // elemen "Tlp {{storePhone}}" dengan nilai kosong. Ini konsekuensi yang
-    // diakui opsi (a) dan harus dibedakan dari jalur lama yang bersifat
-    // kondisional.
-    expect(actual, seeded);
-    expect(actual, isNot(legacyPerReceipt));
-  });
+      // Parser melewati baris "Tlp {{storePhone}}" saat telepon kosong, sehingga
+      // template hasil seed (yang memuat elemen tersebut) tetap identik legacy.
+      expect(actual, seeded);
+      expect(actual, legacyPerReceipt);
+    });
 }
