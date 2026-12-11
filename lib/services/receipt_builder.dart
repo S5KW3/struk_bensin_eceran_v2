@@ -1,5 +1,6 @@
 import '../models/receipt.dart';
 import '../models/receipt_line.dart';
+import '../models/receipt_template.dart';
 import '../utils/format.dart';
 import 'default_receipt_template.dart';
 import 'receipt_renderer.dart';
@@ -10,17 +11,22 @@ export '../models/receipt_line.dart';
 class ReceiptBuilder {
   const ReceiptBuilder._();
 
-  static Future<List<int>> build(Receipt receipt, {DateTime? printedAt}) async {
-    // Jalur cetak baru: default template -> TemplateParser -> ReceiptRenderer.
-    // buildReceiptLines di bawah tetap menjadi oracle untuk test golden bytes.
-    final data = receiptData(receipt, printedAt: printedAt);
-    final template = defaultReceiptTemplate(data);
-    final ops = const TemplateParser().parse(template, data);
-    return const ReceiptRenderer().render(
-      ops,
-      paperWidth: template.paperWidth,
-    );
-  }
+    static Future<List<int>> build(
+      Receipt receipt, {
+      DateTime? printedAt,
+      ReceiptTemplate? template,
+    }) async {
+      // Jalur cetak baru: template dari DB (opsional) -> parser -> renderer.
+      // Jika template tidak diberikan, tetap memakai default in-memory agar
+      // pemanggil lama dan oracle test PR #1/#4 tetap kompatibel.
+      final data = receiptData(receipt, printedAt: printedAt);
+      final resolvedTemplate = template ?? defaultReceiptTemplate(data);
+      final ops = const TemplateParser().parse(resolvedTemplate, data);
+      return const ReceiptRenderer().render(
+        ops,
+        paperWidth: resolvedTemplate.paperWidth,
+      );
+    }
 
   /// Baris struk versi legacy/orakel.
   ///
