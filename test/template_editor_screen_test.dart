@@ -104,9 +104,13 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.check));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 2)),
+      );
       await tester.pumpAndSettle();
 
-      final records = await repository.getAllTemplates();
+      final records =
+          await tester.runAsync(() => repository.getAllTemplates())!;
       final active = records.firstWhere((record) => record.isActive);
       expect(active.template.elements, hasLength(17));
       expect(active.template.elements.last.content, 'Baru');
