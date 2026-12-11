@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/database_helper.dart';
 import '../models/receipt.dart';
 import '../services/receipt_builder.dart';
+import '../services/receipt_template_resolver.dart';
 import '../services/thermal_printer.dart';
 import '../utils/format.dart';
 
@@ -42,7 +43,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
       return;
     }
 
-    final bytes = await ReceiptBuilder.build(receipt);
+    final bytes = await ReceiptBuilder.build(
+      receipt,
+      template: await resolveReceiptTemplate(
+        await DatabaseHelper.instance.database,
+        receipt,
+      ),
+    );
     final result = await ThermalPrinter.printBytes(
       bytes,
       settings.printerMac,

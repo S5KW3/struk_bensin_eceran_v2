@@ -8,6 +8,7 @@ import '../models/app_settings.dart';
 import '../models/receipt.dart';
 import '../utils/format.dart';
 import '../services/receipt_builder.dart';
+import '../services/receipt_template_resolver.dart';
 import '../services/thermal_printer.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -242,7 +243,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       vehicleNo: '',
     );
 
-    final bytes = await ReceiptBuilder.build(receipt);
+    final bytes = await ReceiptBuilder.build(
+      receipt,
+      template: await resolveReceiptTemplate(
+        await _db.database,
+        receipt,
+      ),
+    );
     final result = await ThermalPrinter.printBytes(
       bytes,
       settings.printerMac,

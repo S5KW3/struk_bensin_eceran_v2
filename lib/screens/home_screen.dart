@@ -7,6 +7,7 @@ import '../data/database_helper.dart';
 import '../models/app_settings.dart';
 import '../models/receipt.dart';
 import '../services/receipt_builder.dart';
+import '../services/receipt_template_resolver.dart';
 import '../services/thermal_printer.dart';
 import '../utils/format.dart';
 import '../utils/receipt_no.dart';
@@ -235,7 +236,11 @@ class _HomeScreenState extends State<HomeScreen> {
       await _db.writeSettings(settings);
       await _db.insertReceipt(receipt);
 
-      final bytes = await ReceiptBuilder.build(receipt);
+      final template = await resolveReceiptTemplate(
+        await _db.database,
+        receipt,
+      );
+      final bytes = await ReceiptBuilder.build(receipt, template: template);
       final result = await ThermalPrinter.printBytes(
         bytes,
         settings.printerMac,
