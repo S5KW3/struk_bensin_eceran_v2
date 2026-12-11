@@ -5,7 +5,7 @@ import 'default_receipt_template.dart';
 import 'receipt_renderer.dart';
 import 'template_parser.dart';
 
-export 'models/receipt_line.dart';
+export '../models/receipt_line.dart';
 
 class ReceiptBuilder {
   const ReceiptBuilder._();

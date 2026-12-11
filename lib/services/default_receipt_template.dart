@@ -26,21 +26,21 @@ Map<String, String> receiptData(Receipt receipt, {DateTime? printedAt}) {
 
 ReceiptTemplate defaultReceiptTemplate(Map<String, String> data) {
   final elements = <ReceiptElement>[
-    TextElement('{{storeName}}', bold: true),
-    TextElement('{{storeAddress}}'),
+    const TextElement('{{storeName}}', bold: true),
+    const TextElement('{{storeAddress}}'),
     if ((data['storePhone'] ?? '').trim().isNotEmpty)
-      TextElement('Tlp {{storePhone}}'),
+      const TextElement('Tlp {{storePhone}}'),
     const SpacerElement('1'),
-    TextElement('{{dateTime}}'),
-    TextElement('{{receiptNo}}'),
+    const TextElement('{{dateTime}}'),
+    const TextElement('{{receiptNo}}'),
     const SpacerElement('1'),
-    TextElement('{{pump}}'),
-    TextElement('{{grade}}'),
-    TextElement('{{volume}}'),
-    TextElement('{{unitPrice}}'),
-    TextElement('{{amount}}', bold: true),
+    const TextElement('{{pump}}'),
+    const TextElement('{{grade}}'),
+    const TextElement('{{volume}}'),
+    const TextElement('{{unitPrice}}'),
+    const TextElement('{{amount}}', bold: true),
     const SpacerElement('1'),
-    TextElement('{{vehicle}}'),
+    const TextElement('{{vehicle}}'),
     const SpacerElement('1'),
     const TextElement(
       'Terima kasih dan selamat jalan',

@@ -2,6 +2,7 @@ import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/models/receipt_line.dart';
+import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/services/default_receipt_template.dart';
 import 'package:struk_bensin_eceran/services/receipt_renderer.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
@@ -166,13 +167,13 @@ void main() {
 
   test('size wide/big memakai bytes style berbeda', () async {
     final normal = await const ReceiptRenderer().render(
-      [TextOp(ReceiptLine('X'), TextSize.normal)],
+      [const TextOp(const ReceiptLine('X'), TextSize.normal)],
     );
     final wide = await const ReceiptRenderer().render(
-      [TextOp(ReceiptLine('X'), TextSize.wide)],
+      [const TextOp(const ReceiptLine('X'), TextSize.wide)],
     );
     final big = await const ReceiptRenderer().render(
-      [TextOp(ReceiptLine('X'), TextSize.big)],
+      [const TextOp(const ReceiptLine('X'), TextSize.big)],
     );
 
     expect(wide, isNot(equals(normal)));

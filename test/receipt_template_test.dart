@@ -3,7 +3,7 @@ import 'package:struk_bensin_eceran/models/receipt_template.dart';
 
 void main() {
   test('JSON round-trip semua tipe elemen', () {
-    final template = ReceiptTemplate(
+    const template = ReceiptTemplate(
       paperWidth: 32,
       elements: [
         TextElement(

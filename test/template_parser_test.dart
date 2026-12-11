@@ -85,7 +85,7 @@ void main() {
 
   test('placeholder dan alamat multiline', () {
     final ops = parser.parse(
-      ReceiptTemplate(
+      const ReceiptTemplate(
         elements: [
           TextElement('Halo {{name}}'),
           TextElement('Baris 1\nBaris 2'),
@@ -106,7 +106,7 @@ void main() {
 
   test('placeholder tidak dikenal dipertahankan', () {
     final ops = parser.parse(
-      ReceiptTemplate(elements: [TextElement('Toko {{missing}}')]),
+      const ReceiptTemplate(elements: [TextElement('Toko {{missing}}')]),
       {},
     );
 
@@ -115,7 +115,7 @@ void main() {
 
   test('align right memakai leading padding 32 karakter', () {
     final ops = parser.parse(
-      ReceiptTemplate(elements: [TextElement('01', align: ReceiptAlign.right)]),
+      const ReceiptTemplate(elements: [TextElement('01', align: ReceiptAlign.right)]),
       {},
     );
 
@@ -126,7 +126,7 @@ void main() {
 
   test('size disimpan di TextOp', () {
     final ops = parser.parse(
-      ReceiptTemplate(
+      const ReceiptTemplate(
         elements: [
           TextElement('x', size: TextSize.wide),
           TextElement('y', size: TextSize.big),
@@ -141,7 +141,7 @@ void main() {
 
   test('divider memakai tanda - sampai lebar kertas', () {
     final ops = parser.parse(
-      ReceiptTemplate(elements: [DividerElement('')]),
+      const ReceiptTemplate(elements: [DividerElement('')]),
       {},
     );
 
@@ -150,7 +150,7 @@ void main() {
 
   test('spacer memakai jumlah baris dari content', () {
     final ops = parser.parse(
-      ReceiptTemplate(elements: [SpacerElement('2')]),
+      const ReceiptTemplate(elements: [SpacerElement('2')]),
       {},
     );
 
@@ -159,7 +159,7 @@ void main() {
 
   test('qrcode memproduksi QrOp dengan payload', () {
     final ops = parser.parse(
-      ReceiptTemplate(elements: [QrCodeElement('ABC123')]),
+      const ReceiptTemplate(elements: [QrCodeElement('ABC123')]),
       {},
     );
 
@@ -170,7 +170,7 @@ void main() {
   test('image dan barcode ditolak dengan pesan jelas', () {
     expect(
       () => parser.parse(
-        ReceiptTemplate(elements: [ImageElement('assets/logo.png')]),
+        const ReceiptTemplate(elements: [ImageElement('assets/logo.png')]),
         {},
       ),
       throwsA(
@@ -184,7 +184,7 @@ void main() {
 
     expect(
       () => parser.parse(
-        ReceiptTemplate(elements: [BarcodeElement('12345')]),
+        const ReceiptTemplate(elements: [BarcodeElement('12345')]),
         {},
       ),
       throwsA(

@@ -10,7 +10,9 @@ class UnsupportedElementException implements Exception {
   String toString() => 'UnsupportedElementException: tipe "$type" belum didukung oleh parser ini.';
 }
 
-sealed class ReceiptOp {}
+sealed class ReceiptOp {
+  const ReceiptOp();
+}
 
 class TextOp extends ReceiptOp {
   const TextOp(this.line, this.size);
@@ -36,7 +38,7 @@ class TemplateParser {
 
   List<ReceiptOp> parse(ReceiptTemplate template, Map<String, String> data) {
     if (template.paperWidth <= 0) {
-      throw FormatException('paperWidth harus positif.');
+      throw const FormatException('paperWidth harus positif.');
     }
 
     final ops = <ReceiptOp>[];
@@ -50,7 +52,7 @@ class TemplateParser {
           ops.add(_parseSpacer(element));
         case QrCodeElement():
           if (element.content.trim().isEmpty) {
-            throw FormatException('QR code tidak boleh kosong.');
+            throw const FormatException('QR code tidak boleh kosong.');
           }
           ops.add(QrOp(element.content));
         case ImageElement():
@@ -108,7 +110,7 @@ class TemplateParser {
   SpacerOp _parseSpacer(SpacerElement element) {
     final parsed = int.tryParse(element.content.trim());
     if (parsed == null || parsed < 0) {
-      throw FormatException('Elemen spacer harus berisi angka baris >= 0.');
+      throw const FormatException('Elemen spacer harus berisi angka baris >= 0.');
     }
     return SpacerOp(parsed);
   }
@@ -123,8 +125,8 @@ class TemplateParser {
     String template,
     Map<String, String> data,
   ) {
-    return template.replaceAllRegExp(
-      r'\{\{([^{}]+)\}\}',
+    return template.replaceAllMapped(
+      RegExp(r'\{\{([^{}]+)\}\}'),
       (match) {
         final key = match.group(1)?.trim() ?? '';
         final value = data[key];
