@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -30,83 +32,86 @@ void main() {
   testWidgets(
     'memuat template, menambah, dan menghapus elemen',
     (tester) async {
-      print('stage: seed');
-      final db = await seededDatabase();
-      print('stage: db ready');
+      debugPrint('stage: seed');
+            final watchdog = Timer(const Duration(seconds: 45), () => fail('test watchdog'));
+            addTearDown(watchdog.cancel);
+            final db = await seededDatabase();
+      debugPrint('stage: db ready');
 
       await tester.pumpWidget(
         MaterialApp(home: TemplateEditorScreen(database: Future.value(db))),
       );
-      print('stage: pumped');
+      debugPrint('stage: pumped');
       await tester.pumpAndSettle(const Duration(seconds: 10));
-      print('stage: loaded');
+      debugPrint('stage: loaded');
 
       expect(find.text('Edit Template'), findsOneWidget);
       expect(find.textContaining('Text: {{storeName}}'), findsOneWidget);
 
       await tester.tap(find.text('Tambah'));
-      print('stage: add sheet opened');
+      debugPrint('stage: add sheet opened');
       await tester.pumpAndSettle(const Duration(seconds: 10));
-      print('stage: add sheet settled');
+      debugPrint('stage: add sheet settled');
 
       await tester.tap(find.text('Teks').last);
-      print('stage: text sheet opened');
+      debugPrint('stage: text sheet opened');
       await tester.pumpAndSettle(const Duration(seconds: 10));
-      print('stage: text sheet settled');
+      debugPrint('stage: text sheet settled');
 
       expect(find.textContaining('Text: (kosong)'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.delete_outline).first);
-      print('stage: delete tapped');
+      debugPrint('stage: delete tapped');
       await tester.pumpAndSettle(const Duration(seconds: 10));
-      print('stage: delete settled');
+      debugPrint('stage: delete settled');
 
       expect(find.textContaining('Text: {{storeName}}'), findsNothing);
-    },
-    timeout: const Duration(seconds: 60),
+    }
   );
 
   testWidgets(
     'menyimpan perubahan ke template aktif',
     (tester) async {
-      print('stage: seed save');
+      debugPrint('stage: seed save');
       final db = await seededDatabase();
+      final watchdog = Timer(const Duration(seconds: 45), () => fail('test watchdog'));
+      addTearDown(watchdog.cancel);
       final repository = ReceiptTemplateRepository(db);
-      print('stage: db ready save');
+      debugPrint('stage: db ready save');
 
       await tester.pumpWidget(
         MaterialApp(home: TemplateEditorScreen(database: Future.value(db))),
       );
-      print('stage: pumped save');
+      debugPrint('stage: pumped save');
       await tester.pumpAndSettle(const Duration(seconds: 10));
-      print('stage: loaded save');
+      debugPrint('stage: loaded save');
 
       await tester.tap(find.text('Tambah'));
-      print('stage: add sheet opened save');
+      debugPrint('stage: add sheet opened save');
       await tester.pumpAndSettle(const Duration(seconds: 10));
-      print('stage: add sheet settled save');
+      debugPrint('stage: add sheet settled save');
 
       await tester.tap(find.text('Teks').last);
-      print('stage: text sheet opened save');
+      debugPrint('stage: text sheet opened save');
       await tester.pumpAndSettle(const Duration(seconds: 10));
-      print('stage: text sheet settled save');
+      debugPrint('stage: text sheet settled save');
 
       await tester.tap(find.textContaining('Text: (kosong)'));
-      print('stage: edit sheet opened save');
+      debugPrint('stage: edit sheet opened save');
       await tester.pumpAndSettle(const Duration(seconds: 10));
-      print('stage: edit sheet settled save');
+      debugPrint('stage: edit sheet settled save');
 
       await tester.enterText(find.byType(TextField).first, 'Baru');
-      print('stage: text entered save');
+      debugPrint('stage: text entered save');
       await tester.tap(find.text('Simpan'));
-      print('stage: sheet save tapped');
+      debugPrint('stage: sheet save tapped');
       await tester.pumpAndSettle(const Duration(seconds: 10));
-      print('stage: sheet save settled');
+      debugPrint('stage: sheet save settled');
 
       await tester.tap(find.byIcon(Icons.check));
-      print('stage: appbar save tapped');
+      debugPrint('stage: appbar save tapped');
       await tester.pumpAndSettle(const Duration(seconds: 10));
-      print('stage: appbar save settled');
+      debugPrint('stage: appbar save settled');
 
       expect(find.text('Template disimpan.'), findsOneWidget);
 
@@ -114,8 +119,7 @@ void main() {
       final active = records.firstWhere((record) => record.isActive);
       expect(active.template.elements, hasLength(17));
       expect(active.template.elements.last.content, 'Baru');
-    },
-    timeout: const Duration(seconds: 60),
+    }
   );
 
   testWidgets('PreviewScreen menampilkan teks dan placeholder QR', (tester) async {
