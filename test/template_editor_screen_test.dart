@@ -106,6 +106,11 @@ void main() {
           .map((element) => (element.widget as EditableText).controller.text)
           .toList();
       debugPrint('editable before save: $editableBefore');
+      debugPrint(
+        'filled buttons: '
+        '${find.byType(FilledButton).evaluate().map((element) { final widget = element.widget; final child = widget.child; return child is Text ? child.data : null; }).toList()}',
+      );
+      debugPrint('simpan texts: ${find.text('Simpan').evaluate().length}');
       await tester.ensureVisible(find.widgetWithText(FilledButton, 'Simpan'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
