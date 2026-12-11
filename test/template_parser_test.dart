@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
-import 'package:struk_bensin_eceran/models/receipt_line.dart';
 import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/services/default_receipt_template.dart';
 import 'package:struk_bensin_eceran/services/receipt_builder.dart';

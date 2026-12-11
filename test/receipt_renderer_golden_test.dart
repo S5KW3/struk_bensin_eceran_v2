@@ -167,13 +167,13 @@ void main() {
 
   test('size wide/big memakai bytes style berbeda', () async {
     final normal = await const ReceiptRenderer().render(
-      [const TextOp(const ReceiptLine('X'), TextSize.normal)],
+      [const TextOp(ReceiptLine('X'), TextSize.normal)],
     );
     final wide = await const ReceiptRenderer().render(
-      [const TextOp(const ReceiptLine('X'), TextSize.wide)],
+      [const TextOp(ReceiptLine('X'), TextSize.wide)],
     );
     final big = await const ReceiptRenderer().render(
-      [const TextOp(const ReceiptLine('X'), TextSize.big)],
+      [const TextOp(ReceiptLine('X'), TextSize.big)],
     );
 
     expect(wide, isNot(equals(normal)));
