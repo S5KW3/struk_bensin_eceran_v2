@@ -46,6 +46,9 @@ void main() {
           home: TemplateEditorScreen(database: Future.value(testDatabase)),
         ),
       );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 2)),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Edit Template'), findsOneWidget);
@@ -75,6 +78,9 @@ void main() {
         MaterialApp(
           home: TemplateEditorScreen(database: Future.value(testDatabase)),
         ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 2)),
       );
       await tester.pumpAndSettle();
 
