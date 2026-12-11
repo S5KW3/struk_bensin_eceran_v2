@@ -11,6 +11,9 @@ class DatabaseHelper {
 
   static const String _settingsTable = 'settings';
   static const String _receiptsTable = 'receipts';
+  static const String _receiptTemplatesTable = 'receipt_templates';
+
+  static const int databaseVersion = 2;
 
   Database? _database;
 
@@ -21,8 +24,9 @@ class DatabaseHelper {
     final path = p.join(dbPath, 'struk_bensin_eceran.db');
     _database = await openDatabase(
       path,
-      version: 1,
+      version: databaseVersion,
       onCreate: _onCreate,
+      onUpgrade: onUpgrade,
     );
     return _database!;
   }
@@ -54,6 +58,38 @@ class DatabaseHelper {
 
     await db.execute(
       'CREATE INDEX idx_receipts_created_at ON receipts (created_at DESC)',
+    );
+
+    await _createReceiptTemplates(db);
+  }
+
+  /// Migrasi v1 -> v2 hanya menambah tabel/index receipt_templates.
+  /// Tabel receipts tidak diubah; data lama tetap utuh.
+  static Future<void> onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion >= databaseVersion) return;
+    if (oldVersion > newVersion) return;
+    await _createReceiptTemplates(db);
+  }
+
+  static Future<void> _createReceiptTemplates(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $_receiptTemplatesTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        json TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_receipt_templates_active '
+      'ON $_receiptTemplatesTable (is_active)',
     );
   }
 
