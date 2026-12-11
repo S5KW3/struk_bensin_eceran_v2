@@ -51,6 +51,10 @@ properti `ReceiptLine`.
 
 Template default di-seed dengan AppSettings default agar struk dengan telepon menampilkan Tlp; konsekuensinya struk tanpa telepon menampilkan baris Tlp kosong. Solusi proper (conditional element) ditunda ke fase editor template.
 
+### Perubahan perilaku: storePhone kosong
+
+Saat alur cetak memakai template aktif dari DB (default hasil seeding), Receipt dengan `storePhone` kosong akan menampilkan baris `Tlp ` dengan spasi di akhir, sedangkan jalur lama yang kondisional tidak menampilkan baris tersebut. Ini konsekuensi dari seeding default dengan `AppSettings` default (phone non-empty) dan sudah diterima; solusi proper (conditional element) ditunda ke fase editor template. Test 3.4 membandingkan kasus ini dengan template hasil seed, bukan baseline per-receipt lama.
+
 ## Menjalankan
 
 Dengan Flutter SDK terpasang:
@@ -141,7 +145,9 @@ lib/
     receipt_text_test.dart
     receipt_layout_test.dart
     receipt_template_test.dart
-    template_parser_test.dart
+        receipt_integration_test.dart
+        receipt_template_fallback_test.dart
+        template_parser_test.dart
     receipt_renderer_golden_test.dart
 .github/workflows/build.yml
 android/          (project Android Flutter)
