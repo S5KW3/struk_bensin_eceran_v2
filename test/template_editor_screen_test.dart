@@ -100,12 +100,25 @@ void main() {
       await tester.tap(find.textContaining('Text: (kosong)'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Baru');
+      final editableBefore = find
+          .byType(EditableText)
+          .evaluate()
+          .map((element) => (element.widget as EditableText).controller.text)
+          .toList();
+      debugPrint('editable before save: $editableBefore');
       await tester.tap(find.text('Simpan'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.textContaining('Text: Baru'),
         200,
       );
+      final textsAfterSave = find
+          .byType(Text)
+          .evaluate()
+          .map((element) => (element.widget as Text).data)
+          .where((data) => data != null && data.toString().contains('Text:'))
+          .toList();
+      debugPrint('texts after save: $textsAfterSave');
       expect(find.textContaining('Text: Baru'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.check));
