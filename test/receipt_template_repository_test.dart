@@ -140,17 +140,29 @@ void main() {
       },
     );
 
-    test('updateTemplate menolak id yang tidak ada', () async {
-      final id = await repository.insertTemplate('A', _template('A'));
-      await repository.setActiveTemplate(id);
+    test('updateTemplate menolak id yang tidak ada dan membatalkan transaksi', () async {
+        final id = await repository.insertTemplate('A', _template('A'));
+        final otherId = await repository.insertTemplate('Other', _template('Other'));
+        await repository.setActiveTemplate(id);
 
-      await expectLater(
-        repository.updateTemplate(999, _template('X')),
-        throwsStateError,
-      );
+        final otherBefore = (await repository.getAllTemplates()).singleWhere(
+          (record) => record.id == otherId,
+        );
 
-      expect((await repository.getActiveTemplate())?.elements.single.content, 'A');
-    });
+        await expectLater(
+          repository.updateTemplate(999, _template('X')),
+          throwsStateError,
+        );
+
+        final records = await repository.getAllTemplates();
+        final afterActive = records.singleWhere((record) => record.id == id);
+        final afterOther = records.singleWhere((record) => record.id == otherId);
+
+        expect(afterOther.template.elements.single.content, 'Other');
+        expect(afterOther.updatedAt, otherBefore.updatedAt);
+        expect(afterActive.template.elements.single.content, 'A');
+        expect(records, hasLength(2));
+      });
   }
 
   ReceiptTemplate _template(String content) {
