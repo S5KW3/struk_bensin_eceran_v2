@@ -115,6 +115,38 @@ class ReceiptTemplateRepository {
     });
   }
 
+  /// Memperbarui [template] untuk [id] dan memperbarui `updated_at`.
+  ///
+  /// Perubahan dijalankan dalam satu transaksi. Menolak [id] yang tidak ada.
+  Future<void> updateTemplate(int id, ReceiptTemplate template) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+
+    await _db.transaction((txn) async {
+      final existing = await txn.query(
+        _table,
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      if (existing.isEmpty) {
+        throw StateError('Template tidak ditemukan: $id');
+      }
+
+      final updated = await txn.update(
+        _table,
+        {
+          'json': jsonEncode(template.toJson()),
+          'updated_at': now,
+        },
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      if (updated == 0) {
+        throw StateError('Template tidak ditemukan: $id');
+      }
+    });
+  }
+
   ReceiptTemplateRecord _recordFromRow(Map<String, Object?> row) {
     final json = row['json'];
     if (json is! String) {

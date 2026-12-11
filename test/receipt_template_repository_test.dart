@@ -108,10 +108,51 @@ void main() {
   });
 
   test('deleteTemplate menolak id yang tidak ada', () async {
-    await expectLater(repository.deleteTemplate(999), throwsStateError);
-  });
-}
+      await expectLater(repository.deleteTemplate(999), throwsStateError);
+    });
 
-ReceiptTemplate _template(String content) {
-  return ReceiptTemplate(elements: [TextElement(content)]);
-}
+    test(
+      'updateTemplate mengubah json dan updated_at tanpa menyentuh template lain',
+      () async {
+        final id = await repository.insertTemplate('A', _template('A'));
+        final otherId = await repository.insertTemplate('Other', _template('Other'));
+        await repository.setActiveTemplate(id);
+
+        final beforeActive = (await repository.getAllTemplates()).singleWhere(
+          (record) => record.id == id,
+        );
+        final beforeOther = (await repository.getAllTemplates()).singleWhere(
+          (record) => record.id == otherId,
+        );
+
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await repository.updateTemplate(id, _template('B'));
+
+        final records = await repository.getAllTemplates();
+        final afterActive = records.singleWhere((record) => record.id == id);
+        final afterOther = records.singleWhere((record) => record.id == otherId);
+
+        expect(afterActive.template.elements.single.content, 'B');
+        expect(afterActive.isActive, isTrue);
+        expect(afterActive.updatedAt.isAfter(beforeActive.updatedAt), isTrue);
+        expect(afterOther.template.elements.single.content, 'Other');
+        expect(afterOther.updatedAt, beforeOther.updatedAt);
+      },
+    );
+
+    test('updateTemplate menolak id yang tidak ada', () async {
+      final id = await repository.insertTemplate('A', _template('A'));
+      await repository.setActiveTemplate(id);
+
+      await expectLater(
+        repository.updateTemplate(999, _template('X')),
+        throwsStateError,
+      );
+
+      expect((await repository.getActiveTemplate())?.elements.single.content, 'A');
+    });
+  }
+
+  ReceiptTemplate _template(String content) {
+    return ReceiptTemplate(elements: [TextElement(content)]);
+  }
