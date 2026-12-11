@@ -108,7 +108,7 @@ class DatabaseHelper {
       final existing = await txn.query(_receiptTemplatesTable, limit: 1);
       if (existing.isNotEmpty) return;
 
-      final template = defaultReceiptTemplate(AppSettings().toMap());
+      final template = defaultReceiptTemplate(const AppSettings().toMap());
       final now = DateTime.now().millisecondsSinceEpoch;
       await txn.insert(_receiptTemplatesTable, {
         'name': 'Default',
