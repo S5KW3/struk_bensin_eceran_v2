@@ -37,20 +37,20 @@ List<(String, bool, bool)> _describe(List<ReceiptLine> lines) =>
     [for (final line in lines) (line.text, line.bold, line.center)];
 
 List<ReceiptLine> _opsToLines(List<ReceiptOp> ops) {
-  final lines = <ReceiptLine>[];
+  final result = <ReceiptLine>[];
   for (final op in ops) {
     switch (op) {
       case TextOp(:final line):
-        lines.add(line);
-      case SpacerOp(:final lineCount):
-        for (var i = 0; i < lineCount; i++) {
-          lines.add(const ReceiptLine(''));
+        result.add(line);
+      case SpacerOp(:final lines):
+        for (var i = 0; i < lines; i++) {
+          result.add(const ReceiptLine(''));
         }
       case QrOp():
         fail('Template default tidak boleh memuat QR.');
     }
   }
-  return lines;
+  return result;
 }
 
 void main() {
