@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/app_settings.dart';
 import '../models/receipt.dart';
+import '../services/default_receipt_template.dart';
 
 class DatabaseHelper {
   DatabaseHelper._();
@@ -22,13 +25,15 @@ class DatabaseHelper {
 
     final dbPath = await getDatabasesPath();
     final path = p.join(dbPath, 'struk_bensin_eceran.db');
-    _database = await openDatabase(
+    final db = await openDatabase(
       path,
       version: databaseVersion,
       onCreate: _onCreate,
       onUpgrade: onUpgrade,
     );
-    return _database!;
+    await seedDefaultTemplateIfEmpty(db);
+    _database = db;
+    return db;
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -91,6 +96,28 @@ class DatabaseHelper {
       'CREATE INDEX IF NOT EXISTS idx_receipt_templates_active '
       'ON $_receiptTemplatesTable (is_active)',
     );
+  }
+
+  /// Menyisipkan template default aktif bila tabel masih kosong.
+  ///
+  /// Dipanggil setelah skema dibuat dan aman dipanggil ulang.
+  /// Template default dibangun dengan [AppSettings] default
+  /// (storePhone non-empty), sehingga baris Tlp ikut disisipkan.
+  static Future<void> seedDefaultTemplateIfEmpty(Database db) async {
+    await db.transaction((txn) async {
+      final existing = await txn.query(_receiptTemplatesTable, limit: 1);
+      if (existing.isNotEmpty) return;
+
+      final template = defaultReceiptTemplate(AppSettings().toMap());
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await txn.insert(_receiptTemplatesTable, {
+        'name': 'Default',
+        'json': jsonEncode(template.toJson()),
+        'is_active': 1,
+        'created_at': now,
+        'updated_at': now,
+      });
+    });
   }
 
   Future<AppSettings> readSettings() async {
