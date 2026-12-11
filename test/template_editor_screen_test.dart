@@ -16,8 +16,11 @@ void main() {
   setUpAll(sqfliteFfiInit);
 
   Future<Database> seededDatabase() async {
+    debugPrint('seed: temp');
     final directory = await Directory.systemTemp.createTemp('template_editor_screen_');
+    debugPrint('seed: temp ready');
     final db = await openV2Database(directory.path);
+    debugPrint('seed: v2 ready');
     addTearDown(() async {
       await db.close();
       if (directory.existsSync()) {
@@ -30,8 +33,11 @@ void main() {
       'storeAddress': 'Jl. Contoh 1',
       'storePhone': '081234567890',
     });
+    debugPrint('seed: repo ready');
     final id = await repository.insertTemplate('Default', template);
+    debugPrint('seed: inserted');
     await repository.setActiveTemplate(id);
+    debugPrint('seed: active');
     return db;
   }
 
