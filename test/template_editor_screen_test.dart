@@ -38,8 +38,10 @@ void main() {
       debugPrint('stage: db ready');
 
       await tester.pumpWidget(
-        MaterialApp(home: TemplateEditorScreen(database: Future.value(db))),
-      );
+              const MaterialApp(
+                home: TemplateEditorScreen(database: Future.value(db)),
+              ),
+            );
       debugPrint('stage: pumped');
       await tester.pumpAndSettle();
       debugPrint('stage: loaded');
@@ -66,7 +68,7 @@ void main() {
 
       expect(find.textContaining('Text: {{storeName}}'), findsNothing);
     },
-    timeout: Timeout(Duration(seconds: 30)),
+    timeout: const Timeout(Duration(seconds: 30)),
   );
 
   testWidgets(
@@ -80,8 +82,10 @@ void main() {
       debugPrint('stage: db ready save');
 
       await tester.pumpWidget(
-        MaterialApp(home: TemplateEditorScreen(database: Future.value(db))),
-      );
+              const MaterialApp(
+                home: TemplateEditorScreen(database: Future.value(db)),
+              ),
+            );
       debugPrint('stage: pumped save');
       await tester.pumpAndSettle();
       debugPrint('stage: loaded save');
@@ -120,7 +124,7 @@ void main() {
       expect(active.template.elements, hasLength(17));
       expect(active.template.elements.last.content, 'Baru');
     },
-    timeout: Timeout(Duration(seconds: 30)),
+    timeout: const Timeout(Duration(seconds: 30)),
   );
 
   testWidgets('PreviewScreen menampilkan teks dan placeholder QR', (tester) async {
