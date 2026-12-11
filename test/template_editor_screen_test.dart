@@ -76,6 +76,10 @@ void main() {
   testWidgets(
     'menyimpan perubahan ke template aktif',
     (tester) async {
+      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
       final repository = ReceiptTemplateRepository(testDatabase);
 
       await tester.pumpWidget(
