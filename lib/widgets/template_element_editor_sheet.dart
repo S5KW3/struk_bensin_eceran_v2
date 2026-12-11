@@ -131,7 +131,6 @@ class _TemplateElementEditorSheetState
         widget.element is QrCodeElement;
 
     return SingleChildScrollView(
-      controller: ModalScrollController,
       padding: const EdgeInsets.all(16),
       child: Form(
         key: _formKey,
@@ -193,7 +192,7 @@ class _TemplateElementEditorSheetState
             ],
             const SizedBox(height: 16),
             DropdownButtonFormField<ReceiptAlign>(
-              value: _align,
+              initialValue: _align,
               decoration: const InputDecoration(
                 labelText: 'Rata',
                 border: OutlineInputBorder(),
@@ -212,7 +211,7 @@ class _TemplateElementEditorSheetState
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<TextSize>(
-              value: _size,
+              initialValue: _size,
               decoration: const InputDecoration(
                 labelText: 'Ukuran',
                 border: OutlineInputBorder(),

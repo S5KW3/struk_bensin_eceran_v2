@@ -71,7 +71,7 @@ class PreviewScreen extends StatelessWidget {
         case TextOp(:final line):
           widgets.add(_PreviewLine(line));
         case SpacerOp(:final lines):
-          widgets.add(SizedBox(height: 20 * lines));
+          widgets.add(SizedBox(height: 20.0 * lines));
         case QrOp(:final payload):
           widgets.add(
             Container(

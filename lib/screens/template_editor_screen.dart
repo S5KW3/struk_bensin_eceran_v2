@@ -240,7 +240,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.resize_vertical),
+              leading: Icon(Icons.drag_handle),
               title: const Text('Spacer'),
               subtitle: const Text('Jeda baris'),
               onTap: () {
@@ -485,10 +485,10 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   IconData _iconFor(ReceiptElement element) {
     if (element is TextElement) return Icons.text_fields;
     if (element is DividerElement) return Icons.horizontal_rule;
-    if (element is SpacerElement) return Icons.resize_vertical;
+    if (element is SpacerElement) return Icons.drag_handle;
     if (element is QrCodeElement) return Icons.qr_code_2;
     if (element is ImageElement) return Icons.image;
-    return Icons.barcode;
+    return Icons.scan;
   }
 
   String _titleFor(ReceiptElement element) {

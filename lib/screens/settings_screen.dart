@@ -119,7 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _openTemplateEditor() async {
     final result = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<void>(
+      MaterialPageRoute<bool>(
         builder: (_) => TemplateEditorScreen(database: _db.database),
       ),
     );

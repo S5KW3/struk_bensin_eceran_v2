@@ -14,7 +14,7 @@ import 'database_test_utils.dart';
 void main() {
   setUpAll(sqfliteFfiInit);
 
-  Future<Database> _seededDatabase() async {
+  Future<Database> seededDatabase() async {
     final directory = await Directory.systemTemp.createTemp('template_editor_screen_');
     final db = await openV2Database(directory.path);
     addTearDown(() async {
@@ -28,7 +28,7 @@ void main() {
   }
 
   testWidgets('memuat template, menambah, dan menghapus elemen', (tester) async {
-    final db = await _seededDatabase();
+    final db = await seededDatabase();
 
     await tester.pumpWidget(
       MaterialApp(home: TemplateEditorScreen(database: Future.value(db))),
@@ -52,7 +52,7 @@ void main() {
   });
 
   testWidgets('menyimpan perubahan ke template aktif', (tester) async {
-    final db = await _seededDatabase();
+    final db = await seededDatabase();
     final repository = ReceiptTemplateRepository(db);
 
     await tester.pumpWidget(
@@ -91,7 +91,9 @@ void main() {
       ],
     );
 
-    await tester.pumpWidget(MaterialApp(home: PreviewScreen(template: template)));
+    await tester.pumpWidget(
+      const MaterialApp(home: PreviewScreen(template: template)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Halo'), findsOneWidget);
