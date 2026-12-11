@@ -38,7 +38,7 @@ void main() {
       debugPrint('stage: db ready');
 
       await tester.pumpWidget(
-              const MaterialApp(
+              MaterialApp(
                 home: TemplateEditorScreen(database: Future.value(db)),
               ),
             );
@@ -82,7 +82,7 @@ void main() {
       debugPrint('stage: db ready save');
 
       await tester.pumpWidget(
-              const MaterialApp(
+              MaterialApp(
                 home: TemplateEditorScreen(database: Future.value(db)),
               ),
             );
