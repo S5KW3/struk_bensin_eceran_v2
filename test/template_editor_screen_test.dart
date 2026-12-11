@@ -108,7 +108,7 @@ void main() {
       debugPrint('editable before save: $editableBefore');
       debugPrint(
         'filled buttons: '
-        '${find.byType(FilledButton).evaluate().map((element) { final widget = element.widget; final child = widget.child; return child is Text ? child.data : null; }).toList()}',
+        '${find.byType(FilledButton).evaluate().map((element) { final button = element.widget as FilledButton; final child = button.child; return child is Text ? child.data : null; }).toList()}',
       );
       debugPrint('simpan texts: ${find.text('Simpan').evaluate().length}');
       await tester.ensureVisible(find.widgetWithText(FilledButton, 'Simpan'));
