@@ -136,6 +136,8 @@ Receipt _receipt({
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('renderer default identik bytes dengan referensi legacy', () async {
     final receipts = <Receipt>[
       _receipt(),

@@ -36,6 +36,23 @@ Receipt _receipt({
 List<(String, bool, bool)> _describe(List<ReceiptLine> lines) =>
     [for (final line in lines) (line.text, line.bold, line.center)];
 
+List<ReceiptLine> _opsToLines(List<ReceiptOp> ops) {
+  final lines = <ReceiptLine>[];
+  for (final op in ops) {
+    switch (op) {
+      case TextOp(:final line):
+        lines.add(line);
+      case SpacerOp(:final lineCount):
+        for (var i = 0; i < lineCount; i++) {
+          lines.add(const ReceiptLine(''));
+        }
+      case QrOp():
+        fail('Template default tidak boleh memuat QR.');
+    }
+  }
+  return lines;
+}
+
 void main() {
   const parser = TemplateParser();
 
@@ -45,7 +62,7 @@ void main() {
     final template = defaultReceiptTemplate(data);
     final ops = parser.parse(template, data);
 
-    final parsedLines = ops.whereType<TextOp>().map((op) => op.line).toList();
+    final parsedLines = _opsToLines(ops);
     final legacyLines = ReceiptBuilder.buildReceiptLines(receipt);
 
     expect(parsedLines, hasLength(17));
@@ -61,7 +78,7 @@ void main() {
     final data = receiptData(receipt);
     final ops = parser.parse(defaultReceiptTemplate(data), data);
 
-    final parsedLines = ops.whereType<TextOp>().map((op) => op.line).toList();
+    final parsedLines = _opsToLines(ops);
     final legacyLines = ReceiptBuilder.buildReceiptLines(receipt);
 
     expect(parsedLines, hasLength(15));
@@ -76,7 +93,7 @@ void main() {
     final data = receiptData(receipt);
     final ops = parser.parse(defaultReceiptTemplate(data), data);
 
-    final parsedLines = ops.whereType<TextOp>().map((op) => op.line).toList();
+    final parsedLines = _opsToLines(ops);
     final legacyLines = ReceiptBuilder.buildReceiptLines(receipt);
 
     expect(_describe(parsedLines), _describe(legacyLines));
