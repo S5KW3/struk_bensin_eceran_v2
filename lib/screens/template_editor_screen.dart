@@ -211,16 +211,15 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Text(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
                 'Tambah Elemen',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-            ),
             ListTile(
               leading: const Icon(Icons.text_fields),
               title: const Text('Teks'),
@@ -257,8 +256,9 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
                 _addElement(TemplateElementType.qrcode);
               },
             ),
-            const SizedBox(height: 8),
-          ],
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
