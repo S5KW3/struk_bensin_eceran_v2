@@ -33,9 +33,9 @@ tidak diubah; ukuran karakter disimpan di `TextOp`, sedangkan align right
 diterapkan sebagai leading padding, konsisten dengan `leftRight()` — bukan
 properti `ReceiptLine`.
 
-- Template default dibuat kondisional: baris `Tlp ...` hanya muncul bila
-  `storePhone` tidak kosong, sehingga tetap identik dengan `buildReceiptLines()`
-  lama.
+- Template default di-seed ke `receipt_templates` dengan `AppSettings` default
+  (phone non-empty) agar struk dengan telepon menampilkan Tlp. Lihat
+  known limitation Tlp di bawah.
 - QR memakai `generator.qrcode()` dari `esc_pos_utils_plus 2.0.4`
   (parameter default: center, ukuran 4, correction L); align/bold/size di
   JSON belum diterapkan untuk QR.
@@ -46,6 +46,10 @@ properti `ReceiptLine`.
   Kolom `template_id` pada tabel `receipts` ditunda ke fase berikutnya.
 - Template default dan golden bytes menggunakan `CapabilityProfile.load(name: 'default')`;
   `esc_pos_utils_plus` dipin exact `2.0.4`.
+
+### Known limitation: Tlp pada template default
+
+Template default di-seed dengan AppSettings default agar struk dengan telepon menampilkan Tlp; konsekuensinya struk tanpa telepon menampilkan baris Tlp kosong. Solusi proper (conditional element) ditunda ke fase editor template.
 
 ## Menjalankan
 
