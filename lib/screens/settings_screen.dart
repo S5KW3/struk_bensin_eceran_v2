@@ -31,6 +31,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _ready = false;
   bool _saving = false;
   bool _scanning = false;
+  bool _printing = false;
   String _lastReceiptNo = '000000';
 
   @override
@@ -221,42 +222,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _printExample() async {
-    final settings = await _db.readSettings();
-    if (!mounted) return;
+    if (_printing) return;
+    setState(() => _printing = true);
 
-    if (settings.printerMac.trim().isEmpty) {
-      _showMessage('Pilih printer Bluetooth di halaman Pengaturan.', error: true);
-      return;
-    }
+    try {
+      final settings = await _db.readSettings();
+      if (!mounted) return;
 
-    final receipt = Receipt(
-      receiptNo: '020123',
-      storeName: settings.storeName,
-      storeAddress: settings.storeAddress,
-      storePhone: settings.storePhone,
-      createdAt: DateTime.now(),
-      pumpNo: '01',
-      grade: 'PERTALITE',
-      volume: calculateVolume(amount: 200000, unitPrice: 13000),
-      unitPrice: 13000,
-      amount: 200000,
-      vehicleNo: '',
-    );
+      if (settings.printerMac.trim().isEmpty) {
+        _showMessage(
+          'Pilih printer Bluetooth di halaman Pengaturan.',
+          error: true,
+        );
+        return;
+      }
 
-    final bytes = await ReceiptBuilder.build(
-      receipt,
-      template: await resolveReceiptTemplate(
-        await _db.database,
+      final receipt = Receipt(
+        receiptNo: '020123',
+        storeName: settings.storeName,
+        storeAddress: settings.storeAddress,
+        storePhone: settings.storePhone,
+        createdAt: DateTime.now(),
+        pumpNo: '01',
+        grade: 'PERTALITE',
+        volume: calculateVolume(amount: 200000, unitPrice: 13000),
+        unitPrice: 13000,
+        amount: 200000,
+        vehicleNo: '',
+      );
+
+      final bytes = await ReceiptBuilder.build(
         receipt,
-      ),
-    );
-    final result = await ThermalPrinter.printBytes(
-      bytes,
-      settings.printerMac,
-      printerName: settings.printerName,
-    );
-    if (!mounted) return;
-    _showMessage(result.message, error: !result.success);
+        template: await resolveReceiptTemplate(
+          await _db.database,
+          receipt,
+        ),
+      );
+      final result = await ThermalPrinter.printBytes(
+        bytes,
+        settings.printerMac,
+        printerName: settings.printerName,
+      );
+      if (!mounted) return;
+      _showMessage(result.message, error: !result.success);
+    } catch (error) {
+      if (!mounted) return;
+      debugPrint('[receipt] history/settings db error: $error');
+      _showMessage('Gagal memuat data struk. Coba lagi.', error: true);
+    } finally {
+      if (mounted) setState(() => _printing = false);
+    }
   }
 
   void _showMessage(String message, {bool error = false}) {
@@ -432,9 +447,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              onPressed: _saving || _scanning ? null : _printExample,
+              onPressed: _saving || _scanning || _printing ? null : _printExample,
               icon: const Icon(Icons.print),
-              label: const Text('Cetak contoh struk'),
+              label: _printing
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Cetak contoh struk'),
             ),
             const SizedBox(height: 12),
             Text(

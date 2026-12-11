@@ -16,6 +16,7 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   late Future<List<Receipt>> _future;
+  bool _isReprinting = false;
 
   @override
   void initState() {
@@ -32,31 +33,42 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _reprint(Receipt receipt) async {
-    final settings = await DatabaseHelper.instance.readSettings();
-    if (!mounted) return;
+    if (_isReprinting) return;
+    setState(() => _isReprinting = true);
 
-    if (settings.printerMac.trim().isEmpty) {
-      _showMessage(
-        'Printer Bluetooth belum dipilih. Silakan buka Pengaturan.',
-        error: true,
-      );
-      return;
-    }
+    try {
+      final settings = await DatabaseHelper.instance.readSettings();
+      if (!mounted) return;
 
-    final bytes = await ReceiptBuilder.build(
-      receipt,
-      template: await resolveReceiptTemplate(
-        await DatabaseHelper.instance.database,
+      if (settings.printerMac.trim().isEmpty) {
+        _showMessage(
+          'Printer Bluetooth belum dipilih. Silakan buka Pengaturan.',
+          error: true,
+        );
+        return;
+      }
+
+      final bytes = await ReceiptBuilder.build(
         receipt,
-      ),
-    );
-    final result = await ThermalPrinter.printBytes(
-      bytes,
-      settings.printerMac,
-      printerName: settings.printerName,
-    );
-    if (!mounted) return;
-    _showMessage(result.message, error: !result.success);
+        template: await resolveReceiptTemplate(
+          await DatabaseHelper.instance.database,
+          receipt,
+        ),
+      );
+      final result = await ThermalPrinter.printBytes(
+        bytes,
+        settings.printerMac,
+        printerName: settings.printerName,
+      );
+      if (!mounted) return;
+      _showMessage(result.message, error: !result.success);
+    } catch (error) {
+      if (!mounted) return;
+      debugPrint('[receipt] history/settings db error: $error');
+      _showMessage('Gagal memuat data struk. Coba lagi.', error: true);
+    } finally {
+      if (mounted) setState(() => _isReprinting = false);
+    }
   }
 
   Future<void> _delete(Receipt receipt) async {
@@ -173,9 +185,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        onPressed: () => _reprint(receipt),
-                        tooltip: 'Cetak ulang',
-                        icon: const Icon(Icons.print),
+                        onPressed: _isReprinting ? null : () => _reprint(receipt),
+                        tooltip: _isReprinting ? 'Mencetak...' : 'Cetak ulang',
+                        icon: Icon(_isReprinting ? Icons.sync : Icons.print),
                       ),
                       IconButton(
                         onPressed: () => _delete(receipt),
