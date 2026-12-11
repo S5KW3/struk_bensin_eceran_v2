@@ -33,9 +33,10 @@ tidak diubah; ukuran karakter disimpan di `TextOp`, sedangkan align right
 diterapkan sebagai leading padding, konsisten dengan `leftRight()` — bukan
 properti `ReceiptLine`.
 
-- Template default di-seed ke `receipt_templates` dengan `AppSettings` default
-  (phone non-empty) agar struk dengan telepon menampilkan Tlp. Lihat
-  known limitation Tlp di bawah.
+- Template default di-seed dan disinkronkan saat database dibuka dengan
+  `canonicalDefaultTemplate` (header/receiptNo rata kiri, footer center).
+  Parser melewatkan baris text bila semua placeholder-nya kosong, sehingga
+  `Tlp {{storePhone}}` tidak dicetak saat `storePhone` kosong.
 - QR memakai `generator.qrcode()` dari `esc_pos_utils_plus 2.0.4`
   (parameter default: center, ukuran 4, correction L); align/bold/size di
   JSON belum diterapkan untuk QR.
@@ -47,13 +48,9 @@ properti `ReceiptLine`.
 - Template default dan golden bytes menggunakan `CapabilityProfile.load(name: 'default')`;
   `esc_pos_utils_plus` dipin exact `2.0.4`.
 
-### Known limitation: Tlp pada template default
+### Template default dan storePhone kosong
 
-Template default di-seed dengan AppSettings default agar struk dengan telepon menampilkan Tlp; konsekuensinya struk tanpa telepon menampilkan baris Tlp kosong. Solusi proper (conditional element) ditunda ke fase editor template.
-
-### Perubahan perilaku: storePhone kosong
-
-Saat alur cetak memakai template aktif dari DB (default hasil seeding), Receipt dengan `storePhone` kosong akan menampilkan baris `Tlp ` dengan spasi di akhir, sedangkan jalur lama yang kondisional tidak menampilkan baris tersebut. Ini konsekuensi dari seeding default dengan `AppSettings` default (phone non-empty) dan sudah diterima; solusi proper (conditional element) ditunda ke fase editor template. Test 3.4 membandingkan kasus ini dengan template hasil seed, bukan baseline per-receipt lama.
+Template default disinkronkan saat database dibuka (`syncDefaultTemplateIfNeeded`) dengan template kanonik (`canonicalDefaultTemplate`): header dan `Receipt No.` selalu rata kiri, footer tetap center, dan `Tlp {{storePhone}}` hanya dicetak bila telepon terisi. Saat `storePhone` kosong, baris tersebut dilewati oleh parser sehingga tidak ada baris `Tlp ` kosong. Template dengan struktur custom tidak ditimpa.
 
 ## Menjalankan
 

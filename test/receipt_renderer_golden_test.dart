@@ -268,11 +268,66 @@ void main() {
   });
 
   test('nama toko non-ASCII "Toko É" bytes identik legacy', () async {
-    final receipt = _receipt(storeName: 'Toko É');
-    final data = receiptData(receipt);
-    expect(data['storeName'], 'Toko É');
+      final receipt = _receipt(storeName: 'Toko É');
+      final data = receiptData(receipt);
+      expect(data['storeName'], 'Toko É');
 
-    final newBytes = await _renderTemplate(defaultReceiptTemplate(data), data);
-    expect(newBytes, await _legacyBuildBytes(receipt));
-  });
-}
+      final newBytes = await _renderTemplate(defaultReceiptTemplate(data), data);
+      expect(newBytes, await _legacyBuildBytes(receipt));
+    });
+
+    test('golden empty: header/receiptNo left, tanpa Tlp, bytes legacy',
+        () async {
+      final receipt = _receipt(storeAddress: 'Jl. Contoh', storePhone: '');
+      final data = receiptData(receipt);
+      final template = defaultReceiptTemplate(data);
+
+      final header = template.elements.firstWhere(
+        (element) =>
+            element is TextElement && element.content == '{{storeName}}',
+      ) as TextElement;
+      final receiptNo = template.elements.firstWhere(
+        (element) =>
+            element is TextElement && element.content == '{{receiptNo}}',
+      ) as TextElement;
+
+      expect(header.align, ReceiptAlign.left);
+      expect(receiptNo.align, ReceiptAlign.left);
+      expect(
+        template.elements,
+        isNot(contains(
+          isA<TextElement>()
+              .having((element) => element.content, 'content', 'Tlp {{storePhone}}'),
+        )),
+      );
+
+      expect(await _renderTemplate(template, data), await _legacyBuildBytes(receipt));
+    });
+
+    test('golden filled: header/receiptNo left, ada Tlp left, bytes legacy',
+        () async {
+      final receipt = _receipt(storePhone: '081300005000');
+      final data = receiptData(receipt);
+      final template = defaultReceiptTemplate(data);
+
+      final header = template.elements.firstWhere(
+        (element) =>
+            element is TextElement && element.content == '{{storeName}}',
+      ) as TextElement;
+      final receiptNo = template.elements.firstWhere(
+        (element) =>
+            element is TextElement && element.content == '{{receiptNo}}',
+      ) as TextElement;
+      final phone = template.elements.firstWhere(
+        (element) =>
+            element is TextElement && element.content == 'Tlp {{storePhone}}',
+      ) as TextElement;
+
+      expect(header.align, ReceiptAlign.left);
+          expect(receiptNo.align, ReceiptAlign.left);
+          expect(phone.align, ReceiptAlign.left);
+          expect(phone.content, 'Tlp {{storePhone}}');
+
+      expect(await _renderTemplate(template, data), await _legacyBuildBytes(receipt));
+    });
+  }

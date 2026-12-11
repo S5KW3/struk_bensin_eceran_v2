@@ -184,32 +184,81 @@ void main() {
   });
 
   test('image dan barcode ditolak dengan pesan jelas', () {
-    expect(
-      () => parser.parse(
-        const ReceiptTemplate(elements: [ImageElement('assets/logo.png')]),
-        {},
-      ),
-      throwsA(
-        isA<UnsupportedElementException>().having(
-          (error) => error.type,
-          'type',
-          'image',
+      expect(
+        () => parser.parse(
+          const ReceiptTemplate(elements: [ImageElement('assets/logo.png')]),
+          {},
         ),
-      ),
-    );
+        throwsA(
+          isA<UnsupportedElementException>().having(
+            (error) => error.type,
+            'type',
+            'image',
+          ),
+        ),
+      );
 
-    expect(
-      () => parser.parse(
-        const ReceiptTemplate(elements: [BarcodeElement('12345')]),
-        {},
-      ),
-      throwsA(
-        isA<UnsupportedElementException>().having(
-          (error) => error.type,
-          'type',
-          'barcode',
+      expect(
+        () => parser.parse(
+          const ReceiptTemplate(elements: [BarcodeElement('12345')]),
+          {},
         ),
-      ),
-    );
-  });
-}
+        throwsA(
+          isA<UnsupportedElementException>().having(
+            (error) => error.type,
+            'type',
+            'barcode',
+          ),
+        ),
+      );
+    });
+
+    test('baris Tlp di-skip bila storePhone kosong atau hanya spasi', () {
+      const template = ReceiptTemplate(
+        elements: [TextElement('Tlp {{storePhone}}')],
+      );
+
+      expect(parser.parse(template, {'storePhone': ''}), isEmpty);
+      expect(parser.parse(template, {'storePhone': '   '}), isEmpty);
+    });
+
+    test('baris Tlp tetap muncul dan left bila storePhone terisi', () {
+      final ops = parser.parse(
+        const ReceiptTemplate(elements: [TextElement('Tlp {{storePhone}}')]),
+        {'storePhone': '081300005000'},
+      );
+
+      expect(ops, hasLength(1));
+      final line = (ops.single as TextOp).line;
+      expect(line.text, 'Tlp 081300005000');
+      expect(line.center, isFalse);
+    });
+
+    test('hanya baris dengan semua placeholder kosong yang di-skip', () {
+      final ops = parser.parse(
+        const ReceiptTemplate(
+          elements: [
+            TextElement('Tlp {{storePhone}}\nHalo {{storeName}}'),
+          ],
+        ),
+        {'storePhone': '', 'storeName': 'Toko'},
+      );
+
+      expect(ops.whereType<TextOp>().map((op) => op.line.text).toList(), [
+              'Halo Toko',
+            ]);
+          });
+
+          test('placeholder kosong tidak meng-skip baris bila ada placeholder terisi',
+              () {
+            final ops = parser.parse(
+              const ReceiptTemplate(
+                elements: [TextElement('Tlp {{storePhone}} {{storeName}}')],
+              ),
+              {'storePhone': '', 'storeName': 'Toko'},
+            );
+
+            expect(ops, hasLength(1));
+            expect((ops.single as TextOp).line.text, 'Tlp  Toko');
+          });
+        }
