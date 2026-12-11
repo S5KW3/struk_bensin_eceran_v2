@@ -108,7 +108,7 @@ class DatabaseHelper {
       final existing = await txn.query(_receiptTemplatesTable, limit: 1);
       if (existing.isNotEmpty) return;
 
-      final settings = const AppSettings();
+      const settings = AppSettings();
       final template = defaultReceiptTemplate({
         'storeName': settings.storeName,
         'storeAddress': settings.storeAddress,
