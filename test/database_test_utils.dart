@@ -1,0 +1,79 @@
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:struk_bensin_eceran/data/database_helper.dart';
+
+Future<void> createV1Schema(Database db) async {
+  await db.execute('''
+    CREATE TABLE settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )
+  ''');
+
+  await db.execute('''
+    CREATE TABLE receipts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      receipt_no TEXT NOT NULL UNIQUE,
+      store_name TEXT NOT NULL,
+      store_address TEXT NOT NULL,
+      store_phone TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      pump_no TEXT NOT NULL,
+      grade TEXT NOT NULL,
+      volume REAL NOT NULL,
+      unit_price INTEGER NOT NULL,
+      amount INTEGER NOT NULL,
+      vehicle_no TEXT NOT NULL
+    )
+  ''');
+
+  await db.execute(
+    'CREATE INDEX idx_receipts_created_at ON receipts (created_at DESC)',
+  );
+}
+
+Future<Database> openV2Database(String directoryPath) async {
+  final path = p.join(directoryPath, 'test.db');
+  final v1 = await databaseFactoryFfi.openDatabase(
+    path,
+    version: 1,
+    onCreate: createV1Schema,
+  );
+  await v1.close();
+
+  return databaseFactoryFfi.openDatabase(
+    path,
+    version: 2,
+    onCreate: _createEmpty,
+    onUpgrade: DatabaseHelper.onUpgrade,
+  );
+}
+
+Future<void> _createEmpty(Database db, int version) async {}
+
+Future<bool> tableExists(Database db, String tableName) async {
+  final rows = await db.rawQuery(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+    [tableName],
+  );
+  return rows.isNotEmpty;
+}
+
+Future<bool> indexExists(Database db, String indexName) async {
+  final rows = await db.rawQuery(
+    "SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?",
+    [indexName],
+  );
+  return rows.isNotEmpty;
+}
+
+Future<int> countRows(Database db, String tableName) async {
+  final rows = await db.rawQuery('SELECT COUNT(*) AS count FROM $tableName');
+  return rows.first['count'] as int;
+}
+
+Future<List<String>> columnNames(Database db, String tableName) async {
+  final rows = await db.rawQuery('PRAGMA table_info($tableName)');
+  return rows.map((row) => row['name'] as String).toList();
+}
