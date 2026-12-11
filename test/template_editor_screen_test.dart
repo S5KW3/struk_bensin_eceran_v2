@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -15,69 +14,52 @@ import 'database_test_utils.dart';
 void main() {
   setUpAll(sqfliteFfiInit);
 
-  Future<Database> seededDatabase() async {
-    debugPrint('seed: temp');
-    final directory = await Directory.systemTemp.createTemp('template_editor_screen_');
-    debugPrint('seed: temp ready');
-    final db = await openV2Database(directory.path);
-    debugPrint('seed: v2 ready');
-    addTearDown(() async {
-      await db.close();
-      if (directory.existsSync()) {
-        await directory.delete(recursive: true);
-      }
-    });
-    final repository = ReceiptTemplateRepository(db);
+  late Directory testDirectory;
+  late Database testDatabase;
+
+  setUpAll(() async {
+    testDirectory = await Directory.systemTemp.createTemp('template_editor_screen_');
+    testDatabase = await openV2Database(testDirectory.path);
+
+    final repository = ReceiptTemplateRepository(testDatabase);
     final template = defaultReceiptTemplate({
       'storeName': 'SPBU CONTOH',
       'storeAddress': 'Jl. Contoh 1',
       'storePhone': '081234567890',
     });
-    debugPrint('seed: repo ready');
     final id = await repository.insertTemplate('Default', template);
-    debugPrint('seed: inserted');
     await repository.setActiveTemplate(id);
-    debugPrint('seed: active');
-    return db;
-  }
+  });
+
+  tearDownAll(() async {
+    await testDatabase.close();
+    if (testDirectory.existsSync()) {
+      await testDirectory.delete(recursive: true);
+    }
+  });
 
   testWidgets(
     'memuat template, menambah, dan menghapus elemen',
     (tester) async {
-      debugPrint('stage: seed');
-            final watchdog = Timer(const Duration(seconds: 45), () => fail('test watchdog'));
-            addTearDown(watchdog.cancel);
-            final db = await seededDatabase();
-      debugPrint('stage: db ready');
-
       await tester.pumpWidget(
-              MaterialApp(
-                home: TemplateEditorScreen(database: Future.value(db)),
-              ),
-            );
-      debugPrint('stage: pumped');
+        MaterialApp(
+          home: TemplateEditorScreen(database: Future.value(testDatabase)),
+        ),
+      );
       await tester.pumpAndSettle();
-      debugPrint('stage: loaded');
 
       expect(find.text('Edit Template'), findsOneWidget);
       expect(find.textContaining('Text: {{storeName}}'), findsOneWidget);
 
       await tester.tap(find.text('Tambah'));
-      debugPrint('stage: add sheet opened');
       await tester.pumpAndSettle();
-      debugPrint('stage: add sheet settled');
-
       await tester.tap(find.text('Teks').last);
-      debugPrint('stage: text sheet opened');
       await tester.pumpAndSettle();
-      debugPrint('stage: text sheet settled');
 
       expect(find.textContaining('Text: (kosong)'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.delete_outline).first);
-      debugPrint('stage: delete tapped');
       await tester.pumpAndSettle();
-      debugPrint('stage: delete settled');
 
       expect(find.textContaining('Text: {{storeName}}'), findsNothing);
     },
@@ -87,48 +69,28 @@ void main() {
   testWidgets(
     'menyimpan perubahan ke template aktif',
     (tester) async {
-      debugPrint('stage: seed save');
-      final db = await seededDatabase();
-      final watchdog = Timer(const Duration(seconds: 45), () => fail('test watchdog'));
-      addTearDown(watchdog.cancel);
-      final repository = ReceiptTemplateRepository(db);
-      debugPrint('stage: db ready save');
+      final repository = ReceiptTemplateRepository(testDatabase);
 
       await tester.pumpWidget(
-              MaterialApp(
-                home: TemplateEditorScreen(database: Future.value(db)),
-              ),
-            );
-      debugPrint('stage: pumped save');
+        MaterialApp(
+          home: TemplateEditorScreen(database: Future.value(testDatabase)),
+        ),
+      );
       await tester.pumpAndSettle();
-      debugPrint('stage: loaded save');
 
       await tester.tap(find.text('Tambah'));
-      debugPrint('stage: add sheet opened save');
       await tester.pumpAndSettle();
-      debugPrint('stage: add sheet settled save');
-
       await tester.tap(find.text('Teks').last);
-      debugPrint('stage: text sheet opened save');
       await tester.pumpAndSettle();
-      debugPrint('stage: text sheet settled save');
 
       await tester.tap(find.textContaining('Text: (kosong)'));
-      debugPrint('stage: edit sheet opened save');
       await tester.pumpAndSettle();
-      debugPrint('stage: edit sheet settled save');
-
       await tester.enterText(find.byType(TextField).first, 'Baru');
-      debugPrint('stage: text entered save');
       await tester.tap(find.text('Simpan'));
-      debugPrint('stage: sheet save tapped');
       await tester.pumpAndSettle();
-      debugPrint('stage: sheet save settled');
 
       await tester.tap(find.byIcon(Icons.check));
-      debugPrint('stage: appbar save tapped');
       await tester.pumpAndSettle();
-      debugPrint('stage: appbar save settled');
 
       expect(find.text('Template disimpan.'), findsOneWidget);
 
