@@ -110,10 +110,6 @@ void main() {
           .map((element) => (element.widget as EditableText).controller.text)
           .toList();
       debugPrint('editable before save: $editableBefore');
-            await tester.scrollUntilVisible(
-              find.widgetWithText(FilledButton, 'Simpan'),
-              300,
-            );
             await tester.pumpAndSettle();
             await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
       await tester.pumpAndSettle();
