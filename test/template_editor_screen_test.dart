@@ -102,6 +102,11 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Baru');
       await tester.tap(find.text('Simpan'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.textContaining('Text: Baru'),
+        200,
+      );
+      expect(find.textContaining('Text: Baru'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.check));
       await tester.runAsync(
