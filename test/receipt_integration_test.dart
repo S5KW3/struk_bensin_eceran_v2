@@ -15,6 +15,7 @@ import 'package:struk_bensin_eceran/services/template_parser.dart';
 import 'database_test_utils.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(sqfliteFfiInit);
 
   late Directory tempDir;
