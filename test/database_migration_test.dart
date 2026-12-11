@@ -92,8 +92,10 @@ void main() {
     final path = p.join(directory.path, 'test.db');
     final v1 = await databaseFactoryFfi.openDatabase(
       path,
-      version: 1,
-      onCreate: createV1Schema,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: createV1Schema,
+      ),
     );
     await v1.insert('receipts', {
       'receipt_no': '000001',
