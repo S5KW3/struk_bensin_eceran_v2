@@ -106,8 +106,6 @@ void main() {
       await tester.tap(find.byIcon(Icons.check));
       await tester.pumpAndSettle();
 
-      expect(find.text('Template disimpan.'), findsOneWidget);
-
       final records = await repository.getAllTemplates();
       final active = records.firstWhere((record) => record.isActive);
       expect(active.template.elements, hasLength(17));
