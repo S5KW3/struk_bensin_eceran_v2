@@ -4,10 +4,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:struk_bensin_eceran/data/database_helper.dart';
 import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/screens/preview_screen.dart';
 import 'package:struk_bensin_eceran/screens/template_editor_screen.dart';
+import 'package:struk_bensin_eceran/services/default_receipt_template.dart';
 import 'package:struk_bensin_eceran/services/receipt_template_repository.dart';
 
 import 'database_test_utils.dart';
@@ -24,7 +24,14 @@ void main() {
         await directory.delete(recursive: true);
       }
     });
-    await DatabaseHelper.seedDefaultTemplateIfEmpty(db);
+    final repository = ReceiptTemplateRepository(db);
+    final template = defaultReceiptTemplate({
+      'storeName': 'SPBU CONTOH',
+      'storeAddress': 'Jl. Contoh 1',
+      'storePhone': '081234567890',
+    });
+    final id = await repository.insertTemplate('Default', template);
+    await repository.setActiveTemplate(id);
     return db;
   }
 
