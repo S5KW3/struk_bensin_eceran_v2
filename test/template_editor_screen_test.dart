@@ -58,6 +58,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Teks').last);
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.textContaining('Text: (kosong)'),
+        200,
+      );
 
       expect(find.textContaining('Text: (kosong)'), findsOneWidget);
 
@@ -88,6 +92,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Teks').last);
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.textContaining('Text: (kosong)'),
+        200,
+      );
 
       await tester.tap(find.textContaining('Text: (kosong)'));
       await tester.pumpAndSettle();
