@@ -110,7 +110,8 @@ void main() {
       await tester.pumpAndSettle();
 
       final records =
-          await tester.runAsync(() => repository.getAllTemplates())!;
+          await tester.runAsync(() => repository.getAllTemplates());
+      if (records == null) fail('Gagal membaca database test');
       final active = records.firstWhere((record) => record.isActive);
       expect(active.template.elements, hasLength(17));
       expect(active.template.elements.last.content, 'Baru');
