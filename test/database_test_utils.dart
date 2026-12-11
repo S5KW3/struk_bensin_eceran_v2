@@ -2,7 +2,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/data/database_helper.dart';
 
-Future<void> createV1Schema(Database db) async {
+Future<void> createV1Schema(Database db, int version) async {
   await db.execute('''
     CREATE TABLE settings (
       key TEXT PRIMARY KEY,
