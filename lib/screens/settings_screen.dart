@@ -10,6 +10,7 @@ import '../utils/format.dart';
 import '../services/receipt_builder.dart';
 import '../services/receipt_template_resolver.dart';
 import '../services/thermal_printer.dart';
+import 'template_editor_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -114,6 +115,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _showMessage('Gagal menyimpan pilihan printer: $error', error: true);
       }
     }
+  }
+
+  Future<void> _openTemplateEditor() async {
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<void>(
+        builder: (_) => TemplateEditorScreen(database: _db.database),
+      ),
+    );
+    if (!mounted) return;
+    if (result == true) await _load();
   }
 
   Future<void> _pickPrinter() async {
@@ -413,6 +424,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'sudah terpair; setelah dipasang, tekan Scan / Pilih Printer '
                   'dan pilih printer yang tersedia.',
                   style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+            _section(
+              title: 'Template Struk',
+              icon: Icons.note_alt,
+              children: [
+                Text(
+                  'Sesuaikan elemen template aktif (teks, divider, spacer, '
+                  'QR). Perubahan disimpan ke template aktif dan dipakai oleh '
+                  'alur cetak.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _saving || _scanning || _printing
+                        ? null
+                        : _openTemplateEditor,
+                    icon: const Icon(Icons.edit),
+                    label: const Text('Edit Template Struk'),
+                  ),
                 ),
               ],
             ),

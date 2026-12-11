@@ -1,0 +1,134 @@
+import 'package:flutter/material.dart';
+
+import '../models/receipt.dart';
+import '../models/receipt_line.dart';
+import '../models/receipt_template.dart';
+import '../services/default_receipt_template.dart';
+import '../services/template_parser.dart';
+
+/// Pratinjau template aktif dengan data receipt contoh.
+///
+/// QR tidak bisa dirender sebagai gambar di Column monospace, sehingga
+/// menampilkan placeholder teks `[QR: <payload>]`.
+class PreviewScreen extends StatelessWidget {
+  const PreviewScreen({super.key, required this.template});
+
+  final ReceiptTemplate template;
+
+  static final Receipt _exampleReceipt = Receipt(
+    receiptNo: '020123',
+    storeName: 'SPBU CONTOH',
+    storeAddress: 'Jl. Contoh No. 1\nBandung',
+    storePhone: '081300005000',
+    createdAt: DateTime(2026, 12, 10, 9, 30),
+    pumpNo: '01',
+    grade: 'PERTALITE',
+    volume: 1.54,
+    unitPrice: 13000,
+    amount: 20000,
+    vehicleNo: 'B 1234 XY',
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final data = receiptData(_exampleReceipt);
+    final ops = const TemplateParser().parse(template, data);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Preview Template')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            'Preview dengan data contoh (telepon terisi). QR ditampilkan '
+            'sebagai placeholder.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (ops.isEmpty)
+                    const Text('Template kosong')
+                  else
+                    ..._opsToWidgets(ops),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _opsToWidgets(List<ReceiptOp> ops) {
+    final widgets = <Widget>[];
+    for (final op in ops) {
+      switch (op) {
+        case TextOp(:final line):
+          widgets.add(_PreviewLine(line));
+        case SpacerOp(:final lines):
+          widgets.add(SizedBox(height: 20 * lines));
+        case QrOp(:final payload):
+          widgets.add(
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                border: Border.all(),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                '[QR: $payload]',
+                style: _monospace,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          );
+      }
+    }
+    return widgets;
+  }
+
+  static const TextStyle _monospace = TextStyle(
+    fontFamily: 'monospace',
+    fontSize: 12,
+    height: 1.3,
+  );
+}
+
+class _PreviewLine extends StatelessWidget {
+  const _PreviewLine(this.line);
+
+  final ReceiptLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    final padded = _pad(line.text, 32, line.center);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: SizedBox(
+        width: 32 * 8,
+        child: Text(
+          padded,
+          style: PreviewScreen._monospace,
+          textAlign: line.center ? TextAlign.center : TextAlign.left,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
+
+  static String _pad(String text, int width, bool center) {
+    if (text.length >= width) return text;
+    if (center) {
+      final left = (width - text.length) ~/ 2;
+      return text.padLeft(left).padRight(width - left);
+    }
+    return text.padRight(width);
+  }
+}
