@@ -1,57 +1,32 @@
-import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
-
 import '../models/receipt.dart';
+import '../models/receipt_line.dart';
 import '../utils/format.dart';
+import 'default_receipt_template.dart';
+import 'receipt_renderer.dart';
+import 'template_parser.dart';
 
-const int receiptWidth = 32;
-
-class ReceiptLine {
-  const ReceiptLine(
-    this.text, {
-    this.bold = false,
-    this.center = false,
-  });
-
-  final String text;
-  final bool bold;
-  final bool center;
-}
+export '../models/receipt_line.dart';
 
 class ReceiptBuilder {
   const ReceiptBuilder._();
 
   static Future<List<int>> build(Receipt receipt, {DateTime? printedAt}) async {
-    final profile = await CapabilityProfile.load();
-    final generator = Generator(PaperSize.mm58, profile);
-    final bytes = <int>[];
-
-    void add(List<int> data) => bytes.addAll(data);
-
-    for (final line in buildReceiptLines(receipt, printedAt: printedAt)) {
-      add(_printLine(generator, line));
-    }
-    add(generator.cut());
-
-    return bytes;
-  }
-
-  static List<int> _printLine(Generator generator, ReceiptLine line) {
-    final styles = PosStyles(
-      align: line.center ? PosAlign.center : PosAlign.left,
-      bold: line.bold,
+    // Jalur cetak baru: default template -> TemplateParser -> ReceiptRenderer.
+    // buildReceiptLines di bawah tetap menjadi oracle untuk test golden bytes.
+    final data = receiptData(receipt, printedAt: printedAt);
+    final template = defaultReceiptTemplate(data);
+    final ops = const TemplateParser().parse(template, data);
+    return const ReceiptRenderer().render(
+      ops,
+      paperWidth: template.paperWidth,
     );
-    final bytes = <int>[];
-    // Satu baris struk = satu panggilan generator.text. Untuk baris normal
-    // (<= 32 karakter) tidak ada loop yang bisa melakukan cetak ganda.
-    final parts = line.text.length <= receiptWidth
-        ? <String>[line.text]
-        : wrapReceiptLine(line.text);
-    for (final part in parts) {
-      bytes.addAll(generator.text(part, styles: styles));
-    }
-    return bytes;
   }
 
+  /// Baris struk versi legacy/orakel.
+  ///
+  /// [build] tidak memanggil metode ini lagi; jalur cetak memakai template,
+  /// parser, dan renderer. Method ini tetap dipakai oleh helper teks
+  /// `buildReceiptText` dan test oracle/golden bytes.
   static List<ReceiptLine> buildReceiptLines(
     Receipt receipt, {
     DateTime? printedAt,
@@ -119,36 +94,4 @@ class ReceiptBuilder {
   }
 
   static String _two(int value) => value.toString().padLeft(2, '0');
-}
-
-String leftRight(String left, String right, int width) {
-  final remaining = width - left.length - right.length;
-  if (remaining < 0) return left + right;
-  return left + (' ' * remaining) + right;
-}
-
-List<String> wrapReceiptLine(String text, {int maxChars = receiptWidth}) {
-  if (maxChars <= 0) return [text];
-
-  final lines = <String>[];
-  for (final paragraph in text.split('\n')) {
-    if (paragraph.isEmpty) {
-      lines.add('');
-      continue;
-    }
-
-    final buffer = StringBuffer();
-    var count = 0;
-    for (final rune in paragraph.runes) {
-      if (count == maxChars) {
-        lines.add(buffer.toString());
-        buffer.clear();
-        count = 0;
-      }
-      buffer.writeCharCode(rune);
-      count++;
-    }
-    lines.add(buffer.toString());
-  }
-  return lines;
 }
