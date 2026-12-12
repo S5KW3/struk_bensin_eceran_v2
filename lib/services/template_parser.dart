@@ -33,6 +33,18 @@ class SpacerOp extends ReceiptOp {
   final int lines;
 }
 
+class ImageOp extends ReceiptOp {
+  const ImageOp(
+    this.path, {
+    this.width,
+    this.align = ReceiptAlign.left,
+  });
+
+  final String path;
+  final int? width;
+  final ReceiptAlign align;
+}
+
 class TemplateParser {
   const TemplateParser();
 
@@ -58,7 +70,12 @@ class TemplateParser {
           }
           ops.add(QrOp(element.content));
         case ImageElement():
-        case BarcodeElement():
+                ops.add(ImageOp(
+          element.path,
+          width: element.width,
+          align: element.align,
+        ));
+      case BarcodeElement():
           throw UnsupportedElementException(element.type);
       }
     }

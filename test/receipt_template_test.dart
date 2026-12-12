@@ -15,7 +15,7 @@ void main() {
         DividerElement('='),
         SpacerElement('2'),
         QrCodeElement('https://example.com'),
-        ImageElement('assets/logo.png'),
+        ImageElement('assets/logo.png', width: 300),
         BarcodeElement('12345678'),
       ],
     );
@@ -26,6 +26,38 @@ void main() {
     expect(decoded.paperWidth, 32);
     expect(decoded.elements, hasLength(6));
     expect(decoded.toJson(), json);
+  });
+
+  test('image JSON lama dengan content tetap didukung', () {
+    final decoded = ReceiptTemplate.fromJson(<String, dynamic>{
+      'elements': <dynamic>[
+        <String, dynamic>{'type': 'image', 'content': 'old/logo.png'},
+      ],
+    });
+
+    expect(decoded.elements.single, isA<ImageElement>());
+    expect((decoded.elements.single as ImageElement).path, 'old/logo.png');
+    expect((decoded.elements.single as ImageElement).width, isNull);
+  });
+
+  test('image tanpa path/width menolak dengan jelas', () {
+    expect(
+      () => ReceiptTemplate.fromJson(<String, dynamic>{
+        'elements': <dynamic>[
+          <String, dynamic>{'type': 'image'},
+        ],
+      }),
+      throwsFormatException,
+    );
+
+    expect(
+      () => ReceiptTemplate.fromJson(<String, dynamic>{
+        'elements': <dynamic>[
+          <String, dynamic>{'type': 'image', 'path': 'logo.png', 'width': 0},
+        ],
+      }),
+      throwsFormatException,
+    );
   });
 
   test('paperWidth default 32 bila tidak diisi', () {

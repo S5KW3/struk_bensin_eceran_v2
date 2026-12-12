@@ -96,18 +96,20 @@ class TemplateEditorState {
   bool _isValidIndex(int index) => index >= 0 && index < _elements.length;
 
   ReceiptElement _defaultElement(TemplateElementType type) {
-    switch (type) {
-      case TemplateElementType.text:
-        return const TextElement('');
-      case TemplateElementType.divider:
-        return const DividerElement('');
-      case TemplateElementType.spacer:
-        return const SpacerElement('1');
-      case TemplateElementType.qrcode:
-        return const QrCodeElement('');
+      switch (type) {
+        case TemplateElementType.text:
+          return const TextElement('');
+        case TemplateElementType.divider:
+          return const DividerElement('');
+        case TemplateElementType.spacer:
+          return const SpacerElement('1');
+        case TemplateElementType.qrcode:
+          return const QrCodeElement('');
+        case TemplateElementType.image:
+          return const ImageElement('');
+      }
     }
   }
-}
 
-/// Jenis elemen yang tersedia di editor MVP.
-enum TemplateElementType { text, divider, spacer, qrcode }
+  /// Jenis elemen yang tersedia di editor MVP.
+  enum TemplateElementType { text, divider, spacer, qrcode, image }

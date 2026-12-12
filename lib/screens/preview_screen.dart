@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 
 import '../models/receipt.dart';
 import '../models/receipt_line.dart';
@@ -73,21 +74,38 @@ class PreviewScreen extends StatelessWidget {
         case SpacerOp(:final lines):
           widgets.add(SizedBox(height: 20.0 * lines));
         case QrOp(:final payload):
-          widgets.add(
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 6),
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                border: Border.all(),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                '[QR: $payload]',
-                style: _monospace,
-                textAlign: TextAlign.center,
-              ),
-            ),
-          );
+                  widgets.add(
+                    Container(
+                      margin: const EdgeInsets.symmetric(vertical: 6),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        border: Border.all(),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        '[QR: $payload]',
+                        style: _monospace,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
+                case ImageOp(:final path, :final width, :final align):
+                  final target = width == null ? 'auto' : '$width px';
+                  widgets.add(
+                    Container(
+                      margin: const EdgeInsets.symmetric(vertical: 6),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        border: Border.all(),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        '[Gambar: ${p.basename(path)} • $target • align $align]',
+                        style: _monospace,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
       }
     }
     return widgets;

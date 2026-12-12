@@ -1,26 +1,34 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../data/database_helper.dart';
 import '../models/receipt_template.dart';
 import '../models/template_editor_state.dart';
+import '../services/logo_image_store.dart';
 import '../services/receipt_template_repository.dart';
+import '../widgets/image_element_editor_sheet.dart';
 import '../widgets/template_element_editor_sheet.dart';
 import 'preview_screen.dart';
 
 /// Editor template aktif (single template MVP).
 ///
-/// Hanya elemen text/divider/spacer/qrcode yang bisa ditambah. Image dan
-/// barcode tetap dimuat bila ada di database, tetapi tidak dapat diedit dan
-/// akan menggagalkan validasi simpan.
+/// Elemen text/divider/spacer/qrcode/image bisa ditambah dan diedit. Image
+/// disimpan otomatis ke folder dokumen aplikasi. Barcode tetap dimuat bila
+/// ada di database, tetapi tidak dapat diedit dan akan menggagalkan validasi
+/// simpan.
 class TemplateEditorScreen extends StatefulWidget {
-  const TemplateEditorScreen({super.key, this.database});
+  const TemplateEditorScreen({super.key, this.database, this.imageStore});
 
   /// Database yang sudah terbuka. Jika tidak diberikan, pakai singleton
   /// [DatabaseHelper] seperti halaman pengaturan lain.
   final Future<Database>? database;
+
+  /// Penyimpan gambar; bisa diganti di widget test.
+  final LogoImageStore? imageStore;
 
   @override
   State<TemplateEditorScreen> createState() => _TemplateEditorScreenState();
@@ -28,6 +36,7 @@ class TemplateEditorScreen extends StatefulWidget {
 
 class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   late Future<Database> _databaseSource;
+  late final LogoImageStore _imageStore;
   ReceiptTemplateRepository? _repository;
   TemplateEditorState? _state;
   String? _savedSignature;
@@ -39,6 +48,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   void initState() {
     super.initState();
     _databaseSource = widget.database ?? DatabaseHelper.instance.database;
+    _imageStore = widget.imageStore ?? AppLogoImageStore();
     _load();
   }
 
@@ -166,23 +176,42 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
         if (element.content.trim().isEmpty) {
           return '$label (QR) tidak boleh kosong.';
         }
-      } else if (element is ImageElement || element is BarcodeElement) {
-        return 'Elemen image/barcode tidak didukung oleh editor.';
-      }
-    }
-    return null;
-  }
+      } else if (element is ImageElement) {
+              if (element.path.trim().isEmpty) {
+                return '$label (image) path gambar tidak boleh kosong.';
+              }
+            } else if (element is BarcodeElement) {
+              return 'Elemen barcode tidak didukung oleh editor.';
+            }
+          }
+          return null;
+        }
 
   void _addElement(TemplateElementType type) {
-    final state = _state;
-    if (state == null) return;
-    if (state.isFull) {
-      _showMessage('Maksimum 50 elemen.');
-      return;
+      final state = _state;
+      if (state == null) return;
+      if (state.isFull) {
+        _showMessage('Maksimum 50 elemen.');
+        return;
+      }
+      if (!state.addElement(type)) return;
+      setState(() {});
     }
-    if (!state.addElement(type)) return;
-    setState(() {});
-  }
+
+    Future<void> _addImageFromPicker() async {
+      final state = _state;
+      if (state == null || state.isFull) return;
+      try {
+        final element = await _imageStore.pickImage();
+        if (!mounted || element == null || !identical(_state, state)) return;
+        if (!state.addElement(TemplateElementType.image)) return;
+        final index = state.elementCount - 1;
+        if (!state.updateElement(index, element)) return;
+        setState(() {});
+      } catch (error) {
+        if (mounted) _showMessage('Gagal menyimpan gambar: $error', error: true);
+      }
+    }
 
   void _removeElement(int index) {
     final state = _state;
@@ -248,15 +277,24 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.qr_code_2),
-              title: const Text('QR Code'),
-              subtitle: const Text('Payload QR'),
-              onTap: () {
-                Navigator.pop(context);
-                _addElement(TemplateElementType.qrcode);
-              },
-            ),
-              const SizedBox(height: 8),
+                          leading: const Icon(Icons.qr_code_2),
+                          title: const Text('QR Code'),
+                          subtitle: const Text('Payload QR'),
+                          onTap: () {
+                            Navigator.pop(context);
+                            _addElement(TemplateElementType.qrcode);
+                          },
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.image),
+                          title: const Text('Gambar / Logo'),
+                          subtitle: const Text('Pilih dari galeri, disimpan otomatis'),
+                          onTap: () async {
+                            Navigator.pop(context);
+                            await _addImageFromPicker();
+                          },
+                        ),
+                          const SizedBox(height: 8),
             ],
           ),
         ),
@@ -269,7 +307,31 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     if (state == null) return;
     final element = state.elements[index];
 
-    showModalBottomSheet<void>(
+        if (element is ImageElement) {
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            showDragHandle: true,
+            builder: (context) => SingleChildScrollView(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+              ),
+              child: ImageElementEditorSheet(
+                element: element,
+                imageStore: _imageStore,
+                onSaved: (updated) {
+                  final current = _state;
+                  if (current == null) return;
+                  if (!current.updateElement(index, updated)) return;
+                  setState(() {});
+                },
+              ),
+            ),
+          );
+          return;
+        }
+
+        showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -449,9 +511,23 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         onTap: () => _editElement(index),
-        leading: CircleAvatar(
-          child: Icon(_iconFor(element)),
-        ),
+                leading: element is ImageElement
+                    ? SizedBox(
+                        width: 56,
+                        height: 56,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.file(
+                            File(element.path),
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) =>
+                                const Icon(Icons.image),
+                          ),
+                        ),
+                      )
+                    : CircleAvatar(
+                        child: Icon(_iconFor(element)),
+                      ),
         title: Text(_titleFor(element)),
         subtitle: Text(_metaFor(element)),
         trailing: Row(
@@ -505,25 +581,34 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       return 'Spacer: $lines baris';
     }
     if (element is QrCodeElement) {
-      return 'QR: ${content.trim().isEmpty ? '(kosong)' : snippet}';
-    }
-    return '${element.type}: $snippet';
-  }
+          return 'QR: ${content.trim().isEmpty ? '(kosong)' : snippet}';
+        }
+        if (element is ImageElement) {
+          final name = p.basename(element.path);
+          final label = name.isEmpty ? element.path : name;
+          return 'Gambar: ${_snippet(label)}';
+        }
+        return '${element.type}: $snippet';
+      }
 
-  String _metaFor(ReceiptElement element) {
-    final align = switch (element.align) {
-      ReceiptAlign.left => 'Kiri',
-      ReceiptAlign.center => 'Tengah',
-      ReceiptAlign.right => 'Kanan',
-    };
-    final size = switch (element.size) {
-      TextSize.normal => 'Normal',
-      TextSize.wide => 'Wide',
-      TextSize.big => 'Big',
-    };
-    final style = element.bold ? 'Tebal' : 'Normal';
-    return '$align • $style • $size';
-  }
+      String _metaFor(ReceiptElement element) {
+        final align = switch (element.align) {
+          ReceiptAlign.left => 'Kiri',
+          ReceiptAlign.center => 'Tengah',
+          ReceiptAlign.right => 'Kanan',
+        };
+        final size = switch (element.size) {
+          TextSize.normal => 'Normal',
+          TextSize.wide => 'Wide',
+          TextSize.big => 'Big',
+        };
+        final style = element.bold ? 'Tebal' : 'Normal';
+        if (element is ImageElement) {
+          final width = element.width == null ? 'auto' : '${element.width}px';
+          return '$align • $style • Lebar $width';
+        }
+        return '$align • $style • $size';
+      }
 
   String _snippet(String content) {
     final flat = content.replaceAll('\n', ' ⏎ ').trim();

@@ -7,9 +7,22 @@ import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/screens/preview_screen.dart';
 import 'package:struk_bensin_eceran/screens/template_editor_screen.dart';
 import 'package:struk_bensin_eceran/services/default_receipt_template.dart';
+import 'package:struk_bensin_eceran/services/logo_image_store.dart';
 import 'package:struk_bensin_eceran/services/receipt_template_repository.dart';
 
 import 'database_test_utils.dart';
+
+class _FakeLogoImageStore implements LogoImageStore {
+  _FakeLogoImageStore();
+
+  int pickCount = 0;
+
+  @override
+  Future<ImageElement?> pickImage() async {
+    pickCount++;
+    return null;
+  }
+}
 
 void main() {
   setUpAll(sqfliteFfiInit);
@@ -74,7 +87,39 @@ void main() {
   );
 
   testWidgets(
-    'menyimpan perubahan ke template aktif',
+      'tombol gambar memanggil pemilih galeri',
+      (tester) async {
+        final fake = _FakeLogoImageStore();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: TemplateEditorScreen(
+              database: Future.value(testDatabase),
+              imageStore: fake,
+            ),
+          ),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(seconds: 2)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Tambah'));
+              await tester.pumpAndSettle();
+              expect(find.text('Tambah Elemen'), findsOneWidget);
+                    final imageTile = find.widgetWithText(ListTile, 'Gambar / Logo');
+                    await tester.ensureVisible(imageTile);
+                    await tester.pumpAndSettle();
+                    await tester.tap(imageTile);
+                    await tester.pumpAndSettle();
+
+              expect(fake.pickCount, 1);
+      },
+      timeout: const Timeout(Duration(seconds: 30)),
+    );
+
+    testWidgets(
+      'menyimpan perubahan ke template aktif',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 2400);
       tester.view.devicePixelRatio = 1.0;
