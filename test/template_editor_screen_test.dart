@@ -148,7 +148,9 @@ void main() {
             await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
             await tester.pumpAndSettle();
 
-            expect(find.textContaining('Row: 2 Kolom'), findsOneWidget);
+                    expect(find.textContaining('Busa'), findsOneWidget);
+                    expect(find.textContaining('10.000'), findsOneWidget);
+                    expect(find.textContaining('Row: 2 Kolom'), findsOneWidget);
 
             await tester.tap(find.text('Tambah'));
             await tester.pumpAndSettle();
