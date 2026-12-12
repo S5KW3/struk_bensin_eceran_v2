@@ -57,6 +57,72 @@ void main() {
     expect(filledPhone.align, ReceiptAlign.left);
   });
 
+  test('default template menaruh semua baris non-footer di kiri', () {
+    for (final phone in <String>['', '081300005000']) {
+      final template = defaultReceiptTemplate(
+        receiptData(_receipt(storePhone: phone)),
+      );
+      for (final element in template.elements) {
+        if (element is TextElement &&
+            element.content == 'Terima kasih dan selamat jalan') {
+          expect(element.align, ReceiptAlign.center);
+        } else {
+          expect(
+            element.align,
+            ReceiptAlign.left,
+            reason: 'baris ${element.content} harus kiri',
+          );
+        }
+      }
+    }
+  });
+
+
+  test('sync memperbaiki default center tanpa baris Tlp', () async {
+    final repository = ReceiptTemplateRepository(db!);
+    final id = await repository.insertTemplate(
+      'Default',
+      _legacyDefaultTemplate(withTlp: false),
+    );
+    await repository.setActiveTemplate(id);
+
+    await DatabaseHelper.seedDefaultTemplateIfEmpty(db!);
+
+    final repaired = (await repository.getAllTemplates()).single.template;
+    final centered = repaired
+        .elements
+        .where((element) => element.align == ReceiptAlign.center)
+        .toList();
+    expect(centered, hasLength(1));
+    expect((centered.single as TextElement).content,
+        'Terima kasih dan selamat jalan');
+
+    expect(_text(repaired, '{{storeName}}').align, ReceiptAlign.left);
+    expect(_text(repaired, '{{storeAddress}}').align, ReceiptAlign.left);
+    expect(_text(repaired, '{{receiptNo}}').align, ReceiptAlign.left);
+  });
+
+  test('default center tanpa Tlp setelah sync render kiri dan bytes legacy',
+      () async {
+    final repository = ReceiptTemplateRepository(db!);
+    final id = await repository.insertTemplate(
+      'Default',
+      _legacyDefaultTemplate(withTlp: false),
+    );
+    await repository.setActiveTemplate(id);
+
+    await DatabaseHelper.seedDefaultTemplateIfEmpty(db!);
+
+    final receipt = _receipt(storeAddress: 'Jl. Contoh', storePhone: '');
+    final template = await resolveReceiptTemplate(db!, receipt);
+    expect(_text(template, '{{storeName}}').align, ReceiptAlign.left);
+    expect(_text(template, '{{receiptNo}}').align, ReceiptAlign.left);
+    expect(
+      await ReceiptBuilder.build(receipt, template: template),
+      await _legacyBuildBytes(receipt),
+    );
+  });
+
   test('sync memperbaiki default center di DB', () async {
     final repository = ReceiptTemplateRepository(db!);
     final id = await repository.insertTemplate('Default', _legacyDefaultTemplate());
@@ -148,12 +214,13 @@ TextElement _text(ReceiptTemplate template, String content) {
   );
 }
 
-/// Template default lama dengan header/receiptNo/Tlp center.
-ReceiptTemplate _legacyDefaultTemplate() {
+/// Template default lama dengan header/address/receiptNo (dan opsional Tlp)
+/// center.
+ReceiptTemplate _legacyDefaultTemplate({bool withTlp = true}) {
   final canonical = defaultReceiptTemplate({
     'storeName': '{{storeName}}',
     'storeAddress': '{{storeAddress}}',
-    'storePhone': '081300005000',
+    'storePhone': withTlp ? '081300005000' : '',
   });
   const centerContents = {
     '{{storeName}}',

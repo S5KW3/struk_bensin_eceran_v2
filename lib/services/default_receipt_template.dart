@@ -27,21 +27,29 @@ Map<String, String> receiptData(Receipt receipt, {DateTime? printedAt}) {
 
 ReceiptTemplate defaultReceiptTemplate(Map<String, String> data) {
   final elements = <ReceiptElement>[
-    const TextElement('{{storeName}}', bold: true),
-    const TextElement('{{storeAddress}}'),
+    // Semua baris non-footer default rata kiri secara eksplisit, bukan
+    // bergantung pada nilai default konstruktor, agar template baru dan
+    // template hasil seeding tidak pernah ter-center.
+    const TextElement('{{storeName}}',
+        bold: true, align: ReceiptAlign.left),
+    const TextElement('{{storeAddress}}', align: ReceiptAlign.left),
     if ((data['storePhone'] ?? '').trim().isNotEmpty)
-      const TextElement('Tlp {{storePhone}}'),
+      const TextElement(
+        'Tlp {{storePhone}}',
+        align: ReceiptAlign.left,
+      ),
     const SpacerElement('1'),
-    const TextElement('{{dateTime}}'),
-    const TextElement('{{receiptNo}}'),
+    const TextElement('{{dateTime}}', align: ReceiptAlign.left),
+    const TextElement('{{receiptNo}}', align: ReceiptAlign.left),
     const SpacerElement('1'),
-    const TextElement('{{pump}}'),
-    const TextElement('{{grade}}'),
-    const TextElement('{{volume}}'),
-    const TextElement('{{unitPrice}}'),
-    const TextElement('{{amount}}', bold: true),
+    const TextElement('{{pump}}', align: ReceiptAlign.left),
+    const TextElement('{{grade}}', align: ReceiptAlign.left),
+    const TextElement('{{volume}}', align: ReceiptAlign.left),
+    const TextElement('{{unitPrice}}', align: ReceiptAlign.left),
+    const TextElement('{{amount}}',
+        bold: true, align: ReceiptAlign.left),
     const SpacerElement('1'),
-    const TextElement('{{vehicle}}'),
+    const TextElement('{{vehicle}}', align: ReceiptAlign.left),
     const SpacerElement('1'),
     const TextElement(
       'Terima kasih dan selamat jalan',
