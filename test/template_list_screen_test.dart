@@ -51,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  test('menampilkan semua template dan status aktif', (tester) async {
+  testWidgets('menampilkan semua template dan status aktif', (WidgetTester tester) async {
     await pumpList(tester);
 
     expect(find.text('Struk Mini'), findsOneWidget);
@@ -59,7 +59,7 @@ void main() {
     expect(find.text('Aktif'), findsOneWidget);
   });
 
-  test('menjadikan template lain sebagai aktif', (tester) async {
+  testWidgets('menjadikan template lain sebagai aktif', (WidgetTester tester) async {
     await pumpList(tester);
 
     await openMenu(tester, 'Struk Grosir');
@@ -71,7 +71,7 @@ void main() {
     expect(find.text('Aktif'), findsOneWidget);
   });
 
-  test('mengubah nama template', (tester) async {
+  testWidgets('mengubah nama template', (WidgetTester tester) async {
     await pumpList(tester);
 
     await openMenu(tester, 'Struk Grosir');
@@ -88,7 +88,7 @@ void main() {
     expect(record.name, 'Struk Grosir Baru');
   });
 
-  test('mengduplikat template menjadi nonaktif', (tester) async {
+  testWidgets('mengduplikat template menjadi nonaktif', (WidgetTester tester) async {
     await pumpList(tester);
 
     await openMenu(tester, 'Struk Grosir');
@@ -105,7 +105,7 @@ void main() {
     expect(active?.elements.single.content, 'mini');
   });
 
-  test('menghapus template nonaktif', (tester) async {
+  testWidgets('menghapus template nonaktif', (WidgetTester tester) async {
     await pumpList(tester);
 
     await openMenu(tester, 'Struk Grosir');
@@ -118,7 +118,7 @@ void main() {
     expect(await repository.getAllTemplates(), hasLength(1));
   });
 
-  test('menonaktifkan aksi hapus untuk template aktif', (tester) async {
+  testWidgets('menonaktifkan aksi hapus untuk template aktif', (WidgetTester tester) async {
     await pumpList(tester);
 
     await openMenu(tester, 'Struk Mini');
@@ -126,7 +126,7 @@ void main() {
     expect(find.text('Hapus'), findsNothing);
   });
 
-  test('FAB membuat template kosong baru', (tester) async {
+  testWidgets('FAB membuat template kosong baru', (WidgetTester tester) async {
     await pumpList(tester);
 
     await tester.tap(find.text('Tambah Template'));
@@ -142,7 +142,7 @@ void main() {
     expect(created.template.elements, isEmpty);
   });
 
-  test('FAB membuat salinan template default', (tester) async {
+  testWidgets('FAB membuat salinan template default', (WidgetTester tester) async {
     await pumpList(tester);
 
     await tester.tap(find.text('Tambah Template'));
@@ -158,7 +158,7 @@ void main() {
     expect(created.template.elements, isNotEmpty);
   });
 
-  test('edit layout membuka editor dengan nama template', (tester) async {
+  testWidgets('edit layout membuka editor dengan nama template', (WidgetTester tester) async {
     await pumpList(tester);
 
     await openMenu(tester, 'Struk Grosir');

@@ -220,7 +220,7 @@ class _TemplateListScreenState extends State<TemplateListScreen> {
     if (choice == 'default') {
       template = canonicalDefaultTemplate();
     } else {
-      template = ReceiptTemplate(elements: const []);
+      template = const ReceiptTemplate(elements: const []);
     }
     final name = choice == 'default' ? 'Copy of Default' : 'Template Baru';
 
@@ -248,8 +248,8 @@ class _TemplateListScreenState extends State<TemplateListScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        appBar: AppBar(title: const Text('Template')),
+      return Scaffold(
+        appBar: const AppBar(title: Text('Template')),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -259,7 +259,7 @@ class _TemplateListScreenState extends State<TemplateListScreen> {
         appBar: AppBar(title: const Text('Template')),
         body: Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -281,7 +281,7 @@ class _TemplateListScreenState extends State<TemplateListScreen> {
       body: _templates.isEmpty
           ? const Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
