@@ -115,6 +115,29 @@ class ReceiptTemplateRepository {
     });
   }
 
+  /// Mengubah nama [id] tanpa mengubah isi template atau status aktif.
+  ///
+  /// Menolak nama kosong dan id yang tidak ada.
+  Future<void> renameTemplate(int id, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw const FormatException('Nama template tidak boleh kosong.');
+    }
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _db.transaction((txn) async {
+      final updated = await txn.update(
+        _table,
+        {'name': trimmed, 'updated_at': now},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      if (updated == 0) {
+        throw StateError('Template tidak ditemukan: $id');
+      }
+    });
+  }
+
   /// Memperbarui [template] untuk [id] dan memperbarui `updated_at`.
   ///
   /// Perubahan dijalankan dalam satu transaksi. Menolak [id] yang tidak ada.
