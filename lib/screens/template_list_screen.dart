@@ -76,7 +76,7 @@ class TemplateListScreen extends StatefulWidget {
 }
 
 class _TemplateListScreenState extends State<TemplateListScreen> {
-  late final Future<Database> _databaseSource;
+  late final Future<Database>? _databaseSource;
   TemplateRepository? _repository;
   List<ReceiptTemplateRecord> _templates = const [];
   bool _loading = true;
@@ -85,7 +85,9 @@ class _TemplateListScreenState extends State<TemplateListScreen> {
   @override
   void initState() {
     super.initState();
-    _databaseSource = widget.database ?? DatabaseHelper.instance.database;
+    _databaseSource = widget.repository == null
+        ? (widget.database ?? DatabaseHelper.instance.database)
+        : null;
     _load();
   }
 
@@ -97,7 +99,7 @@ class _TemplateListScreenState extends State<TemplateListScreen> {
 
     try {
       final repository = widget.repository ??
-          ReceiptTemplateRepository(await _databaseSource);
+          ReceiptTemplateRepository(await _databaseSource!),
       final templates = await repository.getAllTemplates();
       if (!mounted) return;
       setState(() {
