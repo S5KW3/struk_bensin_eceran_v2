@@ -62,11 +62,13 @@ class _NameDialogState extends State<_NameDialog> {
 }
 
 class TemplateListScreen extends StatefulWidget {
-  const TemplateListScreen({super.key, this.database});
+  const TemplateListScreen({super.key, this.database, this.repository});
 
   /// Database yang sudah terbuka. Jika tidak diberikan, pakai singleton
   /// [DatabaseHelper] seperti halaman lain.
   final Future<Database>? database;
+
+  /// Repository opsional untuk test atau penyimpanan kustom.
 
   @override
   State<TemplateListScreen> createState() => _TemplateListScreenState();
@@ -74,7 +76,7 @@ class TemplateListScreen extends StatefulWidget {
 
 class _TemplateListScreenState extends State<TemplateListScreen> {
   late final Future<Database> _databaseSource;
-  ReceiptTemplateRepository? _repository;
+  TemplateRepository? _repository;
   List<ReceiptTemplateRecord> _templates = const [];
   bool _loading = true;
   String? _error;
@@ -93,8 +95,8 @@ class _TemplateListScreenState extends State<TemplateListScreen> {
     });
 
     try {
-      final database = await _databaseSource;
-      final repository = ReceiptTemplateRepository(database);
+      final repository = widget.repository ??
+          ReceiptTemplateRepository(await _databaseSource);
       final templates = await repository.getAllTemplates();
       if (!mounted) return;
       setState(() {

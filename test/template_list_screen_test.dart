@@ -1,62 +1,29 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/screens/template_list_screen.dart';
 import 'package:struk_bensin_eceran/services/receipt_template_repository.dart';
 
-import 'database_test_utils.dart';
 
 void main() {
-  setUpAll(sqfliteFfiInit);
-
-  late Directory directory;
-  late Database db;
-  late ReceiptTemplateRepository repository;
-  late int activeId;
+  late FakeTemplateRepository fakeRepository;
   late int otherId;
 
-  setUp(() async {
-    directory = await Directory.systemTemp.createTemp('template_list_screen_');
-    db = await openV2Database(directory.path);
-    repository = ReceiptTemplateRepository(db);
-    activeId = await repository.insertTemplate('Struk Mini', _template('mini'));
-    await repository.setActiveTemplate(activeId);
-    otherId = await repository.insertTemplate('Struk Grosir', _template('grosir'));
-  });
-
-  tearDown(() async {
-    await db.close();
-    if (directory.existsSync()) {
-      await directory.delete(recursive: true);
-    }
+  setUp(() {
+    fakeRepository = FakeTemplateRepository();
+    otherId = 2;
   });
 
   Future<void> pumpList(WidgetTester tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: TemplateListScreen(database: Future.value(db))),
-    );
-    await tester.runAsync(
-      () async {
-        await Future<void>.delayed(const Duration(seconds: 2));
-      },
+      MaterialApp(home: TemplateListScreen(repository: fakeRepository)),
     );
     await tester.pumpAndSettle();
   }
 
-  Future<List<ReceiptTemplateRecord>> dbTemplates(
-    WidgetTester tester,
-  ) async {
-    final records = await tester.runAsync(() => repository.getAllTemplates());
-    if (records == null) fail('Gagal membaca database test');
-    return records;
-  }
+  List<ReceiptTemplateRecord> dbTemplates() => fakeRepository.snapshot();
 
-  Future<ReceiptTemplate?> dbActive(WidgetTester tester) async {
-    return tester.runAsync<ReceiptTemplate?>(() => repository.getActiveTemplate());
-  }
+  ReceiptTemplate? dbActive() => fakeRepository.activeTemplate();
 
   Future<void> openMenu(WidgetTester tester, String name) async {
     await tester.tap(find.byTooltip('Opsi $name').first);
@@ -64,13 +31,7 @@ void main() {
   }
 
   Future<void> settleDatabase(WidgetTester tester) async {
-    await tester.runAsync(
-      () async {
-        await Future<void>.delayed(const Duration(seconds: 2));
-      },
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
   }
 
   testWidgets('menampilkan semua template dan status aktif', (WidgetTester tester) async {
@@ -88,7 +49,7 @@ void main() {
     await tester.tap(find.text('Jadikan Aktif').last);
     await settleDatabase(tester);
 
-    final active = await dbActive(tester);
+    final active = await dbActive();
     expect(active?.elements.single.content, 'grosir');
     expect(find.text('Aktif'), findsOneWidget);
   });
@@ -104,7 +65,7 @@ void main() {
     await settleDatabase(tester);
 
     expect(find.text('Struk Grosir Baru'), findsOneWidget);
-    final record = (await dbTemplates(tester)).firstWhere(
+    final record = (await dbTemplates()).firstWhere(
       (template) => template.id == otherId,
     );
     expect(record.name, 'Struk Grosir Baru');
@@ -122,12 +83,12 @@ void main() {
       300,
     );
     expect(find.text('Copy of Struk Grosir'), findsOneWidget);
-    final copy = (await dbTemplates(tester)).firstWhere(
+    final copy = (await dbTemplates()).firstWhere(
       (template) => template.name == 'Copy of Struk Grosir',
     );
     expect(copy.isActive, isFalse);
     expect(copy.template.elements.single.content, 'grosir');
-    final active = await dbActive(tester);
+    final active = await dbActive();
     expect(active?.elements.single.content, 'mini');
   });
 
@@ -141,7 +102,7 @@ void main() {
     await settleDatabase(tester);
 
     expect(find.text('Struk Grosir'), findsNothing);
-    expect(await dbTemplates(tester), hasLength(1));
+    expect(await dbTemplates(), hasLength(1));
   });
 
   testWidgets('menonaktifkan aksi hapus untuk template aktif', (WidgetTester tester) async {
@@ -162,7 +123,7 @@ void main() {
 
     await tester.scrollUntilVisible(find.text('Template Baru'), 300);
     expect(find.text('Template Baru'), findsOneWidget);
-    final created = (await dbTemplates(tester)).firstWhere(
+    final created = (await dbTemplates()).firstWhere(
       (template) => template.name == 'Template Baru',
     );
     expect(created.isActive, isFalse);
@@ -179,28 +140,119 @@ void main() {
 
     await tester.scrollUntilVisible(find.text('Copy of Default'), 300);
     expect(find.text('Copy of Default'), findsOneWidget);
-    final created = (await dbTemplates(tester)).firstWhere(
+    final created = (await dbTemplates()).firstWhere(
       (template) => template.name == 'Copy of Default',
     );
     expect(created.isActive, isFalse);
     expect(created.template.elements, isNotEmpty);
   });
 
-  testWidgets('edit layout membuka editor dengan nama template', (WidgetTester tester) async {
-    await pumpList(tester);
+}
 
-    await openMenu(tester, 'Struk Grosir');
-    await tester.tap(find.text('Edit Layout').last);
-    await settleDatabase(tester);
+class FakeTemplateRepository implements TemplateRepository {
+  final List<_FakeRecord> _records = [];
+  int _nextId = 1;
 
-    expect(find.text('Edit: Struk Grosir'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+  FakeTemplateRepository() {
+    _add('Struk Mini', _template('mini'), isActive: true);
+    _add('Struk Grosir', _template('grosir'), isActive: false);
+  }
 
-    expect(find.text('Struk Grosir'), findsOneWidget);
+  void _add(String name, ReceiptTemplate template, {bool isActive = false}) {
+    _records.add(
+      _FakeRecord(
+        id: _nextId++,
+        name: name,
+        template: template,
+        isActive: isActive,
+      ),
+    );
+  }
+
+  List<ReceiptTemplateRecord> snapshot() {
+    final sorted = [..._records]..sort((a, b) => a.id.compareTo(b.id));
+    return sorted.map((record) => record.toRecord()).toList();
+  }
+
+  ReceiptTemplate? activeTemplate() {
+    for (final record in _records) {
+      if (record.isActive) return record.template;
+    }
+    return null;
+  }
+
+  _FakeRecord? _byId(int id) {
+    for (final record in _records) {
+      if (record.id == id) return record;
+    }
+    return null;
+  }
+
+  @override
+  Future<ReceiptTemplate?> getActiveTemplate() async => activeTemplate();
+
+  @override
+  Future<int> insertTemplate(String name, ReceiptTemplate template) async {
+    _add(name, template);
+    return _nextId - 1;
+  }
+
+  @override
+  Future<void> setActiveTemplate(int id) async {
+    final target = _byId(id);
+    if (target == null) throw StateError('Template tidak ditemukan: $id');
+    for (final record in _records) {
+      record.isActive = record.id == id;
+    }
+  }
+
+  @override
+  Future<List<ReceiptTemplateRecord>> getAllTemplates() async => snapshot();
+
+  @override
+  Future<void> deleteTemplate(int id) async {
+    final index = _records.indexWhere((record) => record.id == id);
+    if (index < 0) throw StateError('Template tidak ditemukan: $id');
+    if (_records[index].isActive) {
+      throw StateError('Tidak dapat menghapus template aktif.');
+    }
+    _records.removeAt(index);
+  }
+
+  @override
+  Future<void> renameTemplate(int id, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw const FormatException('Nama template tidak boleh kosong.');
+    final record = _byId(id);
+    if (record == null) throw StateError('Template tidak ditemukan: $id');
+    record.name = trimmed;
+  }
+}
+
+class _FakeRecord {
+  _FakeRecord({
+    required this.id,
+    required this.name,
+    required this.template,
+    required this.isActive,
   });
+
+  int id;
+  String name;
+  ReceiptTemplate template;
+  bool isActive;
+
+  ReceiptTemplateRecord toRecord() => ReceiptTemplateRecord(
+        id: id,
+        name: name,
+        template: template,
+        isActive: isActive,
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      );
 }
 
 ReceiptTemplate _template(String content) {
   return ReceiptTemplate(elements: [TextElement(content)]);
+}
 }

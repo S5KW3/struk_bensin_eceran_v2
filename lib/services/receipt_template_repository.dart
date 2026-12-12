@@ -4,11 +4,21 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/receipt_template.dart';
 
+/// Abstraksi repository template, dipakai untuk mengisolasi UI dan test.
+abstract class TemplateRepository {
+  Future<ReceiptTemplate?> getActiveTemplate();
+  Future<int> insertTemplate(String name, ReceiptTemplate template);
+  Future<void> setActiveTemplate(int id);
+  Future<List<ReceiptTemplateRecord>> getAllTemplates();
+  Future<void> deleteTemplate(int id);
+  Future<void> renameTemplate(int id, String name);
+}
+
 /// Akses template receipt di tabel `receipt_templates`.
 ///
 /// Repository tidak membuka koneksi database; caller harus memberi
 /// [Database] yang sudah terbuka (mis. database helper aplikasi).
-class ReceiptTemplateRepository {
+class ReceiptTemplateRepository implements TemplateRepository {
   ReceiptTemplateRepository(this._db);
 
   final Database _db;
