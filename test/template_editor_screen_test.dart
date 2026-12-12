@@ -105,11 +105,12 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Tambah'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Gambar / Logo'));
-        await tester.pumpAndSettle();
+              await tester.pumpAndSettle();
+              expect(find.text('Tambah Elemen'), findsOneWidget);
+              await tester.tap(find.widgetWithText(ListTile, 'Gambar / Logo'));
+              await tester.pumpAndSettle();
 
-        expect(fake.pickCount, 1);
+              expect(fake.pickCount, 1);
       },
       timeout: const Timeout(Duration(seconds: 30)),
     );
