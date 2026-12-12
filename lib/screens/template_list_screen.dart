@@ -99,7 +99,7 @@ class _TemplateListScreenState extends State<TemplateListScreen> {
 
     try {
       final repository = widget.repository ??
-          ReceiptTemplateRepository(await _databaseSource!),
+          ReceiptTemplateRepository(await _databaseSource!);
       final templates = await repository.getAllTemplates();
       if (!mounted) return;
       setState(() {
