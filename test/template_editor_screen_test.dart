@@ -146,8 +146,12 @@ void main() {
             await tester.enterText(find.byType(TextField).at(0), 'Busa');
             await tester.enterText(find.byType(TextField).at(1), '10.000');
             await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
-            await tester.pumpAndSettle();
+                    await tester.pumpAndSettle();
 
+                    await tester.scrollUntilVisible(
+                      find.textContaining('Row: 2 Kolom'),
+                      300,
+                    );
                     expect(find.textContaining('Busa'), findsOneWidget);
                     expect(find.textContaining('10.000'), findsOneWidget);
                     expect(find.textContaining('Row: 2 Kolom'), findsOneWidget);
@@ -165,9 +169,13 @@ void main() {
             await tester.enterText(find.byType(TextField).at(1), 'Aditif');
             await tester.enterText(find.byType(TextField).at(2), '1.000');
             await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
-            await tester.pumpAndSettle();
+                    await tester.pumpAndSettle();
 
-            expect(find.textContaining('Row: 3 Kolom'), findsOneWidget);
+                    await tester.scrollUntilVisible(
+                      find.textContaining('Row: 3 Kolom'),
+                      300,
+                    );
+                    expect(find.textContaining('Row: 3 Kolom'), findsOneWidget);
           },
           timeout: const Timeout(Duration(seconds: 30)),
         );
