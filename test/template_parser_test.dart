@@ -183,21 +183,23 @@ void main() {
     expect((ops.single as QrOp).payload, 'ABC123');
   });
 
-  test('image dan barcode ditolak dengan pesan jelas', () {
-      expect(
-        () => parser.parse(
-          const ReceiptTemplate(elements: [ImageElement('assets/logo.png')]),
-          {},
+  test('image memproduksi ImageOp dengan path, width, dan align', () {
+      final ops = parser.parse(
+        const ReceiptTemplate(
+          elements: [
+            ImageElement('assets/logo.png', width: 300, align: ReceiptAlign.center),
+          ],
         ),
-        throwsA(
-          isA<UnsupportedElementException>().having(
-            (error) => error.type,
-            'type',
-            'image',
-          ),
-        ),
+        {},
       );
 
+      expect(ops.single, isA<ImageOp>());
+      expect((ops.single as ImageOp).path, 'assets/logo.png');
+      expect((ops.single as ImageOp).width, 300);
+      expect((ops.single as ImageOp).align, ReceiptAlign.center);
+    });
+
+    test('barcode tetap ditolak dengan pesan jelas', () {
       expect(
         () => parser.parse(
           const ReceiptTemplate(elements: [BarcodeElement('12345')]),

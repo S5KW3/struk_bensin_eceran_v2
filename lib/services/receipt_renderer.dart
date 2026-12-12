@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
+import 'package:image/image.dart' as img;
 
 import '../models/receipt_line.dart';
 import '../models/receipt_template.dart';
@@ -20,8 +23,10 @@ class ReceiptRenderer {
         case TextOp(:final line, :final size):
           bytes.addAll(_renderText(generator, line, size, paperWidth));
         case QrOp(:final payload):
-          bytes.addAll(generator.qrcode(payload));
-        case SpacerOp(:final lines):
+                  bytes.addAll(generator.qrcode(payload));
+                case ImageOp(:final path, :final width, :final align):
+                  bytes.addAll(await _renderImage(generator, path, width, align));
+                case SpacerOp(:final lines):
           for (var i = 0; i < lines; i++) {
             bytes.addAll(generator.text(''));
           }
@@ -31,6 +36,40 @@ class ReceiptRenderer {
     bytes.addAll(generator.cut());
     return bytes;
   }
+
+  static int targetImageWidth(int? requested, int sourceWidth) =>
+      (requested ?? sourceWidth).clamp(1, 384);
+
+  static Future<List<int>> _renderImage(
+    Generator generator,
+    String path,
+    int? width,
+    ReceiptAlign align,
+  ) async {
+    final file = File(path);
+    if (!await file.exists()) {
+      throw FormatException('File gambar tidak ditemukan: $path');
+    }
+
+    final decoded = img.decodeImage(await file.readAsBytes());
+    if (decoded == null) {
+      throw FormatException('Gambar tidak valid: $path');
+    }
+
+    final target = targetImageWidth(width, decoded.width);
+    final resized = target == decoded.width
+        ? decoded
+        : img.copyResize(decoded, width: target);
+    final monochrome = img.grayscale(resized);
+
+    return generator.image(monochrome, align: _posAlign(align));
+  }
+
+  static PosAlign _posAlign(ReceiptAlign align) => switch (align) {
+        ReceiptAlign.left => PosAlign.left,
+        ReceiptAlign.center => PosAlign.center,
+        ReceiptAlign.right => PosAlign.right,
+      };
 
   static List<int> _renderText(
     Generator generator,

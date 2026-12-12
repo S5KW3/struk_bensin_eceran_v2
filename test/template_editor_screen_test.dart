@@ -2,14 +2,25 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/screens/preview_screen.dart';
 import 'package:struk_bensin_eceran/screens/template_editor_screen.dart';
 import 'package:struk_bensin_eceran/services/default_receipt_template.dart';
+import 'package:struk_bensin_eceran/services/logo_image_store.dart';
 import 'package:struk_bensin_eceran/services/receipt_template_repository.dart';
 
 import 'database_test_utils.dart';
+
+class _FakeLogoImageStore implements LogoImageStore {
+  _FakeLogoImageStore(this.element);
+
+  final ImageElement element;
+
+  @override
+  Future<ImageElement?> pickImage() async => element;
+}
 
 void main() {
   setUpAll(sqfliteFfiInit);
@@ -74,7 +85,41 @@ void main() {
   );
 
   testWidgets(
-    'menyimpan perubahan ke template aktif',
+      'menambah gambar/logo dari galeri dan menyimpannya',
+      (tester) async {
+        final imageFile = File('${testDirectory.path}/logo_widget_test.png');
+        await imageFile.writeAsBytes(img.encodePng(img.Image(width: 40, height: 20)));
+        final fake = _FakeLogoImageStore(
+          ImageElement(imageFile.path, width: 200),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: TemplateEditorScreen(
+              database: Future.value(testDatabase),
+              imageStore: fake,
+            ),
+          ),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(seconds: 2)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Tambah'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Gambar / Logo'));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('Gambar:'), findsOneWidget);
+
+              await tester.pumpAndSettle();
+            },
+            timeout: const Timeout(Duration(seconds: 30)),
+          );
+
+          testWidgets(
+            'menyimpan perubahan ke template aktif',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 2400);
       tester.view.devicePixelRatio = 1.0;
