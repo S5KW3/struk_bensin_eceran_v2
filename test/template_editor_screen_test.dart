@@ -107,8 +107,11 @@ void main() {
         await tester.tap(find.text('Tambah'));
               await tester.pumpAndSettle();
               expect(find.text('Tambah Elemen'), findsOneWidget);
-              await tester.tap(find.widgetWithText(ListTile, 'Gambar / Logo'));
-              await tester.pumpAndSettle();
+                    final imageTile = find.widgetWithText(ListTile, 'Gambar / Logo');
+                    await tester.ensureVisible(imageTile);
+                    await tester.pumpAndSettle();
+                    await tester.tap(imageTile);
+                    await tester.pumpAndSettle();
 
               expect(fake.pickCount, 1);
       },
