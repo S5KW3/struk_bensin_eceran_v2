@@ -47,8 +47,10 @@ List<ReceiptLine> _opsToLines(List<ReceiptOp> ops) {
           result.add(const ReceiptLine(''));
         }
       case QrOp():
-        fail('Template default tidak boleh memuat QR.');
-    }
+              fail('Template default tidak boleh memuat QR.');
+            case ImageOp():
+              fail('Template default tidak boleh memuat gambar.');
+          }
   }
   return result;
 }

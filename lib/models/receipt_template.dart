@@ -144,7 +144,7 @@ class ImageElement extends ReceiptElement {
     super.align,
     super.bold,
     super.size,
-  }) : super(content: path);
+  }) : width = width, super(content: path);
 
   /// Lebar target dalam piksel. Bila null, lebar sumber dipakai (dibatasi
   /// maksimum 384 px oleh renderer).
