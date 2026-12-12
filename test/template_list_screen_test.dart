@@ -1,0 +1,174 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:struk_bensin_eceran/models/receipt_template.dart';
+import 'package:struk_bensin_eceran/screens/template_list_screen.dart';
+import 'package:struk_bensin_eceran/services/receipt_template_repository.dart';
+
+import 'database_test_utils.dart';
+
+void main() {
+  setUpAll(sqfliteFfiInit);
+
+  late Directory directory;
+  late Database db;
+  late ReceiptTemplateRepository repository;
+  late int activeId;
+  late int otherId;
+
+  setUp(() async {
+    directory = await Directory.systemTemp.createTemp('template_list_screen_');
+    db = await openV2Database(directory.path);
+    repository = ReceiptTemplateRepository(db);
+    activeId = await repository.insertTemplate('Struk Mini', _template('mini'));
+    await repository.setActiveTemplate(activeId);
+    otherId = await repository.insertTemplate('Struk Grosir', _template('grosir'));
+  });
+
+  tearDown(() async {
+    await db.close();
+    if (directory.existsSync()) {
+      await directory.delete(recursive: true);
+    }
+  });
+
+  Future<void> pumpList(WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: TemplateListScreen(database: Future.value(db))),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openMenu(WidgetTester tester, String name) async {
+    await tester.tap(find.byTooltip('Opsi $name').first);
+    await tester.pumpAndSettle();
+  }
+
+  test('menampilkan semua template dan status aktif', (tester) async {
+    await pumpList(tester);
+
+    expect(find.text('Struk Mini'), findsOneWidget);
+    expect(find.text('Struk Grosir'), findsOneWidget);
+    expect(find.text('Aktif'), findsOneWidget);
+  });
+
+  test('menjadikan template lain sebagai aktif', (tester) async {
+    await pumpList(tester);
+
+    await openMenu(tester, 'Struk Grosir');
+    await tester.tap(find.text('Jadikan Aktif').last);
+    await tester.pumpAndSettle();
+
+    expect((await repository.getActiveTemplate())?.name, 'Struk Grosir');
+    expect(find.text('Aktif'), findsOneWidget);
+  });
+
+  test('mengubah nama template', (tester) async {
+    await pumpList(tester);
+
+    await openMenu(tester, 'Struk Grosir');
+    await tester.tap(find.text('Ganti Nama').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Struk Grosir Baru');
+    await tester.tap(find.widgetWithText(FilledButton, 'Simpan').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Struk Grosir Baru'), findsOneWidget);
+    final record = (await repository.getAllTemplates()).firstWhere(
+      (template) => template.id == otherId,
+    );
+    expect(record.name, 'Struk Grosir Baru');
+  });
+
+  test('mengduplikat template menjadi nonaktif', (tester) async {
+    await pumpList(tester);
+
+    await openMenu(tester, 'Struk Grosir');
+    await tester.tap(find.text('Duplikat').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Copy of Struk Grosir'), findsOneWidget);
+    final copy = (await repository.getAllTemplates()).firstWhere(
+      (template) => template.name == 'Copy of Struk Grosir',
+    );
+    expect(copy.isActive, isFalse);
+    expect(copy.template.elements.single.content, 'grosir');
+    expect((await repository.getActiveTemplate())?.name, 'Struk Mini');
+  });
+
+  test('menghapus template nonaktif', (tester) async {
+    await pumpList(tester);
+
+    await openMenu(tester, 'Struk Grosir');
+    await tester.tap(find.text('Hapus').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Struk Grosir'), findsNothing);
+    expect(await repository.getAllTemplates(), hasLength(1));
+  });
+
+  test('menonaktifkan aksi hapus untuk template aktif', (tester) async {
+    await pumpList(tester);
+
+    await openMenu(tester, 'Struk Mini');
+    expect(find.text('Hapus (Aktif)'), findsOneWidget);
+    expect(find.text('Hapus'), findsNothing);
+  });
+
+  test('FAB membuat template kosong baru', (tester) async {
+    await pumpList(tester);
+
+    await tester.tap(find.text('Tambah Template'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Template Kosong'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Template Baru'), findsOneWidget);
+    final created = (await repository.getAllTemplates()).firstWhere(
+      (template) => template.name == 'Template Baru',
+    );
+    expect(created.isActive, isFalse);
+    expect(created.template.elements, isEmpty);
+  });
+
+  test('FAB membuat salinan template default', (tester) async {
+    await pumpList(tester);
+
+    await tester.tap(find.text('Tambah Template'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salin Template Default'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Copy of Default'), findsOneWidget);
+    final created = (await repository.getAllTemplates()).firstWhere(
+      (template) => template.name == 'Copy of Default',
+    );
+    expect(created.isActive, isFalse);
+    expect(created.template.elements, isNotEmpty);
+  });
+
+  test('edit layout membuka editor dengan nama template', (tester) async {
+    await pumpList(tester);
+
+    await openMenu(tester, 'Struk Grosir');
+    await tester.tap(find.text('Edit Layout').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit: Struk Grosir'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Struk Grosir'), findsOneWidget);
+  });
+}
+
+ReceiptTemplate _template(String content) {
+  return ReceiptTemplate(elements: [TextElement(content)]);
+}
