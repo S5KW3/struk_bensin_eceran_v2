@@ -240,13 +240,19 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
                 final current = _state;
                 if (current == null || current.isFull) return;
                 final element = MultiColumnElement(columns);
-                final type = columnCount == 2
-                    ? TemplateElementType.row2
-                    : TemplateElementType.row3;
-                if (!current.addElement(type)) return;
-                final index = current.elementCount - 1;
-                if (!current.updateElement(index, element)) return;
-                setState(() {});
+                                final type = columnCount == 2
+                                    ? TemplateElementType.row2
+                                    : TemplateElementType.row3;
+                                final added = current.addElement(type);
+                                final index = current.elementCount - 1;
+                                final updated = added && current.updateElement(index, element);
+                                debugPrint(
+                                  'MULTI_SAVED columns=${columns.length} added=$added '
+                                  'index=$index updated=$updated '
+                                  'last=${current.elements.last.runtimeType}',
+                                );
+                                if (!updated) return;
+                                setState(() {});
               },
             ),
           ),
