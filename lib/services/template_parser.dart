@@ -70,8 +70,7 @@ class TemplateParser {
           }
           ops.add(QrOp(element.content));
         case ImageElement():
-        case ImageElement():
-        ops.add(ImageOp(
+                ops.add(ImageOp(
           element.path,
           width: element.width,
           align: element.align,
