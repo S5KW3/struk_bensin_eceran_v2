@@ -55,7 +55,7 @@ void main() {
   }
 
   Future<ReceiptTemplate?> dbActive(WidgetTester tester) async {
-    return tester.runAsync(() => repository.getActiveTemplate());
+    return tester.runAsync<ReceiptTemplate?>(() => repository.getActiveTemplate());
   }
 
   Future<void> openMenu(WidgetTester tester, String name) async {
