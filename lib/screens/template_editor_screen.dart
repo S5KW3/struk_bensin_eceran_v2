@@ -21,7 +21,12 @@ import 'preview_screen.dart';
 /// ada di database, tetapi tidak dapat diedit dan akan menggagalkan validasi
 /// simpan.
 class TemplateEditorScreen extends StatefulWidget {
-  const TemplateEditorScreen({super.key, this.database, this.imageStore});
+  const TemplateEditorScreen({
+    super.key,
+    this.database,
+    this.imageStore,
+    this.templateId,
+  });
 
   /// Database yang sudah terbuka. Jika tidak diberikan, pakai singleton
   /// [DatabaseHelper] seperti halaman pengaturan lain.
@@ -29,6 +34,10 @@ class TemplateEditorScreen extends StatefulWidget {
 
   /// Penyimpan gambar; bisa diganti di widget test.
   final LogoImageStore? imageStore;
+
+  /// Jika diisi, editor membuka dan menyimpan template dengan id ini.
+  /// Jika null, editor membuka template aktif seperti sebelumnya.
+  final int? templateId;
 
   @override
   State<TemplateEditorScreen> createState() => _TemplateEditorScreenState();
@@ -39,7 +48,8 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   late final LogoImageStore _imageStore;
   ReceiptTemplateRepository? _repository;
   TemplateEditorState? _state;
-  String? _savedSignature;
+    String? _templateName;
+    String? _savedSignature;
   bool _loading = true;
   String? _error;
   bool _saving = false;
@@ -60,37 +70,54 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
 
     try {
       final database = await _databaseSource;
-      final repository = ReceiptTemplateRepository(database);
-      final records = await repository.getAllTemplates();
+            final repository = ReceiptTemplateRepository(database);
+            final records = await repository.getAllTemplates();
 
-      ReceiptTemplateRecord? active;
-      for (final record in records) {
-        if (record.isActive) {
-          active = record;
-          break;
-        }
-      }
+            ReceiptTemplateRecord? record;
+            if (widget.templateId != null) {
+              for (final candidate in records) {
+                if (candidate.id == widget.templateId) {
+                  record = candidate;
+                  break;
+                }
+              }
+              if (record == null) {
+                if (!mounted) return;
+                setState(() {
+                  _loading = false;
+                  _error = 'Template tidak ditemukan.';
+                });
+                return;
+              }
+            } else {
+              for (final candidate in records) {
+                if (candidate.isActive) {
+                  record = candidate;
+                  break;
+                }
+              }
+              if (record == null) {
+                if (!mounted) return;
+                setState(() {
+                  _loading = false;
+                  _error = 'Template aktif tidak ditemukan. Aktifkan template dulu.';
+                });
+                return;
+              }
+            }
 
-      if (active == null) {
-        if (!mounted) return;
-        setState(() {
-          _loading = false;
-          _error = 'Template aktif tidak ditemukan. Aktifkan template dulu.';
-        });
-        return;
-      }
-
-      final state = TemplateEditorState(
-        activeTemplateId: active.id,
-        template: active.template,
-      );
-      if (!mounted) return;
-      setState(() {
-        _repository = repository;
-        _state = state;
-        _savedSignature = _signature(state);
-        _loading = false;
-      });
+            final state = TemplateEditorState(
+              activeTemplateId: record.id,
+              template: record.template,
+            );
+            if (!mounted) return;
+            setState(() {
+              _repository = repository;
+              _state = state;
+              _templateName = record.name;
+              _savedSignature = _signature(state);
+              _loading = false;
+            });
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -101,7 +128,15 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   }
 
   String _signature(TemplateEditorState state) =>
-      jsonEncode(state.currentTemplate.toJson());
+        jsonEncode(state.currentTemplate.toJson());
+
+    String get _appBarTitle {
+      final name = _templateName;
+      if (widget.templateId == null || name == null || name.isEmpty) {
+        return 'Edit Template';
+      }
+      return 'Edit: $name';
+    }
 
   bool get _hasUnsavedChanges {
     final state = _state;
@@ -413,7 +448,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
 
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Edit Template')),
+        appBar: AppBar(title: Text(_appBarTitle)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -448,7 +483,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Edit Template'),
+          title: Text(_appBarTitle),
           actions: [
             IconButton(
               onPressed: _saving ? null : _openPreview,

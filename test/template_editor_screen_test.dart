@@ -174,6 +174,52 @@ void main() {
     timeout: const Timeout(Duration(seconds: 30)),
   );
 
+  testWidgets('templateId menyimpan ke template nonaktif dan tidak mengubah aktif', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final repository = ReceiptTemplateRepository(testDatabase);
+    final template = ReceiptTemplate(elements: [const TextElement('grosir')]);
+    final id = await repository.insertTemplate('Struk Grosir', template);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TemplateEditorScreen(
+          database: Future.value(testDatabase),
+          templateId: id,
+        ),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit: Struk Grosir'), findsOneWidget);
+    await tester.tap(find.textContaining('Text: grosir'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'grosir baru');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Text: grosir baru'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.check));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
+    await tester.pumpAndSettle();
+
+    final records = await tester.runAsync(() => repository.getAllTemplates());
+    if (records == null) fail('Gagal membaca database test');
+    final edited = records.singleWhere((record) => record.id == id);
+    final active = records.firstWhere((record) => record.isActive);
+    expect(edited.template.elements.single.content, 'grosir baru');
+    expect(active.name, 'Default');
+    expect(active.template.elements.single.content, '{{storeName}}');
+  });
+
   testWidgets('PreviewScreen menampilkan teks dan placeholder QR', (tester) async {
     const template = ReceiptTemplate(
       elements: [

@@ -10,7 +10,7 @@ import '../utils/format.dart';
 import '../services/receipt_builder.dart';
 import '../services/receipt_template_resolver.dart';
 import '../services/thermal_printer.dart';
-import 'template_editor_screen.dart';
+import 'template_list_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -117,15 +117,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _openTemplateEditor() async {
-    final result = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => TemplateEditorScreen(database: _db.database),
-      ),
-    );
-    if (!mounted) return;
-    if (result == true) await _load();
-  }
+  Future<void> _openTemplateList() async {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => TemplateListScreen(database: _db.database),
+        ),
+      );
+    }
 
   Future<void> _pickPrinter() async {
     if (_scanning) return;
@@ -432,22 +430,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               icon: Icons.note_alt,
               children: [
                 Text(
-                  'Sesuaikan elemen template aktif (teks, divider, spacer, '
-                  'QR). Perubahan disimpan ke template aktif dan dipakai oleh '
-                  'alur cetak.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _saving || _scanning || _printing
-                        ? null
-                        : _openTemplateEditor,
-                    icon: const Icon(Icons.edit),
-                    label: const Text('Edit Template Struk'),
-                  ),
-                ),
+                                  'Kelola semua template struk. Simpan variasi layout, '
+                                  'ganti nama, duplikat, hapus, dan jadikan template aktif. '
+                                  'Alur cetak otomatis memakai template yang aktif.',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton.icon(
+                                    onPressed: _saving || _scanning || _printing
+                                        ? null
+                                        : _openTemplateList,
+                                    icon: const Icon(Icons.folder_open),
+                                    label: const Text('Kelola Template'),
+                                  ),
+                                ),
               ],
             ),
             _section(
