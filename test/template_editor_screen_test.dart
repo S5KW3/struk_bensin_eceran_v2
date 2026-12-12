@@ -113,7 +113,7 @@ void main() {
 
         expect(find.textContaining('Gambar:'), findsOneWidget);
 
-              await tester.pumpAndSettle();
+              await tester.pump(const Duration(milliseconds: 500));
             },
             timeout: const Timeout(Duration(seconds: 30)),
           );

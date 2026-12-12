@@ -7,8 +7,9 @@ import 'package:struk_bensin_eceran/services/receipt_renderer.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final tempDir = Directory.systemTemp.createTempSync('struk_image_test_');
-  tearDown(() {
+  tearDownAll(() {
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
 
