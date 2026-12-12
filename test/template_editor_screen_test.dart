@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -11,15 +13,14 @@ import 'package:struk_bensin_eceran/services/receipt_template_repository.dart';
 import 'database_test_utils.dart';
 
 class _FakeLogoImageStore implements LogoImageStore {
-  _FakeLogoImageStore({this.element});
+  _FakeLogoImageStore();
 
-  final ImageElement? element;
   int pickCount = 0;
 
   @override
   Future<ImageElement?> pickImage() async {
     pickCount++;
-    return element;
+    return null;
   }
 }
 
