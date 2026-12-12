@@ -49,8 +49,8 @@ class ReceiptRenderer {
   ) {
     final widths = MultiColumnLayout.widthsFor(columns);
     final posColumns = [
-      for (var index = 0; index < columns.length; index++),
-        PosColumn(
+      for (var index = 0; index < columns.length; index++)
+                PosColumn(
           text: columns[index].text,
           width: widths[index],
           styles: PosStyles(align: _posAlign(columns[index].align)),

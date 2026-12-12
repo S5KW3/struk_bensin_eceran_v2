@@ -85,8 +85,10 @@ class TemplateParser {
                 case MultiColumnElement():
                   ops.add(RowOp(element.columns));
                 case BarcodeElement():
-          throw UnsupportedElementException(element.type);
-      }
+                          throw UnsupportedElementException(element.type);
+                        default:
+                          throw UnsupportedElementException(element.type);
+                      }
     }
     return ops;
   }
