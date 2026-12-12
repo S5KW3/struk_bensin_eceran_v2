@@ -106,20 +106,19 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
               }
             }
 
-                  if (record == null) return;
-                              final selected = record;
-                              final state = TemplateEditorState(
-                                activeTemplateId: selected.id,
-                                template: selected.template,
-                              );
-                              if (!mounted) return;
-                              setState(() {
-                                _repository = repository;
-                                _state = state;
-                                _templateName = selected.name;
-                                _savedSignature = _signature(state);
-                                _loading = false;
-                              });
+            final selected = record;
+            final state = TemplateEditorState(
+              activeTemplateId: selected.id,
+              template: selected.template,
+            );
+            if (!mounted) return;
+            setState(() {
+              _repository = repository;
+              _state = state;
+              _templateName = selected.name;
+              _savedSignature = _signature(state);
+              _loading = false;
+            });
     } catch (error) {
       if (!mounted) return;
       setState(() {
