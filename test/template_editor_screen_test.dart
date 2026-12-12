@@ -105,16 +105,20 @@ void main() {
           () => Future<void>.delayed(const Duration(seconds: 2)),
         );
         await tester.pumpAndSettle();
+                debugPrint('step: widget ready');
 
-        await tester.tap(find.text('Tambah'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Gambar / Logo'));
-        await tester.pumpAndSettle();
+                await tester.tap(find.text('Tambah'));
+                await tester.pumpAndSettle();
+                debugPrint('step: add sheet open');
+                await tester.tap(find.text('Gambar / Logo'));
+                await tester.pump(const Duration(seconds: 1));
+                debugPrint('step: image tapped');
 
-        expect(find.textContaining('Gambar:'), findsOneWidget);
+                expect(find.textContaining('Gambar:'), findsOneWidget);
+                debugPrint('step: image listed');
 
-              await tester.pump(const Duration(milliseconds: 500));
-            },
+                await tester.pump(const Duration(milliseconds: 500));
+              },
             timeout: const Timeout(Duration(seconds: 30)),
           );
 
