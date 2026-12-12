@@ -95,6 +95,10 @@ void main() {
     await tester.tap(find.text('Duplikat').last);
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Copy of Struk Grosir'),
+      300,
+    );
     expect(find.text('Copy of Struk Grosir'), findsOneWidget);
     final copy = (await repository.getAllTemplates()).firstWhere(
       (template) => template.name == 'Copy of Struk Grosir',
@@ -134,6 +138,7 @@ void main() {
     await tester.tap(find.text('Template Kosong'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.text('Template Baru'), 300);
     expect(find.text('Template Baru'), findsOneWidget);
     final created = (await repository.getAllTemplates()).firstWhere(
       (template) => template.name == 'Template Baru',
@@ -150,6 +155,7 @@ void main() {
     await tester.tap(find.text('Salin Template Default'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.text('Copy of Default'), 300);
     expect(find.text('Copy of Default'), findsOneWidget);
     final created = (await repository.getAllTemplates()).firstWhere(
       (template) => template.name == 'Copy of Default',
