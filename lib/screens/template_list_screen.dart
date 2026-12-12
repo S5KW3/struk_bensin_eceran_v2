@@ -9,6 +9,58 @@ import 'template_editor_screen.dart';
 
 /// Daftar template struk serta aksi kelola: edit, rename, duplikat,
 /// hapus, dan ganti template aktif.
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return;
+    Navigator.of(context).pop(trimmed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Ganti Nama Template'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: const InputDecoration(
+          labelText: 'Nama template',
+          border: OutlineInputBorder(),
+        ),
+        onSubmitted: _submit,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () => _submit(_controller.text),
+          child: const Text('Simpan'),
+        ),
+      ],
+    );
+  }
+}
+
 class TemplateListScreen extends StatefulWidget {
   const TemplateListScreen({super.key, this.database});
 
@@ -86,44 +138,10 @@ class _TemplateListScreenState extends State<TemplateListScreen> {
   }
 
   Future<String?> _askName(ReceiptTemplateRecord record) async {
-    final controller = TextEditingController(text: record.name);
-    try {
-      return await showDialog<String>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Ganti Nama Template'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Nama template',
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (value) {
-              final trimmed = value.trim();
-              if (trimmed.isEmpty) return;
-              Navigator.pop(context, trimmed);
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final trimmed = controller.text.trim();
-                if (trimmed.isEmpty) return;
-                Navigator.pop(context, trimmed);
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      controller.dispose();
-    }
+    return showDialog<String>(
+      context: context,
+      builder: (context) => _NameDialog(initial: record.name),
+    );
   }
 
   Future<void> _duplicate(ReceiptTemplateRecord record) async {

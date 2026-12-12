@@ -46,8 +46,29 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<List<ReceiptTemplateRecord>> dbTemplates(
+    WidgetTester tester,
+  ) async {
+    final records = await tester.runAsync(() => repository.getAllTemplates());
+    if (records == null) fail('Gagal membaca database test');
+    return records;
+  }
+
+  Future<ReceiptTemplate?> dbActive(WidgetTester tester) async {
+    return tester.runAsync(() => repository.getActiveTemplate());
+  }
+
   Future<void> openMenu(WidgetTester tester, String name) async {
     await tester.tap(find.byTooltip('Opsi $name').first);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> settleDatabase(WidgetTester tester) async {
+    await tester.runAsync(
+      () async {
+        await Future<void>.delayed(const Duration(seconds: 2));
+      },
+    );
     await tester.pumpAndSettle();
   }
 
@@ -64,9 +85,9 @@ void main() {
 
     await openMenu(tester, 'Struk Grosir');
     await tester.tap(find.text('Jadikan Aktif').last);
-    await tester.pumpAndSettle();
+    await settleDatabase(tester);
 
-    final active = await repository.getActiveTemplate();
+    final active = await dbActive(tester);
     expect(active?.elements.single.content, 'grosir');
     expect(find.text('Aktif'), findsOneWidget);
   });
@@ -79,10 +100,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Struk Grosir Baru');
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan').last);
-    await tester.pumpAndSettle();
+    await settleDatabase(tester);
 
     expect(find.text('Struk Grosir Baru'), findsOneWidget);
-    final record = (await repository.getAllTemplates()).firstWhere(
+    final record = (await dbTemplates(tester)).firstWhere(
       (template) => template.id == otherId,
     );
     expect(record.name, 'Struk Grosir Baru');
@@ -93,19 +114,19 @@ void main() {
 
     await openMenu(tester, 'Struk Grosir');
     await tester.tap(find.text('Duplikat').last);
-    await tester.pumpAndSettle();
+    await settleDatabase(tester);
 
     await tester.scrollUntilVisible(
       find.text('Copy of Struk Grosir'),
       300,
     );
     expect(find.text('Copy of Struk Grosir'), findsOneWidget);
-    final copy = (await repository.getAllTemplates()).firstWhere(
+    final copy = (await dbTemplates(tester)).firstWhere(
       (template) => template.name == 'Copy of Struk Grosir',
     );
     expect(copy.isActive, isFalse);
     expect(copy.template.elements.single.content, 'grosir');
-    final active = await repository.getActiveTemplate();
+    final active = await dbActive(tester);
     expect(active?.elements.single.content, 'mini');
   });
 
@@ -116,10 +137,10 @@ void main() {
     await tester.tap(find.text('Hapus').last);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Hapus').last);
-    await tester.pumpAndSettle();
+    await settleDatabase(tester);
 
     expect(find.text('Struk Grosir'), findsNothing);
-    expect(await repository.getAllTemplates(), hasLength(1));
+    expect(await dbTemplates(tester), hasLength(1));
   });
 
   testWidgets('menonaktifkan aksi hapus untuk template aktif', (WidgetTester tester) async {
@@ -136,11 +157,11 @@ void main() {
     await tester.tap(find.text('Tambah Template'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Template Kosong'));
-    await tester.pumpAndSettle();
+    await settleDatabase(tester);
 
     await tester.scrollUntilVisible(find.text('Template Baru'), 300);
     expect(find.text('Template Baru'), findsOneWidget);
-    final created = (await repository.getAllTemplates()).firstWhere(
+    final created = (await dbTemplates(tester)).firstWhere(
       (template) => template.name == 'Template Baru',
     );
     expect(created.isActive, isFalse);
@@ -153,11 +174,11 @@ void main() {
     await tester.tap(find.text('Tambah Template'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Salin Template Default'));
-    await tester.pumpAndSettle();
+    await settleDatabase(tester);
 
     await tester.scrollUntilVisible(find.text('Copy of Default'), 300);
     expect(find.text('Copy of Default'), findsOneWidget);
-    final created = (await repository.getAllTemplates()).firstWhere(
+    final created = (await dbTemplates(tester)).firstWhere(
       (template) => template.name == 'Copy of Default',
     );
     expect(created.isActive, isFalse);
@@ -169,7 +190,7 @@ void main() {
 
     await openMenu(tester, 'Struk Grosir');
     await tester.tap(find.text('Edit Layout').last);
-    await tester.pumpAndSettle();
+    await settleDatabase(tester);
 
     expect(find.text('Edit: Struk Grosir'), findsOneWidget);
     await tester.pageBack();
