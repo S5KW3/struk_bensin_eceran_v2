@@ -91,7 +91,7 @@ class _MultiColumnEditorSheetState extends State<MultiColumnEditorSheet> {
                       const SizedBox(height: 8),
                       TextField(
                         controller: _controllers[index],
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Teks kolom ${index + 1}',
                           border: OutlineInputBorder(),
                         ),
