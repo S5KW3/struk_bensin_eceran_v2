@@ -86,7 +86,7 @@ void main() {
   });
 
   test('renderer baris multi-kolom menghasilkan bytes ESC/POS', () async {
-    final template = const ReceiptTemplate(
+    const template = ReceiptTemplate(
       elements: [
         MultiColumnElement([
           RowColumn('Busa', align: ReceiptAlign.left, weight: 2),
