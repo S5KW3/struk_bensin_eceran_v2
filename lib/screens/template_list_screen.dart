@@ -220,7 +220,7 @@ class _TemplateListScreenState extends State<TemplateListScreen> {
     if (choice == 'default') {
       template = canonicalDefaultTemplate();
     } else {
-      template = const ReceiptTemplate(elements: const []);
+      template = ReceiptTemplate(elements: const []);
     }
     final name = choice == 'default' ? 'Copy of Default' : 'Template Baru';
 
@@ -248,9 +248,9 @@ class _TemplateListScreenState extends State<TemplateListScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Scaffold(
+      return const Scaffold(
         appBar: AppBar(title: const Text('Template')),
-        body: Center(child: CircularProgressIndicator()),
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -280,16 +280,16 @@ class _TemplateListScreenState extends State<TemplateListScreen> {
       appBar: AppBar(title: const Text('Template')),
       body: _templates.isEmpty
           ? const Center(
-              child: const Padding(
+              child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: const Column(
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.note_alt_outlined, size: 48),
-                    const SizedBox(height: 12),
-                    const Text('Belum ada template.'),
-                    const SizedBox(height: 4),
-                    const Text(
+                    Icon(Icons.note_alt_outlined, size: 48),
+                    SizedBox(height: 12),
+                    Text('Belum ada template.'),
+                    SizedBox(height: 4),
+                    Text(
                       'Tambahkan template baru dengan tombol di bawah.',
                       textAlign: TextAlign.center,
                     ),
