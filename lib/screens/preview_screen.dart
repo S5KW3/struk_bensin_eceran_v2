@@ -71,6 +71,23 @@ class PreviewScreen extends StatelessWidget {
       switch (op) {
         case TextOp(:final line):
           widgets.add(_PreviewLine(line));
+        case RowOp(:final columns):
+          widgets.add(
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                border: Border.all(),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                '[Row ${columns.length} kolom] '
+                '${columns.map((column) => column.text).join(' | ')}',
+                style: _monospace,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          );
         case SpacerOp(:final lines):
           widgets.add(SizedBox(height: 20.0 * lines));
         case QrOp(:final payload):

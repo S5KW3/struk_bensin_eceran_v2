@@ -6,11 +6,13 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../data/database_helper.dart';
+import '../models/multi_column.dart';
 import '../models/receipt_template.dart';
 import '../models/template_editor_state.dart';
 import '../services/logo_image_store.dart';
 import '../services/receipt_template_repository.dart';
 import '../widgets/image_element_editor_sheet.dart';
+import '../widgets/multi_column_editor_sheet.dart';
 import '../widgets/template_element_editor_sheet.dart';
 import 'preview_screen.dart';
 
@@ -180,6 +182,13 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
               if (element.path.trim().isEmpty) {
                 return '$label (image) path gambar tidak boleh kosong.';
               }
+            } else if (element is MultiColumnElement) {
+              if (element.columns.length != 2 && element.columns.length != 3) {
+                return '$label (row) harus 2 atau 3 kolom.';
+              }
+              if (element.columns.any((column) => column.text.trim().isEmpty)) {
+                return '$label (row) kolom tidak boleh kosong.';
+              }
             } else if (element is BarcodeElement) {
               return 'Elemen barcode tidak didukung oleh editor.';
             }
@@ -199,19 +208,50 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     }
 
     Future<void> _addImageFromPicker() async {
-      final state = _state;
-      if (state == null || state.isFull) return;
-      try {
-        final element = await _imageStore.pickImage();
-        if (!mounted || element == null || !identical(_state, state)) return;
-        if (!state.addElement(TemplateElementType.image)) return;
-        final index = state.elementCount - 1;
-        if (!state.updateElement(index, element)) return;
-        setState(() {});
-      } catch (error) {
-        if (mounted) _showMessage('Gagal menyimpan gambar: $error', error: true);
+        final state = _state;
+        if (state == null || state.isFull) return;
+        try {
+          final element = await _imageStore.pickImage();
+          if (!mounted || element == null || !identical(_state, state)) return;
+          if (!state.addElement(TemplateElementType.image)) return;
+          final index = state.elementCount - 1;
+          if (!state.updateElement(index, element)) return;
+          setState(() {});
+        } catch (error) {
+          if (mounted) _showMessage('Gagal menyimpan gambar: $error', error: true);
+        }
       }
-    }
+
+      Future<void> _openMultiColumnEditor({required int columnCount}) async {
+        final state = _state;
+        if (state == null || state.isFull) return;
+
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          showDragHandle: true,
+          builder: (context) => SingleChildScrollView(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+            ),
+            child: MultiColumnEditorSheet(
+              columnCount: columnCount,
+              onSaved: (columns) {
+                final current = _state;
+                if (current == null || current.isFull) return;
+                final element = MultiColumnElement(columns);
+                final type = columnCount == 2
+                    ? TemplateElementType.row2
+                    : TemplateElementType.row3;
+                if (!current.addElement(type)) return;
+                final index = current.elementCount - 1;
+                if (!current.updateElement(index, element)) return;
+                setState(() {});
+              },
+            ),
+          ),
+        );
+      }
 
   void _removeElement(int index) {
     final state = _state;
@@ -286,15 +326,33 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
                           },
                         ),
                         ListTile(
-                          leading: const Icon(Icons.image),
-                          title: const Text('Gambar / Logo'),
-                          subtitle: const Text('Pilih dari galeri, disimpan otomatis'),
-                          onTap: () async {
-                            Navigator.pop(context);
-                            await _addImageFromPicker();
-                          },
-                        ),
-                          const SizedBox(height: 8),
+                                                  leading: const Icon(Icons.image),
+                                                  title: const Text('Gambar / Logo'),
+                                                  subtitle: const Text('Pilih dari galeri, disimpan otomatis'),
+                                                  onTap: () async {
+                                                    Navigator.pop(context);
+                                                    await _addImageFromPicker();
+                                                  },
+                                                ),
+                                                ListTile(
+                                                  leading: const Icon(Icons.view_column),
+                                                  title: const Text('Teks 2 Kolom'),
+                                                  subtitle: const Text('Dua kolom berdampingan'),
+                                                  onTap: () {
+                                                    Navigator.pop(context);
+                                                    _openMultiColumnEditor(columnCount: 2);
+                                                  },
+                                                ),
+                                                ListTile(
+                                                  leading: const Icon(Icons.view_column),
+                                                  title: const Text('Teks 3 Kolom'),
+                                                  subtitle: const Text('Tiga kolom berdampingan'),
+                                                  onTap: () {
+                                                    Navigator.pop(context);
+                                                    _openMultiColumnEditor(columnCount: 3);
+                                                  },
+                                                ),
+                                                  const SizedBox(height: 8),
             ],
           ),
         ),
@@ -307,7 +365,40 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     if (state == null) return;
     final element = state.elements[index];
 
-        if (element is ImageElement) {
+        if (element is MultiColumnElement) {
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            showDragHandle: true,
+            builder: (context) => SingleChildScrollView(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+              ),
+              child: MultiColumnEditorSheet(
+                columnCount: element.columns.length,
+                initialColumns: element.columns,
+                onSaved: (columns) {
+                  final current = _state;
+                  if (current == null) return;
+                  if (!current.updateElement(
+                    index,
+                    MultiColumnElement(
+                      columns,
+                      bold: element.bold,
+                      size: element.size,
+                    ),
+                  )) {
+                    return;
+                  }
+                  setState(() {});
+                },
+              ),
+            ),
+          );
+          return;
+        }
+
+            if (element is ImageElement) {
           showModalBottomSheet<void>(
             context: context,
             isScrollControlled: true,
@@ -564,7 +655,8 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     if (element is SpacerElement) return Icons.drag_handle;
     if (element is QrCodeElement) return Icons.qr_code_2;
     if (element is ImageElement) return Icons.image;
-    return Icons.qr_code_2;
+        if (element is MultiColumnElement) return Icons.view_column;
+        return Icons.qr_code_2;
   }
 
   String _titleFor(ReceiptElement element) {
@@ -584,14 +676,20 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
           return 'QR: ${content.trim().isEmpty ? '(kosong)' : snippet}';
         }
         if (element is ImageElement) {
-          final name = p.basename(element.path);
-          final label = name.isEmpty ? element.path : name;
-          return 'Gambar: ${_snippet(label)}';
-        }
-        return '${element.type}: $snippet';
-      }
+                  final name = p.basename(element.path);
+                  final label = name.isEmpty ? element.path : name;
+                  return 'Gambar: ${_snippet(label)}';
+                }
+                if (element is MultiColumnElement) {
+                  final summary = element.columns
+                      .map((column) => _snippet(column.text))
+                      .join(' | ');
+                  return 'Row: ${element.columns.length} Kolom • $summary';
+                }
+                return '${element.type}: $snippet';
+              }
 
-      String _metaFor(ReceiptElement element) {
+              String _metaFor(ReceiptElement element) {
         final align = switch (element.align) {
           ReceiptAlign.left => 'Kiri',
           ReceiptAlign.center => 'Tengah',
@@ -604,10 +702,23 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
         };
         final style = element.bold ? 'Tebal' : 'Normal';
         if (element is ImageElement) {
-          final width = element.width == null ? 'auto' : '${element.width}px';
-          return '$align • $style • Lebar $width';
-        }
-        return '$align • $style • $size';
+                  final width = element.width == null ? 'auto' : '${element.width}px';
+                  return '$align • $style • Lebar $width';
+                }
+                if (element is MultiColumnElement) {
+                  final columns = element.columns
+                      .map((column) {
+                        final columnAlign = switch (column.align) {
+                          ReceiptAlign.left => 'Kiri',
+                          ReceiptAlign.center => 'Tengah',
+                          ReceiptAlign.right => 'Kanan',
+                        };
+                        return '$columnAlign • bobot ${column.weight.toStringAsFixed(1)}';
+                      })
+                      .join(' | ');
+                  return columns;
+                }
+                return '$align • $style • $size';
       }
 
   String _snippet(String content) {
