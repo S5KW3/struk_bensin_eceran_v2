@@ -26,6 +26,7 @@ class ReceiptTemplateRepository implements TemplateRepository {
   static const String _table = 'receipt_templates';
 
   /// Mengembalikan template yang aktif, atau null bila belum ada.
+  @override
   Future<ReceiptTemplate?> getActiveTemplate() async {
     final rows = await _db.query(
       _table,
@@ -41,6 +42,7 @@ class ReceiptTemplateRepository implements TemplateRepository {
   ///
   /// Gunakan [setActiveTemplate] untuk mengaktifkan template; ini
   /// menjaga invariant "hanya satu template aktif".
+  @override
   Future<int> insertTemplate(String name, ReceiptTemplate template) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
@@ -60,6 +62,7 @@ class ReceiptTemplateRepository implements TemplateRepository {
   /// Mengaktifkan [id] dan menonaktifkan template lain dalam satu transaksi.
   ///
   /// Menolak [id] yang tidak ada.
+  @override
   Future<void> setActiveTemplate(int id) async {
     final now = DateTime.now().millisecondsSinceEpoch;
 
@@ -90,6 +93,7 @@ class ReceiptTemplateRepository implements TemplateRepository {
   }
 
   /// Semua template, urut dari yang paling awal dibuat.
+  @override
   Future<List<ReceiptTemplateRecord>> getAllTemplates() async {
     final rows = await _db.query(_table, orderBy: 'id ASC');
     return rows.map(_recordFromRow).toList();
@@ -100,6 +104,7 @@ class ReceiptTemplateRepository implements TemplateRepository {
   /// Template aktif ditolak agar alur cetak kehilangan sumber aktif;
   /// aktifkan template lain dulu. Pilihan sederhana ini sengaja dipilih
   /// dibanding otomatis mengaktifkan template lain.
+  @override
   Future<void> deleteTemplate(int id) async {
     await _db.transaction((txn) async {
       final active = await txn.query(
@@ -128,6 +133,7 @@ class ReceiptTemplateRepository implements TemplateRepository {
   /// Mengubah nama [id] tanpa mengubah isi template atau status aktif.
   ///
   /// Menolak nama kosong dan id yang tidak ada.
+  @override
   Future<void> renameTemplate(int id, String name) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) {

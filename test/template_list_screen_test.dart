@@ -21,9 +21,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  List<ReceiptTemplateRecord> dbTemplates() => fakeRepository.snapshot();
+  Future<List<ReceiptTemplateRecord>> dbTemplates() async =>
+      fakeRepository.snapshot();
 
-  ReceiptTemplate? dbActive() => fakeRepository.activeTemplate();
+  Future<ReceiptTemplate?> dbActive() async => fakeRepository.activeTemplate();
 
   Future<void> openMenu(WidgetTester tester, String name) async {
     await tester.tap(find.byTooltip('Opsi $name').first);
@@ -254,5 +255,4 @@ class _FakeRecord {
 
 ReceiptTemplate _template(String content) {
   return ReceiptTemplate(elements: [TextElement(content)]);
-}
 }

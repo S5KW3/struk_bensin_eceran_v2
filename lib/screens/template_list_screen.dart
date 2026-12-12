@@ -69,6 +69,7 @@ class TemplateListScreen extends StatefulWidget {
   final Future<Database>? database;
 
   /// Repository opsional untuk test atau penyimpanan kustom.
+  final TemplateRepository? repository;
 
   @override
   State<TemplateListScreen> createState() => _TemplateListScreenState();
