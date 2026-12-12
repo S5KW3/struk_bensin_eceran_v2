@@ -1,3 +1,4 @@
+import '../models/multi_column.dart';
 import '../models/receipt_line.dart';
 import '../models/receipt_template.dart';
 
@@ -45,6 +46,12 @@ class ImageOp extends ReceiptOp {
   final ReceiptAlign align;
 }
 
+class RowOp extends ReceiptOp {
+  const RowOp(this.columns);
+
+  final List<RowColumn> columns;
+}
+
 class TemplateParser {
   const TemplateParser();
 
@@ -70,14 +77,18 @@ class TemplateParser {
           }
           ops.add(QrOp(element.content));
         case ImageElement():
-                ops.add(ImageOp(
-          element.path,
-          width: element.width,
-          align: element.align,
-        ));
-      case BarcodeElement():
-          throw UnsupportedElementException(element.type);
-      }
+                  ops.add(ImageOp(
+                    element.path,
+                    width: element.width,
+                    align: element.align,
+                  ));
+                case MultiColumnElement():
+                  ops.add(RowOp(element.columns));
+                case BarcodeElement():
+                          throw UnsupportedElementException(element.type);
+                        default:
+                          throw UnsupportedElementException(element.type);
+                      }
     }
     return ops;
   }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:struk_bensin_eceran/models/multi_column.dart';
 import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/models/template_editor_state.dart';
 
@@ -59,8 +60,14 @@ void main() {
         final state = newState(const <ReceiptElement>[]);
 
         expect(state.addElement(type), isTrue);
-        expect(state.elementCount, 1);
-        expect(state.elements.single.type, type.name);
+                expect(state.elementCount, 1);
+                final element = state.elements.single;
+                if (type == TemplateElementType.row2 || type == TemplateElementType.row3) {
+                  expect(element, isA<MultiColumnElement>());
+                  expect(element.type, 'row');
+                } else {
+                  expect(element.type, type.name);
+                }
       }
     });
 

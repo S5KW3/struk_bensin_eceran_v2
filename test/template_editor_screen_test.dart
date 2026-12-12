@@ -119,7 +119,71 @@ void main() {
     );
 
     testWidgets(
-      'menyimpan perubahan ke template aktif',
+          'menu teks 2/3 kolom dan simpan state',
+          (tester) async {
+            await tester.pumpWidget(
+              MaterialApp(
+                home: TemplateEditorScreen(
+                  database: Future.value(testDatabase),
+                ),
+              ),
+            );
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(seconds: 2)),
+            );
+            await tester.pumpAndSettle();
+
+            await tester.tap(find.text('Tambah'));
+            await tester.pumpAndSettle();
+
+            final tile2 = find.widgetWithText(ListTile, 'Teks 2 Kolom');
+            await tester.ensureVisible(tile2);
+            await tester.pumpAndSettle();
+            await tester.tap(tile2);
+            await tester.pumpAndSettle();
+
+            expect(find.text('Teks 2 Kolom'), findsOneWidget);
+            await tester.enterText(find.byType(TextField).at(0), 'Busa');
+            await tester.enterText(find.byType(TextField).at(1), '10.000');
+            await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+                    await tester.pumpAndSettle();
+
+                    await tester.scrollUntilVisible(
+                      find.textContaining('Row: 2 Kolom'),
+                      300,
+                    );
+                    expect(find.textContaining('Busa'), findsOneWidget);
+                    expect(find.textContaining('10.000'), findsOneWidget);
+                    expect(find.textContaining('Row: 2 Kolom'), findsOneWidget);
+
+            await tester.tap(find.text('Tambah'));
+            await tester.pumpAndSettle();
+            final tile3 = find.widgetWithText(ListTile, 'Teks 3 Kolom');
+            await tester.ensureVisible(tile3);
+            await tester.pumpAndSettle();
+            await tester.tap(tile3);
+            await tester.pumpAndSettle();
+
+            expect(find.text('Teks 3 Kolom'), findsOneWidget);
+            await tester.enterText(find.byType(TextField).at(0), 'Bensin');
+                    await tester.enterText(find.byType(TextField).at(1), 'Aditif');
+                    await tester.enterText(find.byType(TextField).at(2), '1.000');
+                    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Simpan'));
+                    await tester.pumpAndSettle();
+                    await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+                    await tester.pumpAndSettle();
+
+                    await tester.scrollUntilVisible(
+                      find.textContaining('Row: 3 Kolom'),
+                      300,
+                    );
+                    expect(find.textContaining('Row: 3 Kolom'), findsOneWidget);
+          },
+          timeout: const Timeout(Duration(seconds: 30)),
+        );
+
+      testWidgets(
+          'menyimpan perubahan ke template aktif',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 2400);
       tester.view.devicePixelRatio = 1.0;
