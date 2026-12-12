@@ -69,7 +69,8 @@ void main() {
         await Future<void>.delayed(const Duration(seconds: 2));
       },
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
   }
 
   testWidgets('menampilkan semua template dan status aktif', (WidgetTester tester) async {
