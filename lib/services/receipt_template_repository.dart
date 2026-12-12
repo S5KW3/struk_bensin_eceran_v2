@@ -4,11 +4,21 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/receipt_template.dart';
 
+/// Abstraksi repository template, dipakai untuk mengisolasi UI dan test.
+abstract class TemplateRepository {
+  Future<ReceiptTemplate?> getActiveTemplate();
+  Future<int> insertTemplate(String name, ReceiptTemplate template);
+  Future<void> setActiveTemplate(int id);
+  Future<List<ReceiptTemplateRecord>> getAllTemplates();
+  Future<void> deleteTemplate(int id);
+  Future<void> renameTemplate(int id, String name);
+}
+
 /// Akses template receipt di tabel `receipt_templates`.
 ///
 /// Repository tidak membuka koneksi database; caller harus memberi
 /// [Database] yang sudah terbuka (mis. database helper aplikasi).
-class ReceiptTemplateRepository {
+class ReceiptTemplateRepository implements TemplateRepository {
   ReceiptTemplateRepository(this._db);
 
   final Database _db;
@@ -16,6 +26,7 @@ class ReceiptTemplateRepository {
   static const String _table = 'receipt_templates';
 
   /// Mengembalikan template yang aktif, atau null bila belum ada.
+  @override
   Future<ReceiptTemplate?> getActiveTemplate() async {
     final rows = await _db.query(
       _table,
@@ -31,6 +42,7 @@ class ReceiptTemplateRepository {
   ///
   /// Gunakan [setActiveTemplate] untuk mengaktifkan template; ini
   /// menjaga invariant "hanya satu template aktif".
+  @override
   Future<int> insertTemplate(String name, ReceiptTemplate template) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
@@ -50,6 +62,7 @@ class ReceiptTemplateRepository {
   /// Mengaktifkan [id] dan menonaktifkan template lain dalam satu transaksi.
   ///
   /// Menolak [id] yang tidak ada.
+  @override
   Future<void> setActiveTemplate(int id) async {
     final now = DateTime.now().millisecondsSinceEpoch;
 
@@ -80,6 +93,7 @@ class ReceiptTemplateRepository {
   }
 
   /// Semua template, urut dari yang paling awal dibuat.
+  @override
   Future<List<ReceiptTemplateRecord>> getAllTemplates() async {
     final rows = await _db.query(_table, orderBy: 'id ASC');
     return rows.map(_recordFromRow).toList();
@@ -90,6 +104,7 @@ class ReceiptTemplateRepository {
   /// Template aktif ditolak agar alur cetak kehilangan sumber aktif;
   /// aktifkan template lain dulu. Pilihan sederhana ini sengaja dipilih
   /// dibanding otomatis mengaktifkan template lain.
+  @override
   Future<void> deleteTemplate(int id) async {
     await _db.transaction((txn) async {
       final active = await txn.query(
@@ -110,6 +125,30 @@ class ReceiptTemplateRepository {
         whereArgs: [id],
       );
       if (deleted == 0) {
+        throw StateError('Template tidak ditemukan: $id');
+      }
+    });
+  }
+
+  /// Mengubah nama [id] tanpa mengubah isi template atau status aktif.
+  ///
+  /// Menolak nama kosong dan id yang tidak ada.
+  @override
+  Future<void> renameTemplate(int id, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw const FormatException('Nama template tidak boleh kosong.');
+    }
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _db.transaction((txn) async {
+      final updated = await txn.update(
+        _table,
+        {'name': trimmed, 'updated_at': now},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      if (updated == 0) {
         throw StateError('Template tidak ditemukan: $id');
       }
     });
