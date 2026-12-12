@@ -39,7 +39,9 @@ void main() {
       MaterialApp(home: TemplateListScreen(database: Future.value(db))),
     );
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(seconds: 2)),
+      () async {
+        await Future<void>.delayed(const Duration(seconds: 2));
+      },
     );
     await tester.pumpAndSettle();
   }
@@ -64,7 +66,8 @@ void main() {
     await tester.tap(find.text('Jadikan Aktif').last);
     await tester.pumpAndSettle();
 
-    expect((await repository.getActiveTemplate())?.name, 'Struk Grosir');
+    final active = await repository.getActiveTemplate();
+    expect(active?.elements.single.content, 'grosir');
     expect(find.text('Aktif'), findsOneWidget);
   });
 
@@ -98,7 +101,8 @@ void main() {
     );
     expect(copy.isActive, isFalse);
     expect(copy.template.elements.single.content, 'grosir');
-    expect((await repository.getActiveTemplate())?.name, 'Struk Mini');
+    final active = await repository.getActiveTemplate();
+    expect(active?.elements.single.content, 'mini');
   });
 
   test('menghapus template nonaktif', (tester) async {

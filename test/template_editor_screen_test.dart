@@ -180,7 +180,9 @@ void main() {
     addTearDown(tester.view.reset);
 
     final repository = ReceiptTemplateRepository(testDatabase);
-    final template = ReceiptTemplate(elements: [const TextElement('grosir')]);
+    const template = ReceiptTemplate(
+      elements: [TextElement('grosir')],
+    );
     final id = await repository.insertTemplate('Struk Grosir', template);
 
     await tester.pumpWidget(

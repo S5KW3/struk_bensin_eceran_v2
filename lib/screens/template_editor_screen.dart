@@ -106,10 +106,11 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
               }
             }
 
-            final state = TemplateEditorState(
-              activeTemplateId: record.id,
-              template: record.template,
-            );
+                  if (record == null) return;
+                  final state = TemplateEditorState(
+                    activeTemplateId: record.id,
+                    template: record.template,
+                  );
             if (!mounted) return;
             setState(() {
               _repository = repository;
