@@ -17,14 +17,14 @@ void main() {
 
   test('layout multi-kolom memakai tepat 12 unit', () {
     expect(
-      MultiColumnLayout.widthsFor([
+      MultiColumnLayout.widthsFor(const [
         RowColumn('a', weight: 1),
         RowColumn('b', weight: 1),
       ]),
       [6, 6],
     );
     expect(
-      MultiColumnLayout.widthsFor([
+      MultiColumnLayout.widthsFor(const [
         RowColumn('a', weight: 1),
         RowColumn('b', weight: 1),
         RowColumn('c', weight: 1),
@@ -32,7 +32,7 @@ void main() {
       [4, 4, 4],
     );
     expect(
-      MultiColumnLayout.widthsFor([
+      MultiColumnLayout.widthsFor(const [
         RowColumn('a', weight: 2),
         RowColumn('b', weight: 1),
       ]),
@@ -86,7 +86,7 @@ void main() {
   });
 
   test('renderer baris multi-kolom menghasilkan bytes ESC/POS', () async {
-    final template = ReceiptTemplate(
+    final template = const ReceiptTemplate(
       elements: [
         MultiColumnElement([
           RowColumn('Busa', align: ReceiptAlign.left, weight: 2),
