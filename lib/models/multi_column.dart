@@ -132,7 +132,7 @@ class MultiColumnLayout {
     }
 
     return [
-      for (var index = 0; index < columns.length; index++),
+      for (var index = 0; index < columns.length; index++)
         widths[index] + shares[index],
     ];
   }

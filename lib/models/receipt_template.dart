@@ -4,7 +4,7 @@ enum ReceiptAlign { left, center, right }
 
 enum TextSize { normal, wide, big }
 
-sealed class ReceiptElement {
+abstract class ReceiptElement {
   const ReceiptElement({
     required this.content,
     this.align = ReceiptAlign.left,
