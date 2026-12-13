@@ -57,6 +57,8 @@ void main() {
       isTrue,
     );
 
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Simpan'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
     await tester.pumpAndSettle();
 
