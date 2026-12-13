@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
@@ -90,19 +92,40 @@ class PreviewScreen extends StatelessWidget {
                     ),
                   );
                 case ImageOp(:final path, :final width, :final align):
-                  final target = width == null ? 'auto' : '$width px';
+                  final maxWidth = 32 * 8;
+                  final imageWidth = (width?.toDouble() ?? maxWidth)
+                      .clamp(0, maxWidth.toDouble())
+                      .toDouble();
+                  final alignment = switch (align) {
+                    ReceiptAlign.left => Alignment.centerLeft,
+                    ReceiptAlign.center => Alignment.center,
+                    ReceiptAlign.right => Alignment.centerRight,
+                  };
                   widgets.add(
-                    Container(
-                      margin: const EdgeInsets.symmetric(vertical: 6),
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        border: Border.all(),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        '[Gambar: ${p.basename(path)} • $target • align $align]',
-                        style: _monospace,
-                        textAlign: TextAlign.center,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Align(
+                        alignment: alignment,
+                        child: SizedBox(
+                          width: imageWidth,
+                          child: Image.file(
+                            File(path),
+                            width: imageWidth,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                border: Border.all(),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                '[Gambar tidak dapat dimuat: ${p.basename(path)}]',
+                                style: _monospace,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   );
