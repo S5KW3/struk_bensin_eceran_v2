@@ -20,7 +20,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(home: PreviewScreen(template: template)),
+      const MaterialApp(home: const PreviewScreen(template: template)),
     );
     await tester.pumpAndSettle();
 
