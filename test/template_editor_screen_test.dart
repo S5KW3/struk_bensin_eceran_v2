@@ -164,6 +164,7 @@ void main() {
             await tester.enterText(find.byType(TextField).at(0), 'Bensin');
             await tester.enterText(find.byType(TextField).at(1), 'Aditif');
             await tester.enterText(find.byType(TextField).at(2), '1.000');
+            await tester.ensureVisible(find.widgetWithText(FilledButton, 'Simpan'));
             await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
             await tester.pumpAndSettle();
 
