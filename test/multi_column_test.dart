@@ -43,11 +43,11 @@ void main() {
   test('JSON row 2/3 kolom round-trip dengan align dan weight', () {
     const template = ReceiptTemplate(
       elements: [
-        const MultiColumnElement([
+        MultiColumnElement([
           RowColumn('Busa', align: ReceiptAlign.center, weight: 2),
           RowColumn('10.000', align: ReceiptAlign.right, weight: 1),
         ]),
-        const MultiColumnElement([
+        MultiColumnElement([
           RowColumn('Bensin', weight: 1),
           RowColumn('Aditif', weight: 1),
           RowColumn('1.000', align: ReceiptAlign.right, weight: 1),
@@ -69,7 +69,7 @@ void main() {
   test('parser row menghasilkan RowOp dengan kolom dan bobot', () {
     const template = ReceiptTemplate(
       elements: [
-        const MultiColumnElement([
+        MultiColumnElement([
           RowColumn('Busa', align: ReceiptAlign.center, weight: 2),
           RowColumn('10.000', align: ReceiptAlign.right, weight: 1),
         ]),
@@ -88,7 +88,7 @@ void main() {
   test('renderer baris multi-kolom menghasilkan bytes ESC/POS', () async {
     const template = ReceiptTemplate(
       elements: [
-        const MultiColumnElement([
+        MultiColumnElement([
           RowColumn('Busa', align: ReceiptAlign.left, weight: 2),
           RowColumn('10.000', align: ReceiptAlign.right, weight: 1),
         ]),
@@ -105,7 +105,7 @@ void main() {
     await file.writeAsBytes(img.encodePng(img.Image(width: 400, height: 120)));
 
     Future<List<int>> render(ReceiptAlign align) async {
-      const template = ReceiptTemplate(
+      final template = ReceiptTemplate(
         elements: [ImageElement(file.path, width: 300, align: align)],
       );
       final ops = const TemplateParser().parse(template, {});
