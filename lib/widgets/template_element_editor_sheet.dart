@@ -158,7 +158,7 @@ class _TemplateElementEditorSheetState
 
   String _formatPlaceholder(String key, String format) => format.isEmpty
       ? '{{$key}}'
-      : '{{$key|$format}';
+      : '{{$key|$format}}';
 
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
