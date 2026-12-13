@@ -35,6 +35,7 @@ class _TemplateElementEditorSheetState
     '{{volume}}',
     '{{unitPrice}}',
     '{{amount}}',
+    '{{total}}',
     '{{vehicle}}',
   ];
 
@@ -88,6 +89,76 @@ class _TemplateElementEditorSheetState
         throw StateError('Tipe elemen tidak didukung: ${widget.element.type}');
     }
   }
+
+  Future<void> _onPlaceholderPressed(String placeholder) async {
+    final key = placeholder.substring(2, placeholder.length - 2);
+    if (key == 'dateTime') {
+      final choice = await _chooseFormat(
+        title: 'Format tanggal',
+        choices: const [
+          _FormatChoice('', 'Tanpa format'),
+          _FormatChoice('dd/MM/yyyy', 'dd/MM/yyyy'),
+          _FormatChoice('dd/MM/yy', 'dd/MM/yy'),
+          _FormatChoice('HH:mm', 'HH:mm'),
+          _FormatChoice('HH:mm:ss', 'HH:mm:ss'),
+        ],
+      );
+      if (choice != null) {
+        _insertPlaceholder(_formatPlaceholder(key, choice.format));
+      }
+      return;
+    }
+
+    if (const ['amount', 'unitPrice', 'total'].contains(key)) {
+      final choice = await _chooseFormat(
+        title: 'Format harga',
+        choices: const [
+          _FormatChoice('', 'Tanpa format'),
+          _FormatChoice('currency', 'Rupiah (Rp)'),
+        ],
+      );
+      if (choice != null) {
+        _insertPlaceholder(_formatPlaceholder(key, choice.format));
+      }
+      return;
+    }
+
+    _insertPlaceholder(placeholder);
+  }
+
+  Future<_FormatChoice?> _chooseFormat({
+    required String title,
+    required List<_FormatChoice> choices,
+  }) {
+    return showDialog<_FormatChoice>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final choice in choices)
+                ListTile(
+                  title: Text(choice.label),
+                  onTap: () => Navigator.of(context).pop(choice),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Batal'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatPlaceholder(String key, String format) => format.isEmpty
+      ? '{{$key}}'
+      : '{{$key|$format}';
 
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -185,7 +256,7 @@ class _TemplateElementEditorSheetState
                   for (final placeholder in _placeholders)
                     ActionChip(
                       label: Text(placeholder),
-                      onPressed: () => _insertPlaceholder(placeholder),
+                      onPressed: () => _onPlaceholderPressed(placeholder),
                     ),
                 ],
               ),
@@ -268,4 +339,11 @@ class _TemplateElementEditorSheetState
         TextSize.wide => 'Wide',
         TextSize.big => 'Big',
       };
+}
+
+class _FormatChoice {
+  const _FormatChoice(this.format, this.label);
+
+  final String format;
+  final String label;
 }

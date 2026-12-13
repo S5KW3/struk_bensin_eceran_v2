@@ -10,6 +10,8 @@ Map<String, String> receiptData(Receipt receipt, {DateTime? printedAt}) {
     'storeName': receipt.storeName,
     'storeAddress': receipt.storeAddress,
     'storePhone': receipt.storePhone,
+    'dateTimeIso': now.toIso8601String(),
+    'total': '${receipt.amount}',
     'dateTime': leftRight(
       '${_two(now.day)}/${_two(now.month)}/${now.year}',
       '${_two(now.hour)}:${_two(now.minute)}',

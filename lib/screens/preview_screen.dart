@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../models/multi_column.dart';
 import '../models/receipt.dart';
 import '../models/receipt_line.dart';
 import '../models/receipt_template.dart';
@@ -73,23 +74,8 @@ class PreviewScreen extends StatelessWidget {
       switch (op) {
         case TextOp(:final line, :final size):
           widgets.add(_PreviewLine(line, size));
-        case RowOp(:final columns):
-          widgets.add(
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 6),
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                border: Border.all(),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                '[Row ${columns.length} kolom] '
-                '${columns.map((column) => column.text).join(' | ')}',
-                style: _monospace,
-                textAlign: TextAlign.center,
-              ),
-            ),
-          );
+        case RowOp(:final columns, :final bold, :final size):
+          widgets.add(_PreviewRow(columns, bold: bold, size: size));
         case SpacerOp(:final lines):
           widgets.add(SizedBox(height: 20.0 * lines));
         case QrOp(:final payload):
@@ -166,6 +152,63 @@ class PreviewScreen extends StatelessWidget {
     return _monospace.copyWith(
       fontSize: fontSize,
       fontWeight: line.bold ? FontWeight.bold : FontWeight.normal,
+    );
+  }
+}
+
+class _PreviewRow extends StatelessWidget {
+  const _PreviewRow(
+    this.columns, {
+    this.bold = false,
+    this.size = TextSize.normal,
+  });
+
+  final List<RowColumn> columns;
+  final bool bold;
+  final TextSize size;
+
+  @override
+  Widget build(BuildContext context) {
+    final widths = MultiColumnLayout.widthsFor(columns);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var index = 0; index < columns.length; index++)
+            Expanded(
+              flex: widths[index],
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: index == 0 ? 0 : 4),
+                child: Align(
+                  alignment: switch (columns[index].align) {
+                    ReceiptAlign.left => Alignment.centerLeft,
+                    ReceiptAlign.center => Alignment.center,
+                    ReceiptAlign.right => Alignment.centerRight,
+                  },
+                  child: Text(
+                    columns[index].text,
+                    style: PreviewScreen._textStyle(
+                      ReceiptLine(
+                        columns[index].text,
+                        bold: bold,
+                        center: columns[index].align == ReceiptAlign.center,
+                      ),
+                      size,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: switch (columns[index].align) {
+                      ReceiptAlign.left => TextAlign.left,
+                      ReceiptAlign.center => TextAlign.center,
+                      ReceiptAlign.right => TextAlign.right,
+                    },
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

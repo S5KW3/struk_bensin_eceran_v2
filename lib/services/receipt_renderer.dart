@@ -45,15 +45,24 @@ class ReceiptRenderer {
 
   static List<int> _renderRow(
     Generator generator,
-    List<RowColumn> columns,
-  ) {
+    List<RowColumn> columns, {
+    bool bold = false,
+    TextSize size = TextSize.normal,
+  }) {
     final widths = MultiColumnLayout.widthsFor(columns);
+    final base = PosStyles(
+      align: PosAlign.left,
+      bold: bold,
+    );
+    final styles = size == TextSize.normal
+        ? base
+        : base.copyWith(height: _height(size), width: _width(size));
     final posColumns = [
       for (var index = 0; index < columns.length; index++)
         PosColumn(
           text: columns[index].text,
           width: widths[index],
-          styles: PosStyles(align: _posAlign(columns[index].align)),
+          styles: styles.copyWith(align: _posAlign(columns[index].align)),
         ),
     ];
     return generator.row(posColumns);
