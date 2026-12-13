@@ -148,6 +148,11 @@ void main() {
             await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
             await tester.pumpAndSettle();
 
+            await tester.scrollUntilVisible(
+              find.textContaining('Row: 2 Kolom'),
+              800,
+              scrollable: find.byType(ListView),
+            );
             expect(find.textContaining('Row: 2 Kolom'), findsOneWidget);
 
             await tester.tap(find.text('Tambah'));
@@ -165,6 +170,11 @@ void main() {
             await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
             await tester.pumpAndSettle();
 
+            await tester.scrollUntilVisible(
+              find.textContaining('Row: 3 Kolom'),
+              800,
+              scrollable: find.byType(ListView),
+            );
             expect(find.textContaining('Row: 3 Kolom'), findsOneWidget);
           },
           timeout: const Timeout(Duration(seconds: 30)),
