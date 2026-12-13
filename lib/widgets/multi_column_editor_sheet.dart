@@ -56,7 +56,7 @@ class _MultiColumnEditorSheetState extends State<MultiColumnEditorSheet> {
     }
 
     widget.onSaved([
-      for (var index = 0; index < texts.length; index++),
+      for (var index = 0; index < texts.length; index++)
         RowColumn(texts[index], align: _aligns[index]),
     ]);
     Navigator.of(context).pop();
