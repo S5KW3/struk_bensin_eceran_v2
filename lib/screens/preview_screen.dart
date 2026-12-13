@@ -71,8 +71,25 @@ class PreviewScreen extends StatelessWidget {
     final widgets = <Widget>[];
     for (final op in ops) {
       switch (op) {
-        case TextOp(:final line):
-          widgets.add(_PreviewLine(line));
+        case TextOp(:final line, :final size):
+          widgets.add(_PreviewLine(line, size));
+        case RowOp(:final columns):
+          widgets.add(
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                border: Border.all(),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                '[Row ${columns.length} kolom] '
+                '${columns.map((column) => column.text).join(' | ')}',
+                style: _monospace,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          );
         case SpacerOp(:final lines):
           widgets.add(SizedBox(height: 20.0 * lines));
         case QrOp(:final payload):
@@ -139,12 +156,25 @@ class PreviewScreen extends StatelessWidget {
     fontSize: 12,
     height: 1.3,
   );
+
+  static TextStyle _textStyle(ReceiptLine line, TextSize size) {
+    final double fontSize = switch (size) {
+      TextSize.normal => 12,
+      TextSize.wide => 18,
+      TextSize.big => 24,
+    };
+    return _monospace.copyWith(
+      fontSize: fontSize,
+      fontWeight: line.bold ? FontWeight.bold : FontWeight.normal,
+    );
+  }
 }
 
 class _PreviewLine extends StatelessWidget {
-  const _PreviewLine(this.line);
+  const _PreviewLine(this.line, this.size);
 
   final ReceiptLine line;
+  final TextSize size;
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +185,7 @@ class _PreviewLine extends StatelessWidget {
         width: 32 * 8,
         child: Text(
           padded,
-          style: PreviewScreen._monospace,
+          style: PreviewScreen._textStyle(line, size),
           textAlign: line.center ? TextAlign.center : TextAlign.left,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,

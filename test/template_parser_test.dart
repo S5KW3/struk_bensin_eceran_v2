@@ -49,8 +49,10 @@ List<ReceiptLine> _opsToLines(List<ReceiptOp> ops) {
       case QrOp():
               fail('Template default tidak boleh memuat QR.');
             case ImageOp():
-              fail('Template default tidak boleh memuat gambar.');
-          }
+                          fail('Template default tidak boleh memuat gambar.');
+                      case RowOp():
+                        fail('Template default tidak boleh memuat baris multi-kolom.');
+                      }
   }
   return result;
 }

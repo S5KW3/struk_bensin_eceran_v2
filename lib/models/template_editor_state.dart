@@ -1,3 +1,4 @@
+import '../models/multi_column.dart';
 import '../models/receipt_template.dart';
 
 /// Logika editor template struk tanpa dependency UI.
@@ -107,9 +108,20 @@ class TemplateEditorState {
           return const QrCodeElement('');
         case TemplateElementType.image:
           return const ImageElement('');
+        case TemplateElementType.row2:
+          return const MultiColumnElement([
+            RowColumn(''),
+            RowColumn(''),
+          ]);
+        case TemplateElementType.row3:
+          return const MultiColumnElement([
+            RowColumn(''),
+            RowColumn(''),
+            RowColumn(''),
+          ]);
       }
     }
   }
 
   /// Jenis elemen yang tersedia di editor MVP.
-  enum TemplateElementType { text, divider, spacer, qrcode, image }
+  enum TemplateElementType { text, divider, spacer, qrcode, image, row2, row3 }
