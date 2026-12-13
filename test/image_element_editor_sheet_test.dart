@@ -10,24 +10,26 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: Center(
-            child: ElevatedButton(
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                builder: (context) => SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: ImageElementEditorSheet(
-                    element: ImageElement(
-                      '',
-                      width: 120,
-                      align: ReceiptAlign.left,
+          body: Builder(
+            builder: (context) => Center(
+              child: ElevatedButton(
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (context) => SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: ImageElementEditorSheet(
+                      element: const ImageElement(
+                        '',
+                        width: 120,
+                        align: ReceiptAlign.left,
+                      ),
+                      onSaved: (value) => saved = value,
                     ),
-                    onSaved: (value) => saved = value,
                   ),
                 ),
+                child: const Text('Buka'),
               ),
-              child: const Text('Buka'),
             ),
           ),
         ),

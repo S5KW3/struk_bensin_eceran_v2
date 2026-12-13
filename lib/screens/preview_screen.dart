@@ -92,7 +92,7 @@ class PreviewScreen extends StatelessWidget {
                     ),
                   );
                 case ImageOp(:final path, :final width, :final align):
-                  final maxWidth = 32 * 8;
+                  const maxWidth = 32 * 8;
                   final imageWidth = (width?.toDouble() ?? maxWidth)
                       .clamp(0, maxWidth.toDouble())
                       .toDouble();
