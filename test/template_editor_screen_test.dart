@@ -180,11 +180,17 @@ void main() {
             expect(find.text('Teks 2 Kolom'), findsOneWidget);
             await tester.enterText(find.byType(TextField).at(0), 'Busa');
             await tester.enterText(find.byType(TextField).at(1), '10.000');
+            await tester.ensureVisible(
+              find.widgetWithText(FilledButton, 'Simpan'),
+            );
+            await tester.pumpAndSettle();
             await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
             await tester.pumpAndSettle();
 
-            await tester.drag(find.byType(ListView), const Offset(0, -1200));
-            await tester.pumpAndSettle();
+            await tester.scrollUntilVisible(
+              find.textContaining('Row: 2 Kolom'),
+              300,
+            );
             expect(find.textContaining('Row: 2 Kolom'), findsOneWidget);
 
             await tester.tap(find.text('Tambah'));
@@ -202,8 +208,10 @@ void main() {
             await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
             await tester.pumpAndSettle();
 
-            await tester.drag(find.byType(ListView), const Offset(0, -1200));
-            await tester.pumpAndSettle();
+            await tester.scrollUntilVisible(
+              find.textContaining('Row: 3 Kolom'),
+              300,
+            );
             expect(find.textContaining('Row: 3 Kolom'), findsOneWidget);
           },
           timeout: const Timeout(Duration(seconds: 30)),
