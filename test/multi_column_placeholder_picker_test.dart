@@ -40,6 +40,10 @@ void main() {
     final column0 = tester.widget<TextField>(find.byType(TextField).at(0));
     expect(column0.controller?.text, contains('{{dateTime|dd/MM/yy}}'));
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('placeholder-picker-1')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
         of: find.byKey(const ValueKey('placeholder-picker-1')),

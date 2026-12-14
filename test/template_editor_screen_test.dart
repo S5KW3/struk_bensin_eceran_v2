@@ -69,7 +69,7 @@ void main() {
 
       await tester.tap(find.text('Tambah'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'Baris 1 kolom'));
+      await tester.tap(find.text('Baris 1 kolom'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.textContaining('Text: (kosong)'),
@@ -107,8 +107,7 @@ void main() {
         await tester.tap(find.text('Tambah'));
               await tester.pumpAndSettle();
               expect(find.text('Tambah Elemen'), findsOneWidget);
-                    final imageTile = find.widgetWithText(ListTile, 'Gambar / Logo');
-                    await tester.ensureVisible(imageTile);
+                    final imageTile = find.text('Gambar / Logo');
                     await tester.pumpAndSettle();
                     await tester.tap(imageTile);
                     await tester.pumpAndSettle();
@@ -173,8 +172,7 @@ void main() {
             await tester.tap(find.text('Tambah'));
             await tester.pumpAndSettle();
 
-            final tile2 = find.widgetWithText(ListTile, 'Baris 2 kolom berdampingan');
-            await tester.ensureVisible(tile2);
+            final tile2 = find.text('Baris 2 kolom berdampingan');
             await tester.pumpAndSettle();
             await tester.tap(tile2);
             await tester.pumpAndSettle();
@@ -191,8 +189,7 @@ void main() {
 
             await tester.tap(find.text('Tambah'));
             await tester.pumpAndSettle();
-            final tile3 = find.widgetWithText(ListTile, 'Baris 3 kolom berdampingan');
-            await tester.ensureVisible(tile3);
+            final tile3 = find.text('Baris 3 kolom berdampingan');
             await tester.pumpAndSettle();
             await tester.tap(tile3);
             await tester.pumpAndSettle();
@@ -233,7 +230,7 @@ void main() {
 
       await tester.tap(find.text('Tambah'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'Baris 1 kolom'));
+      await tester.tap(find.text('Baris 1 kolom'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.textContaining('Text: (kosong)'),
