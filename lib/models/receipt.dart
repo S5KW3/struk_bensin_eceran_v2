@@ -31,6 +31,7 @@ class Receipt {
   final int unitPrice;
   final int amount;
   final String vehicleNo;
+  final String operator;
 
   String get vehicleDisplay {
     final trimmed = vehicleNo.trim();
