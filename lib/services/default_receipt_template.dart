@@ -23,7 +23,6 @@ Map<String, String> receiptData(Receipt receipt, {DateTime? printedAt}) {
     'volume': receipt.formattedVolume,
     'unitPrice': '${receipt.unitPrice}',
     'amount': '${receipt.amount}',
-    'total': '${receipt.amount}',
     'vehicle': receipt.vehicleDisplay,
     'operator': receipt.operator,
   };
