@@ -124,6 +124,56 @@ void main() {
     ]);
   });
 
+  test('placeholder di RowOp diganti dan diformat per kolom', () {
+    final data = receiptData(_receipt());
+    final ops = parser.parse(
+      const ReceiptTemplate(
+        elements: [
+          MultiColumnElement(
+            [
+              RowColumn('Total', weight: 2, align: ReceiptAlign.left),
+              RowColumn(
+                '{{total|currency}}',
+                weight: 1,
+                align: ReceiptAlign.right,
+              ),
+            ],
+          ),
+        ],
+      ),
+      data,
+    );
+
+    final row = ops.single as RowOp;
+    expect(row.columns.map((column) => column.text).toList(), [
+      'Total',
+      'Rp 20.000',
+    ]);
+    expect(row.columns[1].align, ReceiptAlign.right);
+  });
+
+  test('placeholder transaksi mengembalikan nilai mentah tanpa label', () {
+    final data = receiptData(_receipt());
+    final ops = parser.parse(
+      const ReceiptTemplate(
+        elements: [
+          TextElement(
+            '{{receiptNo}}|{{pump}}|{{grade}}|{{volume}}|{{unitPrice}}|'
+            '{{amount}}|{{total}}|{{vehicle}}|{{operator}}',
+          ),
+        ],
+      ),
+      data,
+    );
+
+    final line = (ops.single as TextOp).line.text;
+    expect(line, contains('020123'));
+    expect(line, isNot(contains('Receipt No.')));
+    expect(line, isNot(contains('Pump No.')));
+    expect(line, isNot(contains('Unit Price')));
+    expect(line, isNot(contains('Amount')));
+  });
+
   test('placeholder tidak dikenal dipertahankan', () {
     final ops = parser.parse(
       const ReceiptTemplate(elements: [TextElement('Toko {{missing}}')]),

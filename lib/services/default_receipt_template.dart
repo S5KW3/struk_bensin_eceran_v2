@@ -17,13 +17,15 @@ Map<String, String> receiptData(Receipt receipt, {DateTime? printedAt}) {
       '${_two(now.hour)}:${_two(now.minute)}',
       receiptWidth,
     ),
-    'receiptNo': 'Receipt No. :${receipt.receiptNo}',
-    'pump': leftRight('Pump No.', receipt.pumpNo, receiptWidth),
-    'grade': leftRight('Grade', receipt.grade, receiptWidth),
-    'volume': leftRight('Volume', receipt.formattedVolume, receiptWidth),
-    'unitPrice': leftRight('Unit Price', '${receipt.unitPrice}', receiptWidth),
-    'amount': leftRight('Amount', '${receipt.amount}', receiptWidth),
-    'vehicle': leftRight('Vehicle No.', receipt.vehicleDisplay, receiptWidth),
+    'receiptNo': receipt.receiptNo,
+    'pump': receipt.pumpNo,
+    'grade': receipt.grade,
+    'volume': receipt.formattedVolume,
+    'unitPrice': '${receipt.unitPrice}',
+    'amount': '${receipt.amount}',
+    'total': '${receipt.amount}',
+    'vehicle': receipt.vehicleDisplay,
+    'operator': receipt.operator,
   };
 }
 

@@ -91,8 +91,19 @@ class TemplateParser {
                     align: element.align,
                   ));
                 case MultiColumnElement():
+                  final columns = [
+                    for (final column in element.columns)
+                      RowColumn(
+                        _resolvePlaceholders(column.text, data),
+                        align: column.align,
+                        weight: column.weight,
+                      ),
+                  ];
+                  if (columns.every((column) => column.text.trim().isEmpty)) {
+                    continue;
+                  }
                   ops.add(RowOp(
-                    element.columns,
+                    columns,
                     bold: element.bold,
                     size: element.size,
                   ));

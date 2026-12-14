@@ -37,6 +37,7 @@ class _TemplateElementEditorSheetState
     '{{amount}}',
     '{{total}}',
     '{{vehicle}}',
+    '{{operator}}',
   ];
 
   late final TextEditingController _controller;
@@ -259,6 +260,12 @@ class _TemplateElementEditorSheetState
                       onPressed: () => _onPlaceholderPressed(placeholder),
                     ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Untuk format tanggal dan jam, pisahkan dengan spasi. '
+                'Contoh: {{dateTime|dd/MM/yyyy}} {{dateTime|HH:mm}}',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
             const SizedBox(height: 16),
