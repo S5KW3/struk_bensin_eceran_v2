@@ -49,6 +49,24 @@ class _TemplateElementEditorSheetState
     super.dispose();
   }
 
+  ReceiptElement _buildElement(String content) {
+    final align = _align;
+    final bold = _bold;
+    final size = _size;
+    switch (widget.element.type) {
+      case 'text':
+        return TextElement(content, align: align, bold: bold, size: size);
+      case 'divider':
+        return DividerElement(content, align: align, bold: bold, size: size);
+      case 'spacer':
+        return SpacerElement(content, align: align, bold: bold, size: size);
+      case 'qrcode':
+        return QrCodeElement(content, align: align, bold: bold, size: size);
+      default:
+        throw StateError('Tipe elemen tidak didukung: ${widget.element.type}');
+    }
+  }
+
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     widget.onSaved(_buildElement(_controller.text));

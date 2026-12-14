@@ -388,7 +388,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate:
-                        SliverGridDelegateWithCrossAxisCount(
+                        SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: crossAxisCount,
                       mainAxisSpacing: 4,
                       crossAxisSpacing: 8,
