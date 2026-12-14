@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:struk_bensin_eceran/models/multi_column.dart';
 import 'package:struk_bensin_eceran/widgets/multi_column_editor_sheet.dart';
 
 void main() {

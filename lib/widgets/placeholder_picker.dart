@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../models/receipt_template.dart';
 
 /// Pemilih placeholder yang reusable untuk editor teks dan setiap kolom
 /// multi-kolom.
