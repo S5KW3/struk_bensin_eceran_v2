@@ -69,7 +69,7 @@ void main() {
 
       await tester.tap(find.text('Tambah'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Teks').last);
+      await tester.tap(find.widgetWithText(ListTile, 'Baris 1 kolom'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.textContaining('Text: (kosong)'),
@@ -118,6 +118,43 @@ void main() {
       timeout: const Timeout(Duration(seconds: 30)),
     );
 
+    testWidgets('menu tambah elemen menampilkan semua opsi', (tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TemplateEditorScreen(database: Future.value(testDatabase)),
+        ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 2)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Tambah'));
+      await tester.pumpAndSettle();
+
+      const titles = [
+        'Baris 1 kolom',
+        'Divider',
+        'Spacer',
+        'QR Code',
+        'Gambar / Logo',
+        'Baris 2 kolom berdampingan',
+        'Baris 3 kolom berdampingan',
+      ];
+      for (final title in titles) {
+        expect(find.text(title), findsOneWidget, reason: title);
+        final rect = tester.getRect(find.text(title));
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.top, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(800));
+        expect(rect.bottom, lessThanOrEqualTo(600));
+      }
+    });
+
     testWidgets(
           'menu teks 2/3 kolom dan simpan state',
           (tester) async {
@@ -136,7 +173,7 @@ void main() {
             await tester.tap(find.text('Tambah'));
             await tester.pumpAndSettle();
 
-            final tile2 = find.widgetWithText(ListTile, 'Teks 2 Kolom');
+            final tile2 = find.widgetWithText(ListTile, 'Baris 2 kolom berdampingan');
             await tester.ensureVisible(tile2);
             await tester.pumpAndSettle();
             await tester.tap(tile2);
@@ -154,7 +191,7 @@ void main() {
 
             await tester.tap(find.text('Tambah'));
             await tester.pumpAndSettle();
-            final tile3 = find.widgetWithText(ListTile, 'Teks 3 Kolom');
+            final tile3 = find.widgetWithText(ListTile, 'Baris 3 kolom berdampingan');
             await tester.ensureVisible(tile3);
             await tester.pumpAndSettle();
             await tester.tap(tile3);
@@ -196,7 +233,7 @@ void main() {
 
       await tester.tap(find.text('Tambah'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Teks').last);
+      await tester.tap(find.widgetWithText(ListTile, 'Baris 1 kolom'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.textContaining('Text: (kosong)'),

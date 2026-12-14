@@ -314,81 +314,137 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
 
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                 'Tambah Elemen',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-            ListTile(
-              leading: const Icon(Icons.text_fields),
-              title: const Text('Teks'),
-              subtitle: const Text('Teks atau placeholder'),
-              onTap: () {
-                Navigator.pop(context);
-                _addElement(TemplateElementType.text);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.horizontal_rule),
-              title: const Text('Divider'),
-              subtitle: const Text('Garis pembatas'),
-              onTap: () {
-                Navigator.pop(context);
-                _addElement(TemplateElementType.divider);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.drag_handle),
-              title: const Text('Spacer'),
-              subtitle: const Text('Jeda baris'),
-              onTap: () {
-                Navigator.pop(context);
-                _addElement(TemplateElementType.spacer);
-              },
-            ),
-            ListTile(
-                          leading: const Icon(Icons.qr_code_2),
-                          title: const Text('QR Code'),
-                          subtitle: const Text('Payload QR'),
-                          onTap: () {
-                            Navigator.pop(context);
-                            _addElement(TemplateElementType.qrcode);
-                          },
+              const SizedBox(height: 8),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final crossAxisCount =
+                      constraints.maxWidth >= 380 ? 2 : 1;
+                  final options = <({
+                    IconData icon,
+                    String title,
+                    String subtitle,
+                    VoidCallback action,
+                  })>[
+                    (
+                      icon: Icons.text_fields,
+                      title: 'Baris 1 kolom',
+                      subtitle: 'Teks atau placeholder',
+                      action: () => _addElement(TemplateElementType.text),
+                    ),
+                    (
+                      icon: Icons.horizontal_rule,
+                      title: 'Divider',
+                      subtitle: 'Garis pembatas',
+                      action: () => _addElement(TemplateElementType.divider),
+                    ),
+                    (
+                      icon: Icons.drag_handle,
+                      title: 'Spacer',
+                      subtitle: 'Jeda baris',
+                      action: () => _addElement(TemplateElementType.spacer),
+                    ),
+                    (
+                      icon: Icons.qr_code_2,
+                      title: 'QR Code',
+                      subtitle: 'Payload QR',
+                      action: () => _addElement(TemplateElementType.qrcode),
+                    ),
+                    (
+                      icon: Icons.image,
+                      title: 'Gambar / Logo',
+                      subtitle: 'Pilih dari galeri, disimpan otomatis',
+                      action: () => _addImageFromPicker(),
+                    ),
+                    (
+                      icon: Icons.view_column,
+                      title: 'Baris 2 kolom berdampingan',
+                      subtitle: 'Teks atau placeholder',
+                      action: () =>
+                          _openMultiColumnEditor(columnCount: 2),
+                    ),
+                    (
+                      icon: Icons.view_column,
+                      title: 'Baris 3 kolom berdampingan',
+                      subtitle: 'Teks atau placeholder',
+                      action: () =>
+                          _openMultiColumnEditor(columnCount: 3),
+                    ),
+                  ];
+
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        SliverGridDelegateWithCrossAxisCount(
+                      crossAxisCount: crossAxisCount,
+                      mainAxisSpacing: 4,
+                      crossAxisSpacing: 8,
+                      mainAxisExtent: 76,
+                    ),
+                    itemCount: options.length +
+                        (crossAxisCount == 2 ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index >= options.length) {
+                        return const SizedBox.shrink();
+                      }
+                      final option = options[index];
+                      return InkWell(
+                        onTap: () {
+                          Navigator.pop(context);
+                          option.action();
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(option.icon),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      option.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style:
+                                          Theme.of(context).textTheme.titleSmall,
+                                    ),
+                                    Text(
+                                      option.subtitle,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style:
+                                          Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        ListTile(
-                                                  leading: const Icon(Icons.image),
-                                                  title: const Text('Gambar / Logo'),
-                                                  subtitle: const Text('Pilih dari galeri, disimpan otomatis'),
-                                                  onTap: () async {
-                                                    Navigator.pop(context);
-                                                    await _addImageFromPicker();
-                                                  },
-                                                ),
-                                                ListTile(
-                                                  leading: const Icon(Icons.view_column),
-                                                  title: const Text('Teks 2 Kolom'),
-                                                  subtitle: const Text('Dua kolom berdampingan'),
-                                                  onTap: () {
-                                                    Navigator.pop(context);
-                                                    _openMultiColumnEditor(columnCount: 2);
-                                                  },
-                                                ),
-                                                ListTile(
-                                                  leading: const Icon(Icons.view_column),
-                                                  title: const Text('Teks 3 Kolom'),
-                                                  subtitle: const Text('Tiga kolom berdampingan'),
-                                                  onTap: () {
-                                                    Navigator.pop(context);
-                                                    _openMultiColumnEditor(columnCount: 3);
-                                                  },
-                                                ),
-                                                  const SizedBox(height: 8),
+                      );
+                    },
+                  );
+                },
+              ),
             ],
           ),
         ),

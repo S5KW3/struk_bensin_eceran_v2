@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/multi_column.dart';
 import '../models/receipt_template.dart';
+import 'placeholder_picker.dart';
 
 class MultiColumnEditorSheet extends StatefulWidget {
   const MultiColumnEditorSheet({
@@ -95,6 +96,11 @@ class _MultiColumnEditorSheetState extends State<MultiColumnEditorSheet> {
                           labelText: 'Teks kolom ${index + 1}',
                           border: const OutlineInputBorder(),
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      PlaceholderPicker(
+                        key: ValueKey('placeholder-picker-$index'),
+                        controller: _controllers[index],
                       ),
                       const SizedBox(height: 8),
                       Wrap(
