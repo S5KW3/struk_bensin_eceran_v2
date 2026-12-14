@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/data/database_helper.dart';
@@ -12,6 +11,7 @@ import 'package:struk_bensin_eceran/services/receipt_template_repository.dart';
 import 'package:struk_bensin_eceran/services/receipt_template_resolver.dart';
 
 import 'database_test_utils.dart';
+import 'default_template_expected.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -119,7 +119,7 @@ void main() {
     expect(_text(template, '{{receiptNo}}').align, ReceiptAlign.left);
     expect(
       await ReceiptBuilder.build(receipt, template: template),
-      await _legacyBuildBytes(receipt),
+      await defaultReceiptBytes(receipt),
     );
   });
 
@@ -168,14 +168,14 @@ void main() {
     final emptyTemplate = await resolveReceiptTemplate(db!, emptyReceipt);
     expect(
       await ReceiptBuilder.build(emptyReceipt, template: emptyTemplate),
-      await _legacyBuildBytes(emptyReceipt),
+      await defaultReceiptBytes(emptyReceipt),
     );
 
     final filledReceipt = _receipt(storePhone: '081300005000');
     final filledTemplate = await resolveReceiptTemplate(db!, filledReceipt);
     expect(
       await ReceiptBuilder.build(filledReceipt, template: filledTemplate),
-      await _legacyBuildBytes(filledReceipt),
+      await defaultReceiptBytes(filledReceipt),
     );
   });
 }
@@ -243,34 +243,4 @@ ReceiptTemplate _legacyDefaultTemplate({bool withTlp = true}) {
       return element;
     }).toList(),
   );
-}
-
-List<ReceiptLine> _legacyBuildReceiptLines(Receipt receipt) {
-  return ReceiptBuilder.buildReceiptLines(receipt);
-}
-
-List<int> _legacyPrintLine(Generator generator, ReceiptLine line) {
-  final styles = PosStyles(
-    align: line.center ? PosAlign.center : PosAlign.left,
-    bold: line.bold,
-  );
-  final bytes = <int>[];
-  final parts = line.text.length <= receiptWidth
-      ? <String>[line.text]
-      : wrapReceiptLine(line.text);
-  for (final part in parts) {
-    bytes.addAll(generator.text(part, styles: styles));
-  }
-  return bytes;
-}
-
-Future<List<int>> _legacyBuildBytes(Receipt receipt) async {
-  final profile = await CapabilityProfile.load(name: 'default');
-  final generator = Generator(PaperSize.mm58, profile);
-  final bytes = <int>[];
-  for (final line in _legacyBuildReceiptLines(receipt)) {
-    bytes.addAll(_legacyPrintLine(generator, line));
-  }
-  bytes.addAll(generator.cut());
-  return bytes;
 }

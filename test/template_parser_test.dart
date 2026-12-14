@@ -3,8 +3,9 @@ import 'package:struk_bensin_eceran/models/multi_column.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/services/default_receipt_template.dart';
-import 'package:struk_bensin_eceran/services/receipt_builder.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
+
+import 'default_template_expected.dart';
 
 Receipt _receipt({
   String storeName = 'SPBU MINI 47-42100',
@@ -68,7 +69,7 @@ void main() {
     final ops = parser.parse(template, data);
 
     final parsedLines = _opsToLines(ops);
-    final legacyLines = ReceiptBuilder.buildReceiptLines(receipt);
+    final legacyLines = defaultReceiptLines(receipt);
 
     expect(parsedLines, hasLength(17));
     expect(_describe(parsedLines), _describe(legacyLines));
@@ -84,7 +85,7 @@ void main() {
     final ops = parser.parse(defaultReceiptTemplate(data), data);
 
     final parsedLines = _opsToLines(ops);
-    final legacyLines = ReceiptBuilder.buildReceiptLines(receipt);
+    final legacyLines = defaultReceiptLines(receipt);
 
     expect(parsedLines, hasLength(15));
     expect(_describe(parsedLines), _describe(legacyLines));
@@ -99,7 +100,7 @@ void main() {
     final ops = parser.parse(defaultReceiptTemplate(data), data);
 
     final parsedLines = _opsToLines(ops);
-    final legacyLines = ReceiptBuilder.buildReceiptLines(receipt);
+    final legacyLines = defaultReceiptLines(receipt);
 
     expect(_describe(parsedLines), _describe(legacyLines));
   });
