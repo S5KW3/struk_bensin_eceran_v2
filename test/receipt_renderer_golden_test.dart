@@ -8,6 +8,8 @@ import 'package:struk_bensin_eceran/services/receipt_renderer.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
 import 'package:struk_bensin_eceran/utils/format.dart';
 
+import 'default_template_expected.dart';
+
 /// Referensi freeze dari implementasi lama. Jangan diganti dengan
 /// ReceiptBuilder.build() agar tes tidak tautologis.
 List<ReceiptLine> _legacyBuildReceiptLines(
