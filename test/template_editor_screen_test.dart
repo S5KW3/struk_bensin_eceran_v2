@@ -157,6 +157,10 @@ void main() {
     testWidgets(
           'menu teks 2/3 kolom dan simpan state',
           (tester) async {
+            tester.view.physicalSize = const Size(800, 1600);
+            tester.view.devicePixelRatio = 1.0;
+            addTearDown(tester.view.reset);
+
             await tester.pumpWidget(
               MaterialApp(
                 home: TemplateEditorScreen(
@@ -188,10 +192,10 @@ void main() {
             await tester.pumpAndSettle();
 
             await tester.scrollUntilVisible(
-              find.textContaining('Row: 2 Kolom'),
+              find.textContaining('Busa | 10.000'),
               300,
             );
-            expect(find.textContaining('Row: 2 Kolom'), findsOneWidget);
+            expect(find.textContaining('Busa | 10.000'), findsOneWidget);
 
             await tester.tap(find.text('Tambah'));
             await tester.pumpAndSettle();
@@ -209,10 +213,13 @@ void main() {
             await tester.pumpAndSettle();
 
             await tester.scrollUntilVisible(
-              find.textContaining('Row: 3 Kolom'),
+              find.textContaining('Bensin | Aditif | 1.000'),
               300,
             );
-            expect(find.textContaining('Row: 3 Kolom'), findsOneWidget);
+            expect(
+              find.textContaining('Bensin | Aditif | 1.000'),
+              findsOneWidget,
+            );
           },
           timeout: const Timeout(Duration(seconds: 30)),
         );
