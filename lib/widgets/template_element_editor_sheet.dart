@@ -155,7 +155,7 @@ class _TemplateElementEditorSheetState
             ],
             const SizedBox(height: 16),
             DropdownButtonFormField<ReceiptAlign>(
-              initialValue: _align,
+              value: _align,
               decoration: const InputDecoration(
                 labelText: 'Rata',
                 border: OutlineInputBorder(),
@@ -174,7 +174,7 @@ class _TemplateElementEditorSheetState
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<TextSize>(
-              initialValue: _size,
+              value: _size,
               decoration: const InputDecoration(
                 labelText: 'Ukuran',
                 border: OutlineInputBorder(),

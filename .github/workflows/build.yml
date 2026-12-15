@@ -8,7 +8,8 @@ on:
   workflow_dispatch:
 
 env:
-  FLUTTER_VERSION: 3.44.2
+  # Flutter 3.32.8 masih mendukung minSdk 21; 3.35+ memaksa minSdk 24.
+  FLUTTER_VERSION: 3.32.8
 
 jobs:
   build:
@@ -38,20 +39,60 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Inspect resolved plugins
+        run: |
+          flutter pub deps --style=compact | tee /tmp/pubdeps.txt
+          grep -E 'image_picker|print_bluetooth|path_provider|sqflite|permission_handler' /tmp/pubdeps.txt || true
+          grep -A4 -E '^  (image_picker|image_picker_android|print_bluetooth_thermal|path_provider|sqflite|permission_handler):' pubspec.lock || true
+
       - name: Analyze
         run: flutter analyze
 
       - name: Test
         run: flutter test
 
-      - name: Build APK
-        run: flutter build apk --release
+      - name: Build APK (split per ABI)
+        run: flutter build apk --release --split-per-abi
         timeout-minutes: 20
+
+      - name: Show merged manifest report
+        run: |
+          set -euo pipefail
+          echo "HEAD=$(git rev-parse HEAD)"
+          grep -n "minSdk" android/app/build.gradle.kts || true
+          find build/app -type f \( -iname '*manifest*report*' -o -iname '*merger*' \) -print | head -100
+          find build/app -type f -iname '*manifest*release-report.txt' -exec sh -c 'echo "===== $1"; cat "$1"' _ {} \;
+
+      - name: Verify APK minSdk and ABI
+        run: |
+          set -euo pipefail
+          AAPT2="$(command -v aapt2 || true)"
+          if [ -z "$AAPT2" ]; then
+            AAPT2="$(find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/build-tools" -name aapt2 -type f | sort -V | tail -1)"
+          fi
+          test -n "$AAPT2"
+          for apk in build/app/outputs/flutter-apk/*.apk; do
+            echo "== $apk =="
+            "$AAPT2" version || true
+            "$AAPT2" dump badging "$apk" | head -25
+            MIN_SDK="$("$AAPT2" dump badging "$apk" | sed -n "s/^minSdkVersion:'\([^']*\)'.*/\1/p" | head -1)"
+            echo "minSdkVersion=$MIN_SDK"
+            test "$MIN_SDK" = "22" || { echo "Expected minSdk 22, got '$MIN_SDK'"; exit 1; }
+          done
+          test -f build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apks
           path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload armv7 APK for Samsung J1 Ace
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-armeabi-v7a-release
+          path: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
           if-no-files-found: error
           retention-days: 14
