@@ -48,6 +48,19 @@ jobs:
         run: flutter build apk --release
         timeout-minutes: 20
 
+      - name: Verify APK minSdk and ABI
+        run: |
+          set -euo pipefail
+          AAPT2="$(command -v aapt2 || true)"
+          if [ -z "$AAPT2" ]; then
+            AAPT2="$(find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/build-tools" -name aapt2 -type f | sort -V | tail -1)"
+          fi
+          test -n "$AAPT2"
+          for apk in build/app/outputs/flutter-apk/*.apk; do
+            echo "== $apk =="
+            "$AAPT2" dump badging "$apk" | grep -E '^sdkVersion|^targetSdkVersion|native-code'
+          done
+
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
