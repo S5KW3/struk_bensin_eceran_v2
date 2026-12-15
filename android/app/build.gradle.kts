@@ -24,7 +24,8 @@ android {
         applicationId = "com.s5kw3.strukbensin"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Android 5.1 (API 22). Semua plugin dipilih agar minSdk-nya <= 22.
+        minSdk = 22
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
