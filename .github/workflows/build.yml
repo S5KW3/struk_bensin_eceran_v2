@@ -54,6 +54,13 @@ jobs:
         run: flutter build apk --release
         timeout-minutes: 20
 
+      - name: Show merged manifest report
+        run: |
+          set -euo pipefail
+          grep -n "minSdk" android/app/build.gradle.kts || true
+          find build -type f \( -iname '*manifest*report*' -o -iname '*merger*' \) -print | head -50
+          cat build/outputs/logs/manifest-merger-release-report.txt 2>/dev/null || true
+
       - name: Verify APK minSdk and ABI
         run: |
           set -euo pipefail
