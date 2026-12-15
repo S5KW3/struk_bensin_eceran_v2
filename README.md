@@ -3,6 +3,21 @@
 Aplikasi Flutter untuk mencetak struk bensin eceran (pertalite/pertamax/DEX)
 beserta riwayat transaksi di SQLite dan fitur cetak ulang (reprint).
 
+## Kompatibilitas & build
+
+- Target utama: Samsung J1 Ace, Android 5.1 / API 22.
+- `minSdk = 22`. Catatan: Android 5.0 adalah API 21, jadi perangkat 5.0 tidak memenuhi minSdk ini.
+- Flutter **3.32.8** (Dart 3.8). Flutter 3.35+ memakai `flutter.minSdkVersion = 24`, sehingga tidak dipakai untuk target API 22.
+- Impeller nonaktif melalui
+  `io.flutter.embedding.android.EnableImpeller=false`.
+- `compileSdk`/`targetSdk` 36; APK release dibuat split per ABI:
+  `arm64-v8a`, `armeabi-v7a`, dan `x86_64`.
+- Plugin Android: `sqflite 2.4.2`, `path_provider 2.1.5`,
+  `image_picker 1.1.2` + `image_picker_android 0.8.13+1`,
+  `print_bluetooth_thermal 1.2.1`, `permission_handler 12.0.3`.
+- APK release saat ini ditandatangani debug key. Untuk distribusi production,
+  tambahkan konfigurasi signing release yang sesuai.
+
 ## Fitur
 
 - Formulir semua fields dapat diedit: nama/alamat/telp toko, tanggal-jam,
@@ -21,6 +36,18 @@ beserta riwayat transaksi di SQLite dan fitur cetak ulang (reprint).
   “Terima kasih” rata center; header, receipt no, dan baris tabel rata kiri.
   Bold Amount memakai `PosStyles(bold: true)` dalam satu panggilan
   `generator.text` per baris.
+- Manajemen multi-template: buat template kosong atau salin template default,
+  rename, duplikat, hapus (template aktif tidak dapat dihapus), dan ganti
+  template aktif.
+- Editor template berbasis grid: tambah teks, divider, spacer, QR code,
+  gambar/logo, dan baris 2/3 kolom; maksimum 50 elemen, dengan preview dan
+  penyimpanan.
+- Gambar/logo: pilih dari galeri, salin ke folder dokumen aplikasi, atur
+  lebar/align, konversi grayscale, dan batas maksimum 384 px.
+- Baris multi-kolom 2 atau 3 kolom dengan perataan dan bobot lebar; placeholder
+  dapat dipasang per kolom.
+- Placeholder dan formatter: `{{...}}` dengan format Rupiah/tanggal/jam, plus
+  picker placeholder di editor termasuk kolom multi-kolom.
 - Contoh struk cetak cepat dari halaman Pengaturan.
 - Unit test untuk kalkulasi volume, nomor receipt, format teks struk,
   helper `leftRight`, dan struktur 17 baris pada kertas 58 mm.
@@ -40,9 +67,11 @@ properti `ReceiptLine`.
 - QR memakai `generator.qrcode()` dari `esc_pos_utils_plus 2.0.4`
   (parameter default: center, ukuran 4, correction L); align/bold/size di
   JSON belum diterapkan untuk QR.
-- `image` dan `barcode` tersedia di model/JSON, tetapi parser belum
-  mendukungnya dan melempar `UnsupportedElementException`; keduanya tidak
-  dipakai di template default.
+- `image` didukung: `ImageElement` menyimpan `path`, `width` opsional, dan
+  `align`; renderer mengubahnya ke grayscale dan membatasi lebar maksimum 384 px.
+- `barcode` masih ada di model/JSON, tetapi parser belum mendukungnya dan
+  melempar `UnsupportedElementException`; barcode tidak dipakai di template
+  default.
 - Reprint memakai template aktif; transaksi lama mengikuti template terbaru.
   Kolom `template_id` pada tabel `receipts` ditunda ke fase berikutnya.
 - Template default dan golden bytes menggunakan `CapabilityProfile.load(name: 'default')`;
@@ -51,6 +80,22 @@ properti `ReceiptLine`.
 ### Template default dan storePhone kosong
 
 Template default disinkronkan saat database dibuka (`syncDefaultTemplateIfNeeded`) dengan template kanonik (`canonicalDefaultTemplate`): header dan `Receipt No.` selalu rata kiri, footer tetap center, dan `Tlp {{storePhone}}` hanya dicetak bila telepon terisi. Saat `storePhone` kosong, baris tersebut dilewati oleh parser sehingga tidak ada baris `Tlp ` kosong. Template dengan struktur custom tidak ditimpa.
+
+### Multi-template
+
+Template tersimpan di database dan dikelola dari halaman daftar template.
+Aksi yang tersedia: membuat template baru (kosong atau salin default),
+rename, duplikat, hapus, dan memilih template aktif. Template aktif tidak
+dapat dihapus. Halaman editor memakai state template aktif dan menyimpan
+perubahan ke template yang sedang dibuka.
+
+### Baris 2/3 kolom
+
+Elemen `row` memakai JSON `"columns"` dengan 2 atau 3 kolom. Setiap kolom memiliki
+`text`, `align`, dan `weight` (default 1). Parser menerjemahkannya ke `RowOp`;
+renderer memetakan ke `generator.row()` dengan `PosColumn`. Lebar kolom
+dinormalkan ke 12 unit ESC/POS dan bobot dihitung proporsional. Tipe alias
+`"multiColumn"` masih diterima untuk kompatibilitas.
 
 ## Menjalankan
 
