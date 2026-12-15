@@ -44,6 +44,9 @@ beserta riwayat transaksi di SQLite dan fitur cetak ulang (reprint).
   penyimpanan.
 - Gambar/logo: pilih dari galeri, salin ke folder dokumen aplikasi, atur
   lebar/align, konversi grayscale, dan batas maksimum 384 px.
+- Ekspor/impor template JSON dari Settings: ekspor semua template, impor file
+  atau teks JSON dengan validasi; hasil impor disimpan sebagai non-aktif dan
+  nama yang bentrok mendapat akhiran otomatis.
 - Baris multi-kolom 2 atau 3 kolom dengan perataan dan bobot lebar; placeholder
   dapat dipasang per kolom.
 - Placeholder dan formatter: `{{...}}` dengan format Rupiah/tanggal/jam, plus
@@ -51,6 +54,10 @@ beserta riwayat transaksi di SQLite dan fitur cetak ulang (reprint).
 - Contoh struk cetak cepat dari halaman Pengaturan.
 - Unit test untuk kalkulasi volume, nomor receipt, format teks struk,
   helper `leftRight`, dan struktur 17 baris pada kertas 58 mm.
+
+### Batasan terpasang: ekspor/impor template dengan gambar/logo
+
+Ekspor/impor template JSON menyimpan gambar/logo sebagai path lokal. Saat template diimpor ke perangkat lain, logo/gambar tidak tampil karena path lokal tidak berpindah. Ini **known limitation**, bukan bug. Solusi yang diusulkan (belum dikerjakan) adalah menyimpan gambar sebagai Base64 di JSON atau membungkus JSON + file gambar dalam paket ZIP.
 
 ## Parser template struk
 
