@@ -58,7 +58,8 @@ jobs:
           test -n "$AAPT2"
           for apk in build/app/outputs/flutter-apk/*.apk; do
             echo "== $apk =="
-            "$AAPT2" dump badging "$apk" | grep -E '^sdkVersion|^targetSdkVersion|native-code'
+            "$AAPT2" version || true
+            "$AAPT2" dump badging "$apk" | head -25
           done
 
       - name: Upload APKs
