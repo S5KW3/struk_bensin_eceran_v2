@@ -59,6 +59,17 @@ beserta riwayat transaksi di SQLite dan fitur cetak ulang (reprint).
 
 Ekspor/impor template JSON menyimpan gambar/logo sebagai path lokal. Saat template diimpor ke perangkat lain, logo/gambar tidak tampil karena path lokal tidak berpindah. Ini **known limitation**, bukan bug. Solusi yang diusulkan (belum dikerjakan) adalah menyimpan gambar sebagai Base64 di JSON atau membungkus JSON + file gambar dalam paket ZIP.
 
+### Ekspor Transaksi CSV
+
+Halaman Pengaturan memiliki tombol **Ekspor Transaksi (CSV)**. Semua transaksi diambil dari database dan diurutkan berdasarkan tanggal/waktu. File `transaksi_YYYYMMDD_HHmmss.csv` ditulis di folder Download.
+
+- File UTF-8 BOM (`EF BB BF`) agar Excel membaca teks Indonesia dengan benar.
+- Pemisah kolom koma; desimal memakai titik (mis. `1.50`) agar tidak bertabrakan dengan pemisah kolom.
+- Tanggal `dd/MM/yyyy`, waktu `HH:mm`, dan volume dua desimal.
+- Nilai yang memuat koma, kutip, atau newline di-escape dengan tanda kutip ganda.
+- Bila tidak ada data, aplikasi menampilkan "Belum ada data untuk diekspor" dan tidak membuat file kosong.
+- Kolom Kendaraan memakai `vehicle_no` dan bisa kosong bila tidak diisi. Operator belum disimpan di tabel `receipts`, sehingga kolomnya selalu kosong sampai skema `receipts` diperluas.
+
 ## Parser template struk
 
 Layout struk kini dijalankan melalui template JSON + `TemplateParser`
