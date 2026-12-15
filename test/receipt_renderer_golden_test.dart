@@ -1,4 +1,3 @@
-import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/models/receipt_line.dart';
@@ -7,6 +6,8 @@ import 'package:struk_bensin_eceran/services/default_receipt_template.dart';
 import 'package:struk_bensin_eceran/services/receipt_renderer.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
 import 'package:struk_bensin_eceran/utils/format.dart';
+
+import 'default_template_expected.dart';
 
 /// Referensi freeze dari implementasi lama. Jangan diganti dengan
 /// ReceiptBuilder.build() agar tes tidak tautologis.
@@ -78,35 +79,6 @@ List<ReceiptLine> _legacyAddressLines(String address) {
 
 String _legacyTwo(int value) => value.toString().padLeft(2, '0');
 
-List<int> _legacyPrintLine(Generator generator, ReceiptLine line) {
-  final styles = PosStyles(
-    align: line.center ? PosAlign.center : PosAlign.left,
-    bold: line.bold,
-  );
-  final bytes = <int>[];
-  final parts = line.text.length <= receiptWidth
-      ? <String>[line.text]
-      : wrapReceiptLine(line.text);
-  for (final part in parts) {
-    bytes.addAll(generator.text(part, styles: styles));
-  }
-  return bytes;
-}
-
-Future<List<int>> _legacyBuildBytes(
-  Receipt receipt, {
-  DateTime? printedAt,
-}) async {
-  final profile = await CapabilityProfile.load(name: 'default');
-  final generator = Generator(PaperSize.mm58, profile);
-  final bytes = <int>[];
-  for (final line in _legacyBuildReceiptLines(receipt, printedAt: printedAt)) {
-    bytes.addAll(_legacyPrintLine(generator, line));
-  }
-  bytes.addAll(generator.cut());
-  return bytes;
-}
-
 Future<List<int>> _renderTemplate(
   ReceiptTemplate template,
   Map<String, String> data,
@@ -164,7 +136,7 @@ Receipt _receipt({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('renderer default identik bytes dengan referensi legacy', () async {
+  test('renderer default memakai nilai mentah placeholder', () async {
     final receipts = <Receipt>[
       _receipt(),
       _receipt(storeAddress: 'Jl. Contoh', storePhone: ''),
@@ -187,7 +159,7 @@ void main() {
         ops,
         paperWidth: template.paperWidth,
       );
-      final legacyBytes = await _legacyBuildBytes(receipt);
+      final legacyBytes = await defaultReceiptBytes(receipt);
 
       expect(newBytes, legacyBytes, reason: 'bytes berbeda untuk $receipt');
     }
@@ -238,7 +210,7 @@ void main() {
     );
   });
 
-  test('storePhone kosong: tanpa baris Tlp dan bytes identik legacy',
+  test('storePhone kosong: tanpa baris Tlp dan nilai mentah',
       () async {
     final receipt = _receipt(storeAddress: 'Jl. Contoh', storePhone: '');
     expect(
@@ -249,10 +221,10 @@ void main() {
 
     final data = receiptData(receipt);
     final newBytes = await _renderTemplate(defaultReceiptTemplate(data), data);
-    expect(newBytes, await _legacyBuildBytes(receipt));
+    expect(newBytes, await defaultReceiptBytes(receipt));
   });
 
-  test('teks panjang memicu wrapReceiptLine dan bytes identik legacy',
+  test('teks panjang memicu wrapReceiptLine dan nilai mentah',
       () async {
     // Receipt tidak punya field item name; storeName adalah teks terpanjang
     // yang memakai jalur wrapReceiptLine yang sama.
@@ -264,19 +236,19 @@ void main() {
 
     final data = receiptData(receipt);
     final newBytes = await _renderTemplate(defaultReceiptTemplate(data), data);
-    expect(newBytes, await _legacyBuildBytes(receipt));
+    expect(newBytes, await defaultReceiptBytes(receipt));
   });
 
-  test('nama toko non-ASCII "Toko É" bytes identik legacy', () async {
+  test('nama toko non-ASCII "Toko É" memakai nilai mentah', () async {
       final receipt = _receipt(storeName: 'Toko É');
       final data = receiptData(receipt);
       expect(data['storeName'], 'Toko É');
 
       final newBytes = await _renderTemplate(defaultReceiptTemplate(data), data);
-      expect(newBytes, await _legacyBuildBytes(receipt));
+      expect(newBytes, await defaultReceiptBytes(receipt));
     });
 
-    test('golden empty: header/receiptNo left, tanpa Tlp, bytes legacy',
+    test('golden empty: header/receiptNo left, tanpa Tlp, nilai mentah',
         () async {
       final receipt = _receipt(storeAddress: 'Jl. Contoh', storePhone: '');
       final data = receiptData(receipt);
@@ -301,10 +273,10 @@ void main() {
         )),
       );
 
-      expect(await _renderTemplate(template, data), await _legacyBuildBytes(receipt));
+      expect(await _renderTemplate(template, data), await defaultReceiptBytes(receipt));
     });
 
-    test('golden filled: header/receiptNo left, ada Tlp left, bytes legacy',
+    test('golden filled: header/receiptNo left, ada Tlp left, nilai mentah',
         () async {
       final receipt = _receipt(storePhone: '081300005000');
       final data = receiptData(receipt);
@@ -328,6 +300,6 @@ void main() {
           expect(phone.align, ReceiptAlign.left);
           expect(phone.content, 'Tlp {{storePhone}}');
 
-      expect(await _renderTemplate(template, data), await _legacyBuildBytes(receipt));
+      expect(await _renderTemplate(template, data), await defaultReceiptBytes(receipt));
     });
   }

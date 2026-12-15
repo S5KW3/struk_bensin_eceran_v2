@@ -44,8 +44,9 @@ jobs:
       - name: Test
         run: flutter test
 
-      - name: Build APK (split per ABI)
-        run: flutter build apk --release --split-per-abi
+      - name: Build APK
+        run: flutter build apk --release
+        timeout-minutes: 20
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/receipt_template.dart';
+import 'placeholder_picker.dart';
 
 /// Bottom sheet untuk mengubah satu elemen template.
 ///
@@ -24,19 +25,7 @@ class TemplateElementEditorSheet extends StatefulWidget {
 
 class _TemplateElementEditorSheetState
     extends State<TemplateElementEditorSheet> {
-  static const List<String> _placeholders = [
-    '{{storeName}}',
-    '{{storeAddress}}',
-    '{{storePhone}}',
-    '{{dateTime}}',
-    '{{receiptNo}}',
-    '{{pump}}',
-    '{{grade}}',
-    '{{volume}}',
-    '{{unitPrice}}',
-    '{{amount}}',
-    '{{vehicle}}',
-  ];
+
 
   late final TextEditingController _controller;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
@@ -58,17 +47,6 @@ class _TemplateElementEditorSheetState
   void dispose() {
     _controller.dispose();
     super.dispose();
-  }
-
-  void _insertPlaceholder(String placeholder) {
-    final text = _controller.text;
-    final selection = _controller.selection;
-    final offset = selection.isValid ? selection.start : text.length;
-    final updated = text.replaceRange(offset, offset, placeholder);
-    _controller.value = TextEditingValue(
-      text: updated,
-      selection: TextSelection.collapsed(offset: offset + placeholder.length),
-    );
   }
 
   ReceiptElement _buildElement(String content) {
@@ -173,22 +151,7 @@ class _TemplateElementEditorSheetState
             if (!isSpacer && (widget.element is TextElement ||
                 widget.element is QrCodeElement)) ...[
               const SizedBox(height: 12),
-              Text(
-                'Placeholder tersedia:',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  for (final placeholder in _placeholders)
-                    ActionChip(
-                      label: Text(placeholder),
-                      onPressed: () => _insertPlaceholder(placeholder),
-                    ),
-                ],
-              ),
+              PlaceholderPicker(controller: _controller),
             ],
             const SizedBox(height: 16),
             DropdownButtonFormField<ReceiptAlign>(

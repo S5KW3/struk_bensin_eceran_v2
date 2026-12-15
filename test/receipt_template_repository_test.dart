@@ -163,6 +163,36 @@ void main() {
         expect(afterActive.template.elements.single.content, 'A');
         expect(records, hasLength(2));
       });
+    test('renameTemplate mengubah name tanpa menyentuh json/status', () async {
+      final id = await repository.insertTemplate('Lama', _template('A'));
+      final otherId = await repository.insertTemplate('Lain', _template('B'));
+      await repository.setActiveTemplate(id);
+
+      final beforeOther = (await repository.getAllTemplates()).singleWhere(
+        (record) => record.id == otherId,
+      );
+
+      await repository.renameTemplate(id, '  Baru  ');
+
+      final records = await repository.getAllTemplates();
+      final after = records.singleWhere((record) => record.id == id);
+      final afterOther = records.singleWhere((record) => record.id == otherId);
+
+      expect(after.name, 'Baru');
+      expect(after.isActive, isTrue);
+      expect(after.template.elements.single.content, 'A');
+      expect(afterOther.name, 'Lain');
+      expect(afterOther.updatedAt, beforeOther.updatedAt);
+    });
+
+    test('renameTemplate menolak nama kosong dan id yang tidak ada', () async {
+      final id = await repository.insertTemplate('A', _template('A'));
+
+      await expectLater(repository.renameTemplate(id, '   '), throwsFormatException);
+      await expectLater(repository.renameTemplate(999, 'Baru'), throwsStateError);
+
+      expect((await repository.getAllTemplates()).single.name, 'A');
+    });
   }
 
   ReceiptTemplate _template(String content) {

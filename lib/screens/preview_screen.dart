@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../models/multi_column.dart';
 import '../models/receipt.dart';
 import '../models/receipt_line.dart';
 import '../models/receipt_template.dart';
@@ -69,8 +72,10 @@ class PreviewScreen extends StatelessWidget {
     final widgets = <Widget>[];
     for (final op in ops) {
       switch (op) {
-        case TextOp(:final line):
-          widgets.add(_PreviewLine(line));
+        case TextOp(:final line, :final size):
+          widgets.add(_PreviewLine(line, size));
+        case RowOp(:final columns, :final bold, :final size):
+          widgets.add(_PreviewRow(columns, bold: bold, size: size));
         case SpacerOp(:final lines):
           widgets.add(SizedBox(height: 20.0 * lines));
         case QrOp(:final payload):
@@ -90,19 +95,40 @@ class PreviewScreen extends StatelessWidget {
                     ),
                   );
                 case ImageOp(:final path, :final width, :final align):
-                  final target = width == null ? 'auto' : '$width px';
+                  const maxWidth = 32 * 8;
+                  final imageWidth = (width?.toDouble() ?? maxWidth)
+                      .clamp(0, maxWidth.toDouble())
+                      .toDouble();
+                  final alignment = switch (align) {
+                    ReceiptAlign.left => Alignment.centerLeft,
+                    ReceiptAlign.center => Alignment.center,
+                    ReceiptAlign.right => Alignment.centerRight,
+                  };
                   widgets.add(
-                    Container(
-                      margin: const EdgeInsets.symmetric(vertical: 6),
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        border: Border.all(),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        '[Gambar: ${p.basename(path)} • $target • align $align]',
-                        style: _monospace,
-                        textAlign: TextAlign.center,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Align(
+                        alignment: alignment,
+                        child: SizedBox(
+                          width: imageWidth,
+                          child: Image.file(
+                            File(path),
+                            width: imageWidth,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                border: Border.all(),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                '[Gambar tidak dapat dimuat: ${p.basename(path)}]',
+                                style: _monospace,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   );
@@ -116,12 +142,82 @@ class PreviewScreen extends StatelessWidget {
     fontSize: 12,
     height: 1.3,
   );
+
+  static TextStyle _textStyle(ReceiptLine line, TextSize size) {
+    final double fontSize = switch (size) {
+      TextSize.normal => 12,
+      TextSize.wide => 18,
+      TextSize.big => 24,
+    };
+    return _monospace.copyWith(
+      fontSize: fontSize,
+      fontWeight: line.bold ? FontWeight.bold : FontWeight.normal,
+    );
+  }
+}
+
+class _PreviewRow extends StatelessWidget {
+  const _PreviewRow(
+    this.columns, {
+    this.bold = false,
+    this.size = TextSize.normal,
+  });
+
+  final List<RowColumn> columns;
+  final bool bold;
+  final TextSize size;
+
+  @override
+  Widget build(BuildContext context) {
+    final widths = MultiColumnLayout.widthsFor(columns);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var index = 0; index < columns.length; index++)
+            Expanded(
+              flex: widths[index],
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: index == 0 ? 0 : 4),
+                child: Align(
+                  alignment: switch (columns[index].align) {
+                    ReceiptAlign.left => Alignment.centerLeft,
+                    ReceiptAlign.center => Alignment.center,
+                    ReceiptAlign.right => Alignment.centerRight,
+                  },
+                  child: Text(
+                    columns[index].text,
+                    style: PreviewScreen._textStyle(
+                      ReceiptLine(
+                        columns[index].text,
+                        bold: bold,
+                        center: columns[index].align == ReceiptAlign.center,
+                      ),
+                      size,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: switch (columns[index].align) {
+                      ReceiptAlign.left => TextAlign.left,
+                      ReceiptAlign.center => TextAlign.center,
+                      ReceiptAlign.right => TextAlign.right,
+                    },
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PreviewLine extends StatelessWidget {
-  const _PreviewLine(this.line);
+  const _PreviewLine(this.line, this.size);
 
   final ReceiptLine line;
+  final TextSize size;
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +228,7 @@ class _PreviewLine extends StatelessWidget {
         width: 32 * 8,
         child: Text(
           padded,
-          style: PreviewScreen._monospace,
+          style: PreviewScreen._textStyle(line, size),
           textAlign: line.center ? TextAlign.center : TextAlign.left,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,

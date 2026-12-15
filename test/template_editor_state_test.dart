@@ -60,7 +60,11 @@ void main() {
 
         expect(state.addElement(type), isTrue);
         expect(state.elementCount, 1);
-        expect(state.elements.single.type, type.name);
+        final expectedType =
+            type == TemplateElementType.row2 || type == TemplateElementType.row3
+                ? 'row'
+                : type.name;
+        expect(state.elements.single.type, expectedType);
       }
     });
 

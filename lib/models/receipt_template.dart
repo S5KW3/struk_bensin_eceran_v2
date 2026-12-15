@@ -1,8 +1,10 @@
+import 'multi_column.dart';
+
 enum ReceiptAlign { left, center, right }
 
 enum TextSize { normal, wide, big }
 
-sealed class ReceiptElement {
+abstract class ReceiptElement {
   const ReceiptElement({
     required this.content,
     this.align = ReceiptAlign.left,
@@ -68,8 +70,11 @@ sealed class ReceiptElement {
           }
           return QrCodeElement(content, align: align, bold: bold, size: size);
         case 'image':
-          return ImageElement.fromJson(json);
-        case 'barcode':
+                return ImageElement.fromJson(json);
+              case 'row':
+              case 'multiColumn':
+                return MultiColumnElement.fromJson(json);
+              case 'barcode':
           final content = _requireContent(json, type);
           if (content.trim().isEmpty) {
             throw const FormatException('Elemen barcode memerlukan content (payload).');

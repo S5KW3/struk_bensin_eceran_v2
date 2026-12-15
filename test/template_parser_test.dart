@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:struk_bensin_eceran/models/multi_column.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
+import 'package:struk_bensin_eceran/models/receipt_line.dart';
 import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/services/default_receipt_template.dart';
-import 'package:struk_bensin_eceran/services/receipt_builder.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
+
+import 'default_template_expected.dart';
 
 Receipt _receipt({
   String storeName = 'SPBU MINI 47-42100',
@@ -49,8 +52,10 @@ List<ReceiptLine> _opsToLines(List<ReceiptOp> ops) {
       case QrOp():
               fail('Template default tidak boleh memuat QR.');
             case ImageOp():
-              fail('Template default tidak boleh memuat gambar.');
-          }
+                          fail('Template default tidak boleh memuat gambar.');
+                      case RowOp():
+                        fail('Template default tidak boleh memuat baris multi-kolom.');
+                      }
   }
   return result;
 }
@@ -65,7 +70,7 @@ void main() {
     final ops = parser.parse(template, data);
 
     final parsedLines = _opsToLines(ops);
-    final legacyLines = ReceiptBuilder.buildReceiptLines(receipt);
+    final legacyLines = defaultReceiptLines(receipt);
 
     expect(parsedLines, hasLength(17));
     expect(_describe(parsedLines), _describe(legacyLines));
@@ -81,7 +86,7 @@ void main() {
     final ops = parser.parse(defaultReceiptTemplate(data), data);
 
     final parsedLines = _opsToLines(ops);
-    final legacyLines = ReceiptBuilder.buildReceiptLines(receipt);
+    final legacyLines = defaultReceiptLines(receipt);
 
     expect(parsedLines, hasLength(15));
     expect(_describe(parsedLines), _describe(legacyLines));
@@ -96,7 +101,7 @@ void main() {
     final ops = parser.parse(defaultReceiptTemplate(data), data);
 
     final parsedLines = _opsToLines(ops);
-    final legacyLines = ReceiptBuilder.buildReceiptLines(receipt);
+    final legacyLines = defaultReceiptLines(receipt);
 
     expect(_describe(parsedLines), _describe(legacyLines));
   });
@@ -120,6 +125,56 @@ void main() {
       'CRLF',
       'Baris 3',
     ]);
+  });
+
+  test('placeholder di RowOp diganti dan diformat per kolom', () {
+    final data = receiptData(_receipt());
+    final ops = parser.parse(
+      const ReceiptTemplate(
+        elements: [
+          MultiColumnElement(
+            [
+              RowColumn('Total', weight: 2, align: ReceiptAlign.left),
+              RowColumn(
+                '{{total|currency}}',
+                weight: 1,
+                align: ReceiptAlign.right,
+              ),
+            ],
+          ),
+        ],
+      ),
+      data,
+    );
+
+    final row = ops.single as RowOp;
+    expect(row.columns.map((column) => column.text).toList(), [
+      'Total',
+      'Rp 20.000',
+    ]);
+    expect(row.columns[1].align, ReceiptAlign.right);
+  });
+
+  test('placeholder transaksi mengembalikan nilai mentah tanpa label', () {
+    final data = receiptData(_receipt());
+    final ops = parser.parse(
+      const ReceiptTemplate(
+        elements: [
+          TextElement(
+            '{{receiptNo}}|{{pump}}|{{grade}}|{{volume}}|{{unitPrice}}|'
+            '{{amount}}|{{total}}|{{vehicle}}|{{operator}}',
+          ),
+        ],
+      ),
+      data,
+    );
+
+    final line = (ops.single as TextOp).line.text;
+    expect(line, contains('020123'));
+    expect(line, isNot(contains('Receipt No.')));
+    expect(line, isNot(contains('Pump No.')));
+    expect(line, isNot(contains('Unit Price')));
+    expect(line, isNot(contains('Amount')));
   });
 
   test('placeholder tidak dikenal dipertahankan', () {

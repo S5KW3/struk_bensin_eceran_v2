@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:image/image.dart' as img;
 
+import '../models/multi_column.dart';
 import '../models/receipt_line.dart';
 import '../models/receipt_template.dart';
 import 'template_parser.dart';
@@ -25,8 +26,10 @@ class ReceiptRenderer {
         case QrOp(:final payload):
                   bytes.addAll(generator.qrcode(payload));
                 case ImageOp(:final path, :final width, :final align):
-                  bytes.addAll(await _renderImage(generator, path, width, align));
-                case SpacerOp(:final lines):
+                          bytes.addAll(await _renderImage(generator, path, width, align));
+                        case RowOp(:final columns):
+                          bytes.addAll(_renderRow(generator, columns));
+                        case SpacerOp(:final lines):
           for (var i = 0; i < lines; i++) {
             bytes.addAll(generator.text(''));
           }
@@ -39,6 +42,31 @@ class ReceiptRenderer {
 
   static int targetImageWidth(int? requested, int sourceWidth) =>
       (requested ?? sourceWidth).clamp(1, 384);
+
+  static List<int> _renderRow(
+    Generator generator,
+    List<RowColumn> columns, {
+    bool bold = false,
+    TextSize size = TextSize.normal,
+  }) {
+    final widths = MultiColumnLayout.widthsFor(columns);
+    final base = PosStyles(
+      align: PosAlign.left,
+      bold: bold,
+    );
+    final styles = size == TextSize.normal
+        ? base
+        : base.copyWith(height: _height(size), width: _width(size));
+    final posColumns = [
+      for (var index = 0; index < columns.length; index++)
+        PosColumn(
+          text: columns[index].text,
+          width: widths[index],
+          styles: styles.copyWith(align: _posAlign(columns[index].align)),
+        ),
+    ];
+    return generator.row(posColumns);
+  }
 
   static Future<List<int>> _renderImage(
     Generator generator,

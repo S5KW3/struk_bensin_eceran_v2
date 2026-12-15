@@ -16,6 +16,7 @@ class Receipt {
     required this.unitPrice,
     required this.amount,
     required this.vehicleNo,
+    this.operator = '',
   });
 
   final int? id;
@@ -30,6 +31,7 @@ class Receipt {
   final int unitPrice;
   final int amount;
   final String vehicleNo;
+  final String operator;
 
   String get vehicleDisplay {
     final trimmed = vehicleNo.trim();
@@ -70,6 +72,7 @@ class Receipt {
       unitPrice: map['unit_price'] as int? ?? 0,
       amount: map['amount'] as int? ?? 0,
       vehicleNo: map['vehicle_no'] as String? ?? '',
+      operator: map['operator'] as String? ?? '',
     );
   }
 }

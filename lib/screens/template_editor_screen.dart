@@ -6,11 +6,13 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../data/database_helper.dart';
+import '../models/multi_column.dart';
 import '../models/receipt_template.dart';
 import '../models/template_editor_state.dart';
 import '../services/logo_image_store.dart';
 import '../services/receipt_template_repository.dart';
 import '../widgets/image_element_editor_sheet.dart';
+import '../widgets/multi_column_editor_sheet.dart';
 import '../widgets/template_element_editor_sheet.dart';
 import 'preview_screen.dart';
 
@@ -21,7 +23,12 @@ import 'preview_screen.dart';
 /// ada di database, tetapi tidak dapat diedit dan akan menggagalkan validasi
 /// simpan.
 class TemplateEditorScreen extends StatefulWidget {
-  const TemplateEditorScreen({super.key, this.database, this.imageStore});
+  const TemplateEditorScreen({
+    super.key,
+    this.database,
+    this.imageStore,
+    this.templateId,
+  });
 
   /// Database yang sudah terbuka. Jika tidak diberikan, pakai singleton
   /// [DatabaseHelper] seperti halaman pengaturan lain.
@@ -29,6 +36,10 @@ class TemplateEditorScreen extends StatefulWidget {
 
   /// Penyimpan gambar; bisa diganti di widget test.
   final LogoImageStore? imageStore;
+
+  /// Jika diisi, editor membuka dan menyimpan template dengan id ini.
+  /// Jika null, editor membuka template aktif seperti sebelumnya.
+  final int? templateId;
 
   @override
   State<TemplateEditorScreen> createState() => _TemplateEditorScreenState();
@@ -39,7 +50,8 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   late final LogoImageStore _imageStore;
   ReceiptTemplateRepository? _repository;
   TemplateEditorState? _state;
-  String? _savedSignature;
+    String? _templateName;
+    String? _savedSignature;
   bool _loading = true;
   String? _error;
   bool _saving = false;
@@ -60,37 +72,55 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
 
     try {
       final database = await _databaseSource;
-      final repository = ReceiptTemplateRepository(database);
-      final records = await repository.getAllTemplates();
+            final repository = ReceiptTemplateRepository(database);
+            final records = await repository.getAllTemplates();
 
-      ReceiptTemplateRecord? active;
-      for (final record in records) {
-        if (record.isActive) {
-          active = record;
-          break;
-        }
-      }
+            ReceiptTemplateRecord? record;
+            if (widget.templateId != null) {
+              for (final candidate in records) {
+                if (candidate.id == widget.templateId) {
+                  record = candidate;
+                  break;
+                }
+              }
+              if (record == null) {
+                if (!mounted) return;
+                setState(() {
+                  _loading = false;
+                  _error = 'Template tidak ditemukan.';
+                });
+                return;
+              }
+            } else {
+              for (final candidate in records) {
+                if (candidate.isActive) {
+                  record = candidate;
+                  break;
+                }
+              }
+              if (record == null) {
+                if (!mounted) return;
+                setState(() {
+                  _loading = false;
+                  _error = 'Template aktif tidak ditemukan. Aktifkan template dulu.';
+                });
+                return;
+              }
+            }
 
-      if (active == null) {
-        if (!mounted) return;
-        setState(() {
-          _loading = false;
-          _error = 'Template aktif tidak ditemukan. Aktifkan template dulu.';
-        });
-        return;
-      }
-
-      final state = TemplateEditorState(
-        activeTemplateId: active.id,
-        template: active.template,
-      );
-      if (!mounted) return;
-      setState(() {
-        _repository = repository;
-        _state = state;
-        _savedSignature = _signature(state);
-        _loading = false;
-      });
+            final selected = record;
+            final state = TemplateEditorState(
+              activeTemplateId: selected.id,
+              template: selected.template,
+            );
+            if (!mounted) return;
+            setState(() {
+              _repository = repository;
+              _state = state;
+              _templateName = selected.name;
+              _savedSignature = _signature(state);
+              _loading = false;
+            });
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -101,7 +131,15 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   }
 
   String _signature(TemplateEditorState state) =>
-      jsonEncode(state.currentTemplate.toJson());
+        jsonEncode(state.currentTemplate.toJson());
+
+    String get _appBarTitle {
+      final name = _templateName;
+      if (widget.templateId == null || name == null || name.isEmpty) {
+        return 'Edit Template';
+      }
+      return 'Edit: $name';
+    }
 
   bool get _hasUnsavedChanges {
     final state = _state;
@@ -180,6 +218,13 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
               if (element.path.trim().isEmpty) {
                 return '$label (image) path gambar tidak boleh kosong.';
               }
+            } else if (element is MultiColumnElement) {
+              if (element.columns.length != 2 && element.columns.length != 3) {
+                return '$label (row) harus 2 atau 3 kolom.';
+              }
+              if (element.columns.any((column) => column.text.trim().isEmpty)) {
+                return '$label (row) kolom tidak boleh kosong.';
+              }
             } else if (element is BarcodeElement) {
               return 'Elemen barcode tidak didukung oleh editor.';
             }
@@ -199,19 +244,50 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     }
 
     Future<void> _addImageFromPicker() async {
-      final state = _state;
-      if (state == null || state.isFull) return;
-      try {
-        final element = await _imageStore.pickImage();
-        if (!mounted || element == null || !identical(_state, state)) return;
-        if (!state.addElement(TemplateElementType.image)) return;
-        final index = state.elementCount - 1;
-        if (!state.updateElement(index, element)) return;
-        setState(() {});
-      } catch (error) {
-        if (mounted) _showMessage('Gagal menyimpan gambar: $error', error: true);
+        final state = _state;
+        if (state == null || state.isFull) return;
+        try {
+          final element = await _imageStore.pickImage();
+          if (!mounted || element == null || !identical(_state, state)) return;
+          if (!state.addElement(TemplateElementType.image)) return;
+          final index = state.elementCount - 1;
+          if (!state.updateElement(index, element)) return;
+          setState(() {});
+        } catch (error) {
+          if (mounted) _showMessage('Gagal menyimpan gambar: $error', error: true);
+        }
       }
-    }
+
+      Future<void> _openMultiColumnEditor({required int columnCount}) async {
+        final state = _state;
+        if (state == null || state.isFull) return;
+
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          showDragHandle: true,
+          builder: (context) => SingleChildScrollView(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+            ),
+            child: MultiColumnEditorSheet(
+              columnCount: columnCount,
+              onSaved: (columns) {
+                final current = _state;
+                if (current == null || current.isFull) return;
+                final element = MultiColumnElement(columns);
+                final type = columnCount == 2
+                    ? TemplateElementType.row2
+                    : TemplateElementType.row3;
+                if (!current.addElement(type)) return;
+                final index = current.elementCount - 1;
+                if (!current.updateElement(index, element)) return;
+                setState(() {});
+              },
+            ),
+          ),
+        );
+      }
 
   void _removeElement(int index) {
     final state = _state;
@@ -238,63 +314,137 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
 
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                 'Tambah Elemen',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-            ListTile(
-              leading: const Icon(Icons.text_fields),
-              title: const Text('Teks'),
-              subtitle: const Text('Teks atau placeholder'),
-              onTap: () {
-                Navigator.pop(context);
-                _addElement(TemplateElementType.text);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.horizontal_rule),
-              title: const Text('Divider'),
-              subtitle: const Text('Garis pembatas'),
-              onTap: () {
-                Navigator.pop(context);
-                _addElement(TemplateElementType.divider);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.drag_handle),
-              title: const Text('Spacer'),
-              subtitle: const Text('Jeda baris'),
-              onTap: () {
-                Navigator.pop(context);
-                _addElement(TemplateElementType.spacer);
-              },
-            ),
-            ListTile(
-                          leading: const Icon(Icons.qr_code_2),
-                          title: const Text('QR Code'),
-                          subtitle: const Text('Payload QR'),
-                          onTap: () {
-                            Navigator.pop(context);
-                            _addElement(TemplateElementType.qrcode);
-                          },
+              const SizedBox(height: 8),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final crossAxisCount =
+                      constraints.maxWidth >= 380 ? 2 : 1;
+                  final options = <({
+                    IconData icon,
+                    String title,
+                    String subtitle,
+                    VoidCallback action,
+                  })>[
+                    (
+                      icon: Icons.text_fields,
+                      title: 'Baris 1 kolom',
+                      subtitle: 'Teks atau placeholder',
+                      action: () => _addElement(TemplateElementType.text),
+                    ),
+                    (
+                      icon: Icons.horizontal_rule,
+                      title: 'Divider',
+                      subtitle: 'Garis pembatas',
+                      action: () => _addElement(TemplateElementType.divider),
+                    ),
+                    (
+                      icon: Icons.drag_handle,
+                      title: 'Spacer',
+                      subtitle: 'Jeda baris',
+                      action: () => _addElement(TemplateElementType.spacer),
+                    ),
+                    (
+                      icon: Icons.qr_code_2,
+                      title: 'QR Code',
+                      subtitle: 'Payload QR',
+                      action: () => _addElement(TemplateElementType.qrcode),
+                    ),
+                    (
+                      icon: Icons.image,
+                      title: 'Gambar / Logo',
+                      subtitle: 'Pilih dari galeri, disimpan otomatis',
+                      action: () => _addImageFromPicker(),
+                    ),
+                    (
+                      icon: Icons.view_column,
+                      title: 'Baris 2 kolom berdampingan',
+                      subtitle: 'Teks atau placeholder',
+                      action: () =>
+                          _openMultiColumnEditor(columnCount: 2),
+                    ),
+                    (
+                      icon: Icons.view_column,
+                      title: 'Baris 3 kolom berdampingan',
+                      subtitle: 'Teks atau placeholder',
+                      action: () =>
+                          _openMultiColumnEditor(columnCount: 3),
+                    ),
+                  ];
+
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: crossAxisCount,
+                      mainAxisSpacing: 4,
+                      crossAxisSpacing: 8,
+                      mainAxisExtent: 76,
+                    ),
+                    itemCount: options.length +
+                        (crossAxisCount == 2 ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index >= options.length) {
+                        return const SizedBox.shrink();
+                      }
+                      final option = options[index];
+                      return InkWell(
+                        onTap: () {
+                          Navigator.pop(context);
+                          option.action();
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(option.icon),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      option.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style:
+                                          Theme.of(context).textTheme.titleSmall,
+                                    ),
+                                    Text(
+                                      option.subtitle,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style:
+                                          Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        ListTile(
-                          leading: const Icon(Icons.image),
-                          title: const Text('Gambar / Logo'),
-                          subtitle: const Text('Pilih dari galeri, disimpan otomatis'),
-                          onTap: () async {
-                            Navigator.pop(context);
-                            await _addImageFromPicker();
-                          },
-                        ),
-                          const SizedBox(height: 8),
+                      );
+                    },
+                  );
+                },
+              ),
             ],
           ),
         ),
@@ -307,7 +457,40 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     if (state == null) return;
     final element = state.elements[index];
 
-        if (element is ImageElement) {
+        if (element is MultiColumnElement) {
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            showDragHandle: true,
+            builder: (context) => SingleChildScrollView(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+              ),
+              child: MultiColumnEditorSheet(
+                columnCount: element.columns.length,
+                initialColumns: element.columns,
+                onSaved: (columns) {
+                  final current = _state;
+                  if (current == null) return;
+                  if (!current.updateElement(
+                    index,
+                    MultiColumnElement(
+                      columns,
+                      bold: element.bold,
+                      size: element.size,
+                    ),
+                  )) {
+                    return;
+                  }
+                  setState(() {});
+                },
+              ),
+            ),
+          );
+          return;
+        }
+
+            if (element is ImageElement) {
           showModalBottomSheet<void>(
             context: context,
             isScrollControlled: true,
@@ -413,7 +596,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
 
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Edit Template')),
+        appBar: AppBar(title: Text(_appBarTitle)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -448,7 +631,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Edit Template'),
+          title: Text(_appBarTitle),
           actions: [
             IconButton(
               onPressed: _saving ? null : _openPreview,
@@ -564,7 +747,8 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     if (element is SpacerElement) return Icons.drag_handle;
     if (element is QrCodeElement) return Icons.qr_code_2;
     if (element is ImageElement) return Icons.image;
-    return Icons.qr_code_2;
+        if (element is MultiColumnElement) return Icons.view_column;
+        return Icons.qr_code_2;
   }
 
   String _titleFor(ReceiptElement element) {
@@ -584,14 +768,20 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
           return 'QR: ${content.trim().isEmpty ? '(kosong)' : snippet}';
         }
         if (element is ImageElement) {
-          final name = p.basename(element.path);
-          final label = name.isEmpty ? element.path : name;
-          return 'Gambar: ${_snippet(label)}';
-        }
-        return '${element.type}: $snippet';
-      }
+                  final name = p.basename(element.path);
+                  final label = name.isEmpty ? element.path : name;
+                  return 'Gambar: ${_snippet(label)}';
+                }
+                if (element is MultiColumnElement) {
+                  final summary = element.columns
+                      .map((column) => _snippet(column.text))
+                      .join(' | ');
+                  return 'Row: ${element.columns.length} Kolom • $summary';
+                }
+                return '${element.type}: $snippet';
+              }
 
-      String _metaFor(ReceiptElement element) {
+              String _metaFor(ReceiptElement element) {
         final align = switch (element.align) {
           ReceiptAlign.left => 'Kiri',
           ReceiptAlign.center => 'Tengah',
@@ -604,10 +794,23 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
         };
         final style = element.bold ? 'Tebal' : 'Normal';
         if (element is ImageElement) {
-          final width = element.width == null ? 'auto' : '${element.width}px';
-          return '$align • $style • Lebar $width';
-        }
-        return '$align • $style • $size';
+                  final width = element.width == null ? 'auto' : '${element.width}px';
+                  return '$align • $style • Lebar $width';
+                }
+                if (element is MultiColumnElement) {
+                  final columns = element.columns
+                      .map((column) {
+                        final columnAlign = switch (column.align) {
+                          ReceiptAlign.left => 'Kiri',
+                          ReceiptAlign.center => 'Tengah',
+                          ReceiptAlign.right => 'Kanan',
+                        };
+                        return '$columnAlign • bobot ${column.weight.toStringAsFixed(1)}';
+                      })
+                      .join(' | ');
+                  return columns;
+                }
+                return '$align • $style • $size';
       }
 
   String _snippet(String content) {

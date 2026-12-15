@@ -1,4 +1,6 @@
+import '../models/multi_column.dart';
 import '../models/receipt_line.dart';
+import '../utils/placeholder_formatter.dart';
 import '../models/receipt_template.dart';
 
 class UnsupportedElementException implements Exception {
@@ -45,10 +47,23 @@ class ImageOp extends ReceiptOp {
   final ReceiptAlign align;
 }
 
+class RowOp extends ReceiptOp {
+  const RowOp(
+    this.columns, {
+    this.bold = false,
+    this.size = TextSize.normal,
+  });
+
+  final List<RowColumn> columns;
+  final bool bold;
+  final TextSize size;
+}
+
 class TemplateParser {
   const TemplateParser();
 
-  static final RegExp _placeholderPattern = RegExp(r'\{\{([^{}]+)\}\}');
+  static final RegExp _placeholderPattern =
+      RegExp(r'\{\{([^{}]+?)(?:\|([^{}]+))?\}\}');
 
   List<ReceiptOp> parse(ReceiptTemplate template, Map<String, String> data) {
     if (template.paperWidth <= 0) {
@@ -70,12 +85,29 @@ class TemplateParser {
           }
           ops.add(QrOp(element.content));
         case ImageElement():
-                ops.add(ImageOp(
-          element.path,
-          width: element.width,
-          align: element.align,
-        ));
-      case BarcodeElement():
+                  ops.add(ImageOp(
+                    element.path,
+                    width: element.width,
+                    align: element.align,
+                  ));
+                case MultiColumnElement():
+                  final columns = [
+                    for (final column in element.columns)
+                      RowColumn(
+                        _resolvePlaceholders(column.text, data),
+                        align: column.align,
+                        weight: column.weight,
+                      ),
+                  ];
+                  if (columns.every((column) => column.text.trim().isEmpty)) {
+                    continue;
+                  }
+                  ops.add(RowOp(
+                    columns,
+                    bold: element.bold,
+                    size: element.size,
+                  ));
+                case BarcodeElement():
           throw UnsupportedElementException(element.type);
       }
     }
@@ -175,10 +207,15 @@ class TemplateParser {
     Map<String, String> data,
   ) {
     return template.replaceAllMapped(
-      RegExp(r'\{\{([^{}]+)\}\}'),
+      _placeholderPattern,
       (match) {
         final key = match.group(1)?.trim() ?? '';
-        final value = data[key];
+        if (key.isEmpty) return match.group(0)!;
+        final value = PlaceholderFormatter.resolve(
+          key: key,
+          format: match.group(2),
+          data: data,
+        );
         return value ?? match.group(0)!;
       },
     );
