@@ -10,8 +10,11 @@ import '../utils/format.dart';
 import '../services/receipt_builder.dart';
 import '../services/receipt_template_repository.dart';
 import '../services/receipt_template_resolver.dart';
+import '../services/transaction_csv_exporter.dart';
+import '../services/transaction_csv_writer.dart';
 import '../services/thermal_printer.dart';
 import '../widgets/template_transfer_section.dart';
+import '../widgets/transaction_csv_export_section.dart';
 import 'template_list_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -464,6 +467,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   repositoryFactory: () async => ReceiptTemplateRepository(
                     await _db.database,
                   ),
+                ),
+              ],
+            ),
+            _section(
+              title: 'Ekspor Transaksi (CSV)',
+              icon: Icons.table_view,
+              children: [
+                Text(
+                  'Ekspor semua transaksi ke CSV UTF-8 BOM di folder Download.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                TransactionCsvExportSection(
+                  fetchReceipts: () => _db.fetchReceipts(),
+                  export: (receipts) async => const TransactionCsvExporter(
+                    writeFile: TransactionCsvWriter.writeToDownloads,
+                  ).export(receipts),
                 ),
               ],
             ),
