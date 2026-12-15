@@ -38,6 +38,12 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Inspect resolved plugins
+        run: |
+          flutter pub deps --style=compact | tee /tmp/pubdeps.txt
+          grep -E 'image_picker|print_bluetooth|path_provider|sqflite|permission_handler' /tmp/pubdeps.txt || true
+          grep -A4 -E '^  (image_picker|image_picker_android|print_bluetooth_thermal|path_provider|sqflite|permission_handler):' pubspec.lock || true
+
       - name: Analyze
         run: flutter analyze
 
