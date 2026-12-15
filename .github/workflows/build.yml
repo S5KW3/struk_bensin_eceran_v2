@@ -8,7 +8,8 @@ on:
   workflow_dispatch:
 
 env:
-  FLUTTER_VERSION: 3.44.2
+  # Flutter 3.32.8 masih mendukung minSdk 21; 3.35+ memaksa minSdk 24.
+  FLUTTER_VERSION: 3.32.8
 
 jobs:
   build:
@@ -74,12 +75,24 @@ jobs:
             echo "== $apk =="
             "$AAPT2" version || true
             "$AAPT2" dump badging "$apk" | head -25
+            MIN_SDK="$("$AAPT2" dump badging "$apk" | sed -n "s/^minSdkVersion:'\([^']*\)'.*/\1/p" | head -1)"
+            echo "minSdkVersion=$MIN_SDK"
+            test "$MIN_SDK" = "22" || { echo "Expected minSdk 22, got '$MIN_SDK'"; exit 1; }
           done
+          test -f build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apks
           path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload armv7 APK for Samsung J1 Ace
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-armeabi-v7a-release
+          path: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
           if-no-files-found: error
           retention-days: 14
