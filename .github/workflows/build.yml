@@ -57,9 +57,10 @@ jobs:
       - name: Show merged manifest report
         run: |
           set -euo pipefail
+          echo "HEAD=$(git rev-parse HEAD)"
           grep -n "minSdk" android/app/build.gradle.kts || true
-          find build -type f \( -iname '*manifest*report*' -o -iname '*merger*' \) -print | head -50
-          cat build/outputs/logs/manifest-merger-release-report.txt 2>/dev/null || true
+          find build/app -type f \( -iname '*manifest*report*' -o -iname '*merger*' \) -print | head -100
+          find build/app -type f -iname '*manifest*release-report.txt' -exec sh -c 'echo "===== $1"; cat "$1"' _ {} \;
 
       - name: Verify APK minSdk and ABI
         run: |
