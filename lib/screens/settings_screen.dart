@@ -8,8 +8,10 @@ import '../models/app_settings.dart';
 import '../models/receipt.dart';
 import '../utils/format.dart';
 import '../services/receipt_builder.dart';
+import '../services/receipt_template_repository.dart';
 import '../services/receipt_template_resolver.dart';
 import '../services/thermal_printer.dart';
+import '../widgets/template_transfer_section.dart';
 import 'template_list_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -446,6 +448,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     label: const Text('Kelola Template'),
                                   ),
                                 ),
+              ],
+            ),
+            _section(
+              title: 'Ekspor & Impor Template',
+              icon: Icons.file_upload,
+              children: [
+                Text(
+                  'Ekspor semua template ke JSON di folder Download atau '
+                  'impor file/teks JSON. Template hasil impor selalu non-aktif.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                TemplateTransferSection(
+                  repositoryFactory: () async => ReceiptTemplateRepository(
+                    await _db.database,
+                  ),
+                ),
               ],
             ),
             _section(
