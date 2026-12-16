@@ -93,7 +93,7 @@ class DatabaseHelper {
     if (oldVersion > newVersion) return;
     if (oldVersion < 2) await _createReceiptTemplates(db);
     if (oldVersion < 3) await _createProducts(db);
-    if (oldVersion < 4) {
+    if (newVersion >= 4) {
       await _createReceiptItems(db);
       await _backfillReceiptItems(db);
     }
