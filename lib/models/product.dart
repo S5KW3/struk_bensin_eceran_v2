@@ -3,7 +3,7 @@
 /// Harga disimpan dalam rupiah sebagai integer tanpa desimal. [unit] bisa
 /// L, kg, tabung, pcs, atau satuan lain yang ditentukan pengguna.
 class Product {
-  const Product({
+  Product({
     this.id,
     required this.name,
     required this.price,

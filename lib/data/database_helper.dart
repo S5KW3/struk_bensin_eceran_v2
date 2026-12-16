@@ -41,12 +41,13 @@ class DatabaseHelper {
   }
 
   Future<void> _onCreate(Database db, int version) async {
-    await createSchema(db);
+    await createSchema(db, version);
   }
 
   /// Skema final untuk instalasi baru. Dipanggil oleh onCreate dan oleh
   /// test agar skema fresh dapat diverifikasi langsung.
-  static Future<void> createSchema(Database db) async {
+  static Future<void> createSchema(Database db, int version) async {
+    assert(version >= 3, 'Skema products membutuhkan versi 3 atau lebih.');
     await db.execute('''
       CREATE TABLE settings (
         key TEXT PRIMARY KEY,
