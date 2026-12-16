@@ -128,8 +128,9 @@ void main() {
     final two = await repository.getItemsByReceiptId(receiptTwo);
 
     expect(one.map((item) => item.productName), ['SAT-1', 'SAT-2']);
-    expect(one.map((item) => item.id), [one.first.id, one.last.id]);
-    expect(one.first.id, lessThan(one.last.id));
+    expect(one.first.id, isNotNull);
+    expect(one.last.id, isNotNull);
+    expect(one.last.id!, greaterThan(one.first.id!));
     expect(two.map((item) => item.productName), ['REK-1']);
   });
 
