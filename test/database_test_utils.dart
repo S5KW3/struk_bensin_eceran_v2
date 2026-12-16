@@ -32,6 +32,8 @@ Future<void> createV1Schema(Database db, int version) async {
   );
 }
 
+String databasePathIn(String directoryPath) => p.join(directoryPath, 'test.db');
+
 Future<Database> openV2Database(String directoryPath) async {
   final path = p.join(directoryPath, 'test.db');
   final v1 = await databaseFactoryFfi.openDatabase(
@@ -47,6 +49,20 @@ Future<Database> openV2Database(String directoryPath) async {
     path,
     options: OpenDatabaseOptions(
       version: 2,
+      onCreate: _createEmpty,
+      onUpgrade: DatabaseHelper.onUpgrade,
+    ),
+  );
+}
+
+Future<Database> openV3Database(String directoryPath) async {
+  final v2 = await openV2Database(directoryPath);
+  await v2.close();
+
+  return databaseFactoryFfi.openDatabase(
+    databasePathIn(directoryPath),
+    options: OpenDatabaseOptions(
+      version: 3,
       onCreate: _createEmpty,
       onUpgrade: DatabaseHelper.onUpgrade,
     ),
