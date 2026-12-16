@@ -69,6 +69,43 @@ Future<Database> openV3Database(String directoryPath) async {
   );
 }
 
+Future<Database> openV4Database(String directoryPath) async {
+  final v3 = await openV3Database(directoryPath);
+  await v3.close();
+
+  return databaseFactoryFfi.openDatabase(
+    databasePathIn(directoryPath),
+    options: OpenDatabaseOptions(
+      version: 4,
+      onCreate: _createEmpty,
+      onUpgrade: DatabaseHelper.onUpgrade,
+    ),
+  );
+}
+
+Future<int> insertReceipt(
+  Database db, {
+  String receiptNo = '000001',
+  String grade = 'Pertalite',
+  double volume = 2.5,
+  int unitPrice = 10000,
+  int amount = 25000,
+}) async {
+  return db.insert('receipts', {
+    'receipt_no': receiptNo,
+    'store_name': 'Toko Test',
+    'store_address': 'Jl. Test 1',
+    'store_phone': '081234567890',
+    'created_at': DateTime.utc(2026, 1, 1).toIso8601String(),
+    'pump_no': '1',
+    'grade': grade,
+    'volume': volume,
+    'unit_price': unitPrice,
+    'amount': amount,
+    'vehicle_no': '',
+  });
+}
+
 Future<void> _createEmpty(Database db, int version) async {}
 
 Future<bool> tableExists(Database db, String tableName) async {
