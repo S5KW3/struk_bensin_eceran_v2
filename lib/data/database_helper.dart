@@ -19,7 +19,7 @@ class DatabaseHelper {
   static const String _receiptTemplatesTable = 'receipt_templates';
   static const String _productsTable = 'products';
 
-  static const int databaseVersion = 3;
+  static const int databaseVersion = 4;
 
   Database? _database;
 
@@ -78,6 +78,7 @@ class DatabaseHelper {
 
     await _createReceiptTemplates(db);
     await _createProducts(db);
+    if (version >= 4) await _createReceiptItems(db);
   }
 
   /// Migrasi menambahkan products untuk v2 -> v3. Untuk versi lebih tua,
@@ -92,6 +93,10 @@ class DatabaseHelper {
     if (oldVersion > newVersion) return;
     if (oldVersion < 2) await _createReceiptTemplates(db);
     if (oldVersion < 3) await _createProducts(db);
+    if (oldVersion < 4) {
+      await _createReceiptItems(db);
+      await _backfillReceiptItems(db);
+    }
   }
 
   static Future<void> _createProducts(Database db) async {
@@ -112,6 +117,53 @@ class DatabaseHelper {
       'CREATE INDEX IF NOT EXISTS idx_products_active '
       'ON $_productsTable (is_active, sort_order)',
     );
+  }
+
+  static Future<void> _createReceiptItems(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS receipt_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        receipt_id INTEGER NOT NULL,
+        product_id INTEGER NULL,
+        product_name TEXT NOT NULL,
+        unit TEXT NOT NULL DEFAULT 'L',
+        quantity REAL NOT NULL,
+        unit_price INTEGER NOT NULL,
+        subtotal INTEGER NOT NULL,
+        FOREIGN KEY(receipt_id) REFERENCES receipts(id) ON DELETE CASCADE
+      )
+    ''');
+
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_receipt_items_receipt '
+      'ON receipt_items (receipt_id)',
+    );
+  }
+
+  static Future<void> _backfillReceiptItems(Database db) async {
+    final rows = await db.rawQuery('''
+      SELECT r.id AS receipt_id, r.grade, r.volume, r.unit_price, r.amount
+      FROM receipts r
+      WHERE NOT EXISTS (
+        SELECT 1 FROM receipt_items i WHERE i.receipt_id = r.id
+      )
+    ''');
+
+    if (rows.isEmpty) return;
+
+    final batch = db.batch();
+    for (final row in rows) {
+      batch.insert('receipt_items', {
+        'receipt_id': row['receipt_id'],
+        'product_id': null,
+        'product_name': row['grade'],
+        'unit': 'L',
+        'quantity': row['volume'],
+        'unit_price': row['unit_price'],
+        'subtotal': row['amount'],
+      });
+    }
+    await batch.commit(noResult: true);
   }
 
   static Future<void> _createReceiptTemplates(Database db) async {
