@@ -17,8 +17,9 @@ class DatabaseHelper {
   static const String _settingsTable = 'settings';
   static const String _receiptsTable = 'receipts';
   static const String _receiptTemplatesTable = 'receipt_templates';
+  static const String _productsTable = 'products';
 
-  static const int databaseVersion = 2;
+  static const int databaseVersion = 3;
 
   Database? _database;
 
@@ -34,11 +35,18 @@ class DatabaseHelper {
       onUpgrade: onUpgrade,
     );
     await seedDefaultTemplateIfEmpty(db);
+    await seedDefaultProductsIfEmpty(db);
     _database = db;
     return db;
   }
 
   Future<void> _onCreate(Database db, int version) async {
+    await createSchema(db);
+  }
+
+  /// Skema final untuk instalasi baru. Dipanggil oleh onCreate dan oleh
+  /// test agar skema fresh dapat diverifikasi langsung.
+  static Future<void> createSchema(Database db) async {
     await db.execute('''
       CREATE TABLE settings (
         key TEXT PRIMARY KEY,
@@ -68,10 +76,12 @@ class DatabaseHelper {
     );
 
     await _createReceiptTemplates(db);
+    await _createProducts(db);
   }
 
-  /// Migrasi v1 -> v2 hanya menambah tabel/index receipt_templates.
-  /// Tabel receipts tidak diubah; data lama tetap utuh.
+  /// Migrasi menambahkan products untuk v2 -> v3. Untuk versi lebih tua,
+  /// receipt_templates tetap dibuat bila belum ada. Tabel receipts tidak
+  /// diubah dan data lama tidak diubah.
   static Future<void> onUpgrade(
     Database db,
     int oldVersion,
@@ -79,7 +89,28 @@ class DatabaseHelper {
   ) async {
     if (oldVersion >= databaseVersion) return;
     if (oldVersion > newVersion) return;
-    await _createReceiptTemplates(db);
+    if (oldVersion < 2) await _createReceiptTemplates(db);
+    if (oldVersion < 3) await _createProducts(db);
+  }
+
+  static Future<void> _createProducts(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $_productsTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        price INTEGER NOT NULL,
+        unit TEXT NOT NULL DEFAULT 'L',
+        is_active INTEGER NOT NULL DEFAULT 1,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_products_active '
+      'ON $_productsTable (is_active, sort_order)',
+    );
   }
 
   static Future<void> _createReceiptTemplates(Database db) async {
@@ -173,6 +204,41 @@ class DatabaseHelper {
         where: 'id = ?',
         whereArgs: [id],
       );
+    });
+  }
+
+  /// Menyisipkan produk default bila tabel products masih kosong.
+  ///
+  /// Aman dipanggil ulang dan tidak menimpa produk custom. Dipanggil setelah
+  /// skema dibuat/ migrasi selesai, sesuai pola seeding receipt_templates.
+  static Future<void> seedDefaultProductsIfEmpty(Database db) async {
+    const defaults = <Map<String, Object?>>[
+      {'name': 'PERTALITE', 'price': 13000, 'unit': 'L'},
+      {'name': 'PERTAMAX', 'price': 17500, 'unit': 'L'},
+      {'name': 'DEX', 'price': 27500, 'unit': 'L'},
+      {'name': 'MINYAK TANAH', 'price': 12500, 'unit': 'L'},
+      {'name': 'BIOSOLAR', 'price': 17500, 'unit': 'L'},
+      {'name': 'ARANG BRIKET', 'price': 7500, 'unit': 'kg'},
+      {'name': 'GAS LPG 3KG', 'price': 22000, 'unit': 'tabung'},
+    ];
+
+    await db.transaction((txn) async {
+      final existing = await txn.query(_productsTable, limit: 1);
+      if (existing.isNotEmpty) return;
+
+      final now = DateTime.now().millisecondsSinceEpoch;
+      for (var index = 0; index < defaults.length; index++) {
+        final product = defaults[index];
+        await txn.insert(_productsTable, {
+          'name': product['name'],
+          'price': product['price'],
+          'unit': product['unit'],
+          'is_active': 1,
+          'sort_order': index,
+          'created_at': now,
+          'updated_at': now,
+        });
+      }
     });
   }
 

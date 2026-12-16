@@ -142,6 +142,6 @@ void main() {
 
     final all = await repository.getAllProducts();
     expect(all.map((product) => product.id), [idC, idA, idB]);
-    expect(all.map((product) => product.sortOrder), [0, 1, 2]);
+    expect(all.map((product) => product.sortOrder!), [0, 1, 2]);
   });
 }
