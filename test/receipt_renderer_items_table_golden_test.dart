@@ -66,11 +66,11 @@ List<ReceiptOp> _expectedOps(List<List<String>> rows) {
   final totalText = _formatRupiah(totalAmount);
 
   return [
-    const TextOp(ReceiptLine('-' * 32), TextSize.normal),
+    TextOp(ReceiptLine('-' * 32), TextSize.normal),
     const RowOp(header, bold: true),
     for (final row in rows)
       RowOp(_row(row[0], row[1], row[2], row[3], row[4])),
-    const TextOp(ReceiptLine('-' * 32), TextSize.normal),
+    TextOp(ReceiptLine('-' * 32), TextSize.normal),
     TextOp(ReceiptLine('Total: $totalText'), TextSize.normal),
   ];
 }
