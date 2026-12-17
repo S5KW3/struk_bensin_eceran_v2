@@ -39,6 +39,13 @@ void main() {
     expect(written.path, zipPath);
 
     final zipBytes = await written.readAsBytes();
+    final zipArchive = ZipDecoder().decodeBytes(zipBytes);
+    final imageEntry = zipArchive.findFile('images/logo.png');
+    expect(imageEntry, isNotNull);
+    final imageEntryBytes = imageEntry!.content is Uint8List
+        ? imageEntry.content as Uint8List
+        : Uint8List.fromList(imageEntry.content as List<int>);
+    expect(imageEntryBytes, originalLogoBytes);
     final manifest = _readJson(zipBytes, 'manifest.json');
     final data = _readJson(zipBytes, 'data.json');
 
