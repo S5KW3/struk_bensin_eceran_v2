@@ -138,6 +138,6 @@ void main() {
     expect(texts, contains('2,00'));
     expect(texts, contains('10000'));
     expect(texts, contains('20000'));
-    expect(texts, contains(formatRupiah(135000)));
+    expect(texts, contains('Rp 135.000'));
   });
 }
