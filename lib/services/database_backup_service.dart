@@ -309,7 +309,10 @@ class DatabaseBackupService {
 
     for (final image in imageBackups) {
       archive.addFile(
-        _archiveFile('images/${image.filename}', await image.file.readAsBytes()),
+        _archiveFileBytes(
+          'images/${image.filename}',
+          await image.file.readAsBytes(),
+        ),
       );
     }
 
@@ -765,6 +768,9 @@ ArchiveFile _archiveFile(String name, Object? json) {
   final bytes = utf8.encode(jsonEncode(json));
   return ArchiveFile(name, bytes.length, bytes);
 }
+
+ArchiveFile _archiveFileBytes(String name, Uint8List bytes) =>
+    ArchiveFile(name, bytes.length, bytes);
 
 Uint8List _fileBytes(ArchiveFile file) {
   final content = file.content;
