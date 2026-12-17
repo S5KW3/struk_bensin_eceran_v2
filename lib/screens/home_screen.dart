@@ -5,13 +5,21 @@ import 'package:flutter/services.dart';
 
 import '../data/database_helper.dart';
 import '../models/app_settings.dart';
+import '../models/cart.dart';
+import '../models/product.dart';
 import '../models/receipt.dart';
+import '../services/product_repository.dart';
 import '../services/receipt_builder.dart';
 import '../services/receipt_template_resolver.dart';
+import '../services/receipt_writer.dart';
 import '../services/thermal_printer.dart';
 import '../utils/format.dart';
 import '../utils/receipt_no.dart';
+import '../widgets/cart_entry_form.dart';
+import '../widgets/cart_view.dart';
+import '../widgets/checkout_actions.dart';
 import 'history_screen.dart';
+import 'preview_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -30,8 +38,6 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _storePhoneController = TextEditingController();
   final TextEditingController _receiptNoController = TextEditingController();
   final TextEditingController _pumpController = TextEditingController(text: '01');
-  final TextEditingController _priceController = TextEditingController();
-  final TextEditingController _amountController = TextEditingController();
   final TextEditingController _vehicleController = TextEditingController();
   final TextEditingController _customGradeController = TextEditingController();
 
@@ -44,6 +50,9 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _useCurrentTime = true;
   bool _isCustomGrade = false;
   String? _selectedGrade = 'PERTALITE';
+  List<Product> _products = const <Product>[];
+  final ReceiptCart _cart = ReceiptCart();
+  int _cartFormResetKey = 0;
   Timer? _ticker;
 
   @override
@@ -60,16 +69,16 @@ class _HomeScreenState extends State<HomeScreen> {
     _storePhoneController.dispose();
     _receiptNoController.dispose();
     _pumpController.dispose();
-    _priceController.dispose();
-    _amountController.dispose();
     _vehicleController.dispose();
     _customGradeController.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
+    final db = await _db.database;
     final settings = await _db.readSettings();
     final last = await _db.lastReceiptNumber();
+    final products = await ProductRepository(db).getActiveProducts();
     if (!mounted) return;
 
     setState(() {
@@ -79,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _storePhoneController.text = settings.storePhone;
       _lastReceiptNo = last;
       _receiptNoController.text = nextReceiptNumber(last);
+      _products = products;
       _selectedDateTime = DateTime.now();
       _now = DateTime.now();
       _ready = true;
@@ -100,15 +110,6 @@ class _HomeScreenState extends State<HomeScreen> {
       _lastReceiptNo = last;
       _receiptNoController.text = nextReceiptNumber(last);
     });
-  }
-
-  String get _gradeValue {
-    if (_isCustomGrade) return _customGradeController.text.trim();
-    return _selectedGrade ?? '';
-  }
-
-  int _intFrom(String value) {
-    return int.tryParse(value.replaceAll('.', '').replaceAll(' ', '')) ?? 0;
   }
 
   void _startTicker() {
@@ -158,6 +159,23 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _resetForm() {
+    setState(() {
+      _receiptNoController.text = nextReceiptNumber(_lastReceiptNo);
+      _pumpController.text = '01';
+      _selectedGrade = 'PERTALITE';
+      _isCustomGrade = false;
+      _customGradeController.clear();
+      _vehicleController.clear();
+      _cart.clear();
+      _cartFormResetKey++;
+      _useCurrentTime = true;
+      _selectedDateTime = DateTime.now();
+      _now = DateTime.now();
+    });
+    _startTicker();
+  }
+
   void _fillExample() {
     setState(() {
       _storeNameController.text = _settings.storeName;
@@ -168,9 +186,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _selectedGrade = 'PERTALITE';
       _isCustomGrade = false;
       _customGradeController.clear();
-      _priceController.text = '13000';
-      _amountController.text = '200000';
       _vehicleController.clear();
+      _cart.clear();
+      _cartFormResetKey++;
       _useCurrentTime = true;
       _selectedDateTime = DateTime.now();
       _now = DateTime.now();
@@ -178,94 +196,112 @@ class _HomeScreenState extends State<HomeScreen> {
     _startTicker();
   }
 
-  void _resetForm() {
-    setState(() {
-      _receiptNoController.text = nextReceiptNumber(_lastReceiptNo);
-      _pumpController.text = '01';
-      _selectedGrade = 'PERTALITE';
-      _isCustomGrade = false;
-      _customGradeController.clear();
-      _priceController.clear();
-      _amountController.clear();
-      _vehicleController.clear();
-      _useCurrentTime = true;
-      _selectedDateTime = DateTime.now();
-      _now = DateTime.now();
-    });
-    _startTicker();
-  }
-
-  Future<void> _submit() async {
-    if (_saving) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-
-    final amount = _intFrom(_amountController.text);
-    final unitPrice = _intFrom(_priceController.text);
-    final volume = calculateVolume(amount: amount, unitPrice: unitPrice);
-    final grade = _gradeValue;
-    final now = _useCurrentTime ? _now : _selectedDateTime;
-
-    if (grade.isEmpty) {
-      _showMessage('Grade tidak boleh kosong.', error: true);
-      return;
-    }
-
-    final receipt = Receipt(
+  Receipt _buildReceipt() {
+    final first = _cart.items.first;
+    return Receipt(
       receiptNo: _receiptNoController.text.trim(),
       storeName: _storeNameController.text.trim(),
       storeAddress: _storeAddressController.text.trim(),
       storePhone: _storePhoneController.text.trim(),
-      createdAt: now,
+      createdAt: _useCurrentTime ? _now : _selectedDateTime,
       pumpNo: _pumpController.text.trim(),
-      grade: grade,
-      volume: volume,
-      unitPrice: unitPrice,
-      amount: amount,
+      grade: first.productName,
+      volume: first.quantity,
+      unitPrice: first.unitPrice,
+      amount: _cart.total,
       vehicleNo: _vehicleController.text.trim(),
     );
+  }
 
-    final settings = _settings.copyWith(
-      storeName: receipt.storeName,
-      storeAddress: receipt.storeAddress,
-      storePhone: receipt.storePhone,
+  Future<void> _addToCart(CartItem item) async {
+    if (_saving) return;
+    setState(() {
+      _cart.add(item);
+    });
+  }
+
+  void _removeFromCart(CartItem item) {
+    setState(() => _cart.remove(item.productId));
+  }
+
+  void _clearCart() {
+      setState(() => _cart.clear());
+    }
+
+  Future<void> _preview() async {
+    if (_saving || _cart.isEmpty) return;
+    final receipt = _buildReceipt();
+    final db = await _db.database;
+    final template = await resolveReceiptTemplate(db, receipt);
+    final items = _cart.toReceiptItems(receiptId: receipt.id ?? 0);
+    if (!mounted) return;
+
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => PreviewScreen(
+          template: template,
+          receipt: receipt,
+          items: items,
+        ),
+      ),
     );
+  }
 
-    setState(() => _saving = true);
+  Future<void> _submit({required bool print}) async {
+    if (_saving || _cart.isEmpty) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    try {
-      await _db.writeSettings(settings);
-      await _db.insertReceipt(receipt);
+    final receipt = _buildReceipt();
+        final settings = _settings.copyWith(
+          storeName: receipt.storeName,
+          storeAddress: receipt.storeAddress,
+          storePhone: receipt.storePhone,
+        );
+        final db = await _db.database;
+        final items = _cart.toReceiptItems(receiptId: 0);
 
-      final db = await _db.database;
+        setState(() => _saving = true);
+
+        try {
+          await _db.writeSettings(settings);
+          final receiptId = await insertReceiptWithItems(db, receipt, items);
+          final savedItems = _cart.toReceiptItems(receiptId: receiptId);
+
+          var message = 'Struk tersimpan.';
+          var hasError = false;
+          if (print) {
             final template = await resolveReceiptTemplate(db, receipt);
-            final bytes = await ReceiptBuilder.build(receipt, db: db, template: template);
-      final result = await ThermalPrinter.printBytes(
-        bytes,
-        settings.printerMac,
-        printerName: settings.printerName,
-      );
+            final bytes = await ReceiptBuilder.build(
+              receipt,
+              db: db,
+              template: template,
+              items: savedItems,
+            );
+            final result = await ThermalPrinter.printBytes(
+              bytes,
+              settings.printerMac,
+              printerName: settings.printerName,
+            );
+            message = result.success
+                ? 'Struk tersimpan dan berhasil dicetak.'
+                : 'Struk tersimpan, tetapi cetak gagal. ${result.message}';
+            hasError = !result.success;
+          }
 
       if (!mounted) return;
-
       setState(() {
-        _settings = settings;
+        _cart.clear();
         _lastReceiptNo = receipt.receiptNo;
         _receiptNoController.text = nextReceiptNumber(receipt.receiptNo);
+        _cartFormResetKey++;
+        _saving = false;
       });
-
-      if (result.success) {
-        _showMessage('Struk tersimpan dan berhasil dicetak.');
-      } else {
-        _showMessage(
-          'Struk tersimpan, tetapi cetak gagal. ${result.message}',
-          error: true,
-        );
-      }
+      _showMessage(message, error: hasError);
     } catch (error) {
       if (!mounted) return;
+      setState(() => _saving = false);
       _showMessage('Gagal menyimpan transaksi: $error', error: true);
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -326,6 +362,28 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _totalCard(int total) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Text('Total belanja',
+                style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          Text(
+            formatRupiah(total),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+  }
+
   String _formatDateTime(DateTime value) {
     return '${_two(value.day)}/${_two(value.month)}/${value.year} '
         '${_two(value.hour)}:${_two(value.minute)}:${_two(value.second)}';
@@ -347,10 +405,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    final amount = _intFrom(_amountController.text);
-    final unitPrice = _intFrom(_priceController.text);
-    final volume = calculateVolume(amount: amount, unitPrice: unitPrice);
-    final grade = _gradeValue;
+    final canSubmit = !_saving && !_cart.isEmpty;
 
     return Scaffold(
       appBar: AppBar(
@@ -555,42 +610,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
                 const SizedBox(height: 12),
                 TextFormField(
-                  controller: _priceController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    labelText: 'Unit Price (harga per liter)',
-                    prefixText: 'Rp ',
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (_) => setState(() {}),
-                  validator: (value) {
-                    if (_intFrom(value ?? '') <= 0) {
-                      return 'Harga per liter harus lebih dari 0';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _amountController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    labelText: 'Nominal Uang (Amount)',
-                    prefixText: 'Rp ',
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (_) => setState(() {}),
-                  validator: (value) {
-                    if (_intFrom(value ?? '') <= 0) {
-                      return 'Nominal harus lebih dari 0';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
                   controller: _vehicleController,
                   textInputAction: TextInputAction.done,
                   decoration: const InputDecoration(
@@ -602,78 +621,45 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             _section(
-              title: 'Ringkasan Kalkulasi',
-              icon: Icons.calculate,
+              title: 'Produk & Keranjang',
+              icon: Icons.shopping_cart_outlined,
               children: [
-                Row(
-                  children: [
-                    const Expanded(child: Text('Grade')),
-                    Expanded(
-                      child: Text(
-                        grade.isEmpty ? '-' : grade,
-                        textAlign: TextAlign.right,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Expanded(child: Text('Volume')),
-                    Expanded(
-                      child: Text(
-                        '${formatVolume(volume)} L',
-                        textAlign: TextAlign.right,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Expanded(child: Text('Nominal')),
-                    Expanded(
-                      child: Text(
-                        formatRupiah(amount),
-                        textAlign: TextAlign.right,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
+                CartEntryForm(
+                  key: ValueKey(_cartFormResetKey),
+                  products: _products,
+                  onAdd: _addToCart,
+                  enabled: !_saving,
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Volume = Nominal / Unit Price, dibulatkan 2 desimal.',
+                CartView(
+                  cart: _cart,
+                  onRemove: _removeFromCart,
+                  onClear: _clearCart,
+                  busy: _saving,
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 52,
-              child: FilledButton(
-                onPressed: _saving ? null : _submit,
-                child: _saving
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Cetak & Simpan Struk'),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                TextButton(
-                  onPressed: _saving ? null : _fillExample,
-                  child: const Text('Isi contoh'),
+                const SizedBox(height: 12),
+                _totalCard(_cart.total),
+                const SizedBox(height: 12),
+                CheckoutActions(
+                  enabled: canSubmit,
+                  busy: _saving,
+                  onPreview: _preview,
+                  onSave: () => _submit(print: false),
+                  onPrint: () => _submit(print: true),
                 ),
-                const SizedBox(width: 16),
-                TextButton(
-                  onPressed: _saving ? null : _resetForm,
-                  child: const Text('Reset'),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: _saving ? null : _fillExample,
+                      child: const Text('Isi contoh'),
+                    ),
+                    const SizedBox(width: 16),
+                    TextButton(
+                      onPressed: _saving ? null : _resetForm,
+                      child: const Text('Reset'),
+                    ),
+                  ],
                 ),
               ],
             ),

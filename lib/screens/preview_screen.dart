@@ -5,19 +5,28 @@ import 'package:path/path.dart' as p;
 
 import '../models/multi_column.dart';
 import '../models/receipt.dart';
+import '../models/receipt_item.dart';
 import '../models/receipt_line.dart';
 import '../models/receipt_template.dart';
 import '../services/default_receipt_template.dart';
 import '../services/template_parser.dart';
+import '../utils/format.dart';
 
 /// Pratinjau template aktif dengan data receipt contoh.
 ///
 /// QR tidak bisa dirender sebagai gambar di Column monospace, sehingga
 /// menampilkan placeholder teks `[QR: <payload>]`.
 class PreviewScreen extends StatelessWidget {
-  const PreviewScreen({super.key, required this.template});
+  const PreviewScreen({
+      super.key,
+      required this.template,
+      this.receipt,
+      this.items,
+    });
 
-  final ReceiptTemplate template;
+    final ReceiptTemplate template;
+    final Receipt? receipt;
+    final List<ReceiptItem>? items;
 
   static final Receipt _exampleReceipt = Receipt(
     receiptNo: '020123',
@@ -35,38 +44,51 @@ class PreviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = receiptData(_exampleReceipt);
-    final ops = const TemplateParser().parse(template, data);
+      final effectiveReceipt = receipt ?? _exampleReceipt;
+      final data = receiptData(effectiveReceipt);
+      final ops = const TemplateParser().parse(
+        template,
+        data,
+        items: items,
+      );
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Preview Template')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            'Preview dengan data contoh (telepon terisi). QR ditampilkan '
-            'sebagai placeholder.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (ops.isEmpty)
-                    const Text('Template kosong')
-                  else
-                    ..._opsToWidgets(ops),
-                ],
+      return Scaffold(
+        appBar: AppBar(title: const Text('Preview Template')),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              receipt == null
+                  ? 'Preview dengan data contoh (telepon terisi). QR ditampilkan sebagai placeholder.'
+                  : 'Pratinjau struk gabungan dari keranjang. QR ditampilkan sebagai placeholder.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (ops.isEmpty)
+                      const Text('Template kosong')
+                    else
+                      ..._opsToWidgets(ops),
+                    if (receipt != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Total keranjang: ${formatRupiah(receipt!.amount)}',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+      );
+    }
 
   List<Widget> _opsToWidgets(List<ReceiptOp> ops) {
     final widgets = <Widget>[];
