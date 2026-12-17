@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/app_settings.dart';
 import '../models/receipt.dart';
+import '../models/receipt_item.dart';
 import '../models/receipt_template.dart';
 import '../services/default_receipt_template.dart';
 import '../services/receipt_template_repository.dart';
@@ -18,6 +19,7 @@ class DatabaseHelper {
   static const String _receiptsTable = 'receipts';
   static const String _receiptTemplatesTable = 'receipt_templates';
   static const String _productsTable = 'products';
+  static const String _receiptItemsTable = 'receipt_items';
 
   static const int databaseVersion = 4;
 
@@ -351,10 +353,23 @@ class DatabaseHelper {
   }
 
   Future<List<Receipt>> fetchReceipts() async {
-    final db = await database;
-    final rows = await db.query(_receiptsTable, orderBy: 'id DESC');
-    return rows.map(Receipt.fromMap).toList();
-  }
+      final db = await database;
+      final rows = await db.query(_receiptsTable, orderBy: 'id DESC');
+      return rows.map(Receipt.fromMap).toList();
+    }
+
+    Future<List<ReceiptItem>> fetchItemsForReceipts(List<int> receiptIds) async {
+      if (receiptIds.isEmpty) return const <ReceiptItem>[];
+      final db = await database;
+      final placeholders = List.filled(receiptIds.length, '?').join(', ');
+      final rows = await db.query(
+        _receiptItemsTable,
+        where: 'receipt_id IN ($placeholders)',
+        whereArgs: receiptIds,
+        orderBy: 'receipt_id ASC, id ASC',
+      );
+      return rows.map(ReceiptItem.fromMap).toList();
+    }
 
   Future<Receipt?> fetchReceipt(int id) async {
     final db = await database;
