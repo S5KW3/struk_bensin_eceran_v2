@@ -24,7 +24,8 @@ void main() {
     final db = await _openTestDatabase();
     final backupDocs = await _tempDirectory('backup_docs_');
     await _seedDatabase(db, backupDocs.path);
-
+    final originalLogoBytes =
+        await File(p.join(backupDocs.path, 'logo.png')).readAsBytes();
     const service = DatabaseBackupService();
     final zipDir = await _tempDirectory('backup_zip_');
     final zipPath = p.join(zipDir.path, 'backup.zip');
@@ -94,6 +95,7 @@ void main() {
     final image = restoredTemplate.elements.whereType<ImageElement>().single;
     expect(image.path, p.join(restoreDocs.path, 'logo.png'));
     expect(File(image.path).existsSync(), isTrue);
+    expect(await File(image.path).readAsBytes(), originalLogoBytes);
     expect(
       restoredTemplates.where((row) => row['is_active'] == 1).single['id'],
       restoredLogo['id'],
@@ -292,7 +294,9 @@ Future<Directory> _tempDirectory(String prefix) async {
 
 Future<void> _seedDatabase(Database db, String documentsPath) async {
   final logo = File(p.join(documentsPath, 'logo.png'));
-  await logo.writeAsBytes(img.encodePng(img.Image(width: 40, height: 20)));
+  await logo.writeAsBytes(
+    img.encodePng(img.Image(width: 800, height: 200)),
+  );
 
   final receipt1 = Receipt(
     id: 1,
