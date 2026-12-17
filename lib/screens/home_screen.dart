@@ -15,9 +15,9 @@ import '../services/receipt_writer.dart';
 import '../services/thermal_printer.dart';
 import '../utils/format.dart';
 import '../utils/receipt_no.dart';
-import 'cart_entry_form.dart';
-import 'cart_view.dart';
-import 'checkout_actions.dart';
+import '../widgets/cart_entry_form.dart';
+import '../widgets/cart_view.dart';
+import '../widgets/checkout_actions.dart';
 import 'history_screen.dart';
 import 'preview_screen.dart';
 import 'settings_screen.dart';
@@ -110,11 +110,6 @@ class _HomeScreenState extends State<HomeScreen> {
       _lastReceiptNo = last;
       _receiptNoController.text = nextReceiptNumber(last);
     });
-  }
-
-  String get _gradeValue {
-    if (_isCustomGrade) return _customGradeController.text.trim();
-    return _selectedGrade ?? '';
   }
 
   void _startTicker() {
@@ -410,7 +405,6 @@ class _HomeScreenState extends State<HomeScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    final grade = _gradeValue;
     final canSubmit = !_saving && !_cart.isEmpty;
 
     return Scaffold(

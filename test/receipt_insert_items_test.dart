@@ -106,7 +106,7 @@ void main() {
       'MINYAK TANAH',
     ]);
     expect(saved.map((item) => item.subtotal), [20000, 52500, 62500]);
-    expect(await db.lastReceiptNumber(), '020123');
+    expect(await lastReceiptNumber(db), '020123');
   });
 
   test('rollback receipt bila salah satu item gagal', () async {
