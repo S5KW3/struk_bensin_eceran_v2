@@ -274,13 +274,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         vehicleNo: '',
       );
 
-      final bytes = await ReceiptBuilder.build(
-        receipt,
-        template: await resolveReceiptTemplate(
-          await _db.database,
-          receipt,
-        ),
-      );
+      final db = await _db.database;
+            final bytes = await ReceiptBuilder.build(
+              receipt,
+              db: db,
+              template: await resolveReceiptTemplate(db, receipt),
+            );
       final result = await ThermalPrinter.printBytes(
         bytes,
         settings.printerMac,

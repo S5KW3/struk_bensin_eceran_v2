@@ -98,19 +98,19 @@ void main() {
   test('items_table menolak key atau weight tidak valid', () {
     expect(
       () => ItemsTableElement(
-        columns: const [
-          ItemsTableColumn(key: ''),
-          ItemsTableColumn(key: 'subtotal'),
-        ],
+        columns: [
+                  ItemsTableColumn(key: ''),
+                  ItemsTableColumn(key: 'subtotal'),
+                ],
       ),
       throwsFormatException,
     );
     expect(
       () => ItemsTableElement(
-        columns: const [
-          ItemsTableColumn(key: 'productName', weight: 0),
-          ItemsTableColumn(key: 'subtotal'),
-        ],
+        columns: [
+                  ItemsTableColumn(key: 'productName', weight: 0),
+                  ItemsTableColumn(key: 'subtotal'),
+                ],
       ),
       throwsFormatException,
     );

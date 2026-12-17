@@ -1,5 +1,7 @@
 import '../models/multi_column.dart';
+import '../models/receipt_item.dart';
 import '../models/receipt_line.dart';
+import '../utils/format.dart';
 import '../utils/placeholder_formatter.dart';
 import '../models/receipt_template.dart';
 
@@ -65,54 +67,208 @@ class TemplateParser {
   static final RegExp _placeholderPattern =
       RegExp(r'\{\{([^{}]+?)(?:\|([^{}]+))?\}\}');
 
-  List<ReceiptOp> parse(ReceiptTemplate template, Map<String, String> data) {
-    if (template.paperWidth <= 0) {
-      throw const FormatException('paperWidth harus positif.');
+  List<ReceiptOp> parse(
+      ReceiptTemplate template,
+      Map<String, String> data, {
+      List<ReceiptItem>? items,
+    }) {
+      if (template.paperWidth <= 0) {
+        throw const FormatException('paperWidth harus positif.');
+      }
+
+      final effectiveItems = items ?? const <ReceiptItem>[];
+      final effectiveData =
+          effectiveItems.isEmpty ? data : _dataWithItems(data, effectiveItems);
+
+      final ops = <ReceiptOp>[];
+      for (final element in template.elements) {
+        switch (element) {
+          case TextElement():
+            ops.addAll(_parseText(element, effectiveData, template.paperWidth));
+          case DividerElement():
+            ops.add(_parseDivider(element, template.paperWidth));
+          case SpacerElement():
+            ops.add(_parseSpacer(element));
+          case QrCodeElement():
+            if (element.content.trim().isEmpty) {
+              throw const FormatException('QR code tidak boleh kosong.');
+            }
+            ops.add(QrOp(element.content));
+          case ImageElement():
+                    ops.add(ImageOp(
+                      element.path,
+                      width: element.width,
+                      align: element.align,
+                    ));
+                  case MultiColumnElement():
+                    final columns = [
+                      for (final column in element.columns)
+                        RowColumn(
+                          _resolvePlaceholders(column.text, effectiveData),
+                          align: column.align,
+                          weight: column.weight,
+                        ),
+                    ];
+                    if (columns.every((column) => column.text.trim().isEmpty)) {
+                      continue;
+                    }
+                    ops.add(RowOp(
+                      columns,
+                      bold: element.bold,
+                      size: element.size,
+                    ));
+                  case ItemsTableElement():
+                    ops.addAll(_parseItemsTable(
+                      element,
+                      effectiveItems,
+                      effectiveData,
+                      template.paperWidth,
+                    ));
+                  case BarcodeElement():
+            throw UnsupportedElementException(element.type);
+        }
+      }
+      return ops;
     }
 
-    final ops = <ReceiptOp>[];
-    for (final element in template.elements) {
-      switch (element) {
-        case TextElement():
-          ops.addAll(_parseText(element, data, template.paperWidth));
-        case DividerElement():
-          ops.add(_parseDivider(element, template.paperWidth));
-        case SpacerElement():
-          ops.add(_parseSpacer(element));
-        case QrCodeElement():
-          if (element.content.trim().isEmpty) {
-            throw const FormatException('QR code tidak boleh kosong.');
-          }
-          ops.add(QrOp(element.content));
-        case ImageElement():
-                  ops.add(ImageOp(
-                    element.path,
-                    width: element.width,
-                    align: element.align,
-                  ));
-                case MultiColumnElement():
-                  final columns = [
-                    for (final column in element.columns)
-                      RowColumn(
-                        _resolvePlaceholders(column.text, data),
-                        align: column.align,
-                        weight: column.weight,
-                      ),
-                  ];
-                  if (columns.every((column) => column.text.trim().isEmpty)) {
-                    continue;
-                  }
-                  ops.add(RowOp(
-                    columns,
-                    bold: element.bold,
-                    size: element.size,
-                  ));
-                case BarcodeElement():
-          throw UnsupportedElementException(element.type);
+    List<ReceiptOp> _parseItemsTable(
+      ItemsTableElement element,
+      List<ReceiptItem> items,
+      Map<String, String> data,
+      int paperWidth,
+    ) {
+      final rows = items.isEmpty ? [_syntheticReceiptItem(data)] : items;
+      final ops = <ReceiptOp>[];
+
+      if (element.dividerBefore) {
+        ops.add(TextOp(
+          ReceiptLine('-' * paperWidth, bold: element.bold),
+          element.size,
+        ));
+      }
+
+      if (element.showHeader) {
+        ops.add(RowOp(
+          [
+            for (final column in element.columns)
+              RowColumn(
+                column.headerLabel,
+                align: column.align,
+                weight: column.weight,
+              ),
+          ],
+          bold: true,
+          size: element.size,
+        ));
+      }
+
+      for (final item in rows) {
+        ops.add(RowOp(
+          [
+            for (final column in element.columns)
+              RowColumn(
+                _resolveCell(column.key, item, data),
+                align: column.align,
+                weight: column.weight,
+              ),
+          ],
+          bold: element.bold,
+          size: element.size,
+        ));
+      }
+
+      if (element.dividerAfter) {
+        ops.add(TextOp(
+          ReceiptLine('-' * paperWidth, bold: element.bold),
+          element.size,
+        ));
+      }
+
+      return ops;
+    }
+
+    Map<String, String> _dataWithItems(
+      Map<String, String> data,
+      List<ReceiptItem> items,
+    ) {
+      if (items.isEmpty) return data;
+
+      final first = items.first;
+      final total = items.fold<int>(0, (sum, item) => sum + item.subtotal);
+      return <String, String>{
+        ...data,
+        'grade': first.productName,
+        'volume': _formatQuantity(first.quantity),
+        'unitPrice': '${first.unitPrice}',
+        'amount': '${first.subtotal}',
+        'total': '$total',
+      };
+    }
+
+    ReceiptItem _syntheticReceiptItem(Map<String, String> data) {
+      return ReceiptItem(
+        receiptId: 0,
+        productName: data['grade'] ?? '',
+        unit: 'L',
+        quantity: _parseDecimal(data['volume']) ?? 0,
+        unitPrice: _parseMoney(data['unitPrice']) ?? 0,
+        subtotal: _parseMoney(data['amount']) ?? 0,
+      );
+    }
+
+    String _resolveCell(String key, ReceiptItem item, Map<String, String> data) {
+      switch (key.trim()) {
+        case 'productName':
+        case 'product_name':
+        case 'name':
+          return item.productName;
+        case 'quantity':
+        case 'qty':
+        case 'volume':
+          return _formatQuantity(item.quantity);
+        case 'quantityUnit':
+        case 'quantity_unit':
+          return '${_formatQuantity(item.quantity)} ${item.unit}';
+        case 'unit':
+        case 'satuan':
+          return item.unit;
+        case 'unitPrice':
+        case 'unit_price':
+        case 'price':
+          return '${item.unitPrice}';
+        case 'unitPriceCurrency':
+        case 'unit_price_currency':
+          return formatRupiah(item.unitPrice);
+        case 'subtotal':
+        case 'amount':
+          return '${item.subtotal}';
+        case 'subtotalCurrency':
+        case 'subtotal_currency':
+        case 'amountCurrency':
+          return formatRupiah(item.subtotal);
+        case 'total':
+          return data['total'] ?? '${item.subtotal}';
+        default:
+          return data[key] ?? '';
       }
     }
-    return ops;
-  }
+
+    String _formatQuantity(double value) =>
+        value.toStringAsFixed(2).replaceAll('.', ',');
+
+    double? _parseDecimal(String? raw) {
+      final cleaned = (raw ?? '').trim().replaceAll(',', '.');
+      return double.tryParse(cleaned);
+    }
+
+    int? _parseMoney(String? raw) {
+      final cleaned = (raw ?? '')
+          .replaceAll('Rp', '')
+          .replaceAll('.', '')
+          .replaceAll(',', '')
+          .trim();
+      return int.tryParse(cleaned);
+    }
 
   List<TextOp> _parseText(
     TextElement element,

@@ -97,9 +97,9 @@ class MultiColumnLayout {
   static const int units = 12;
 
   static List<int> widthsFor(List<RowColumn> columns) {
-    if (columns.length < 2 || columns.length > 3) {
-      throw ArgumentError('Baris hanya mendukung 2 atau 3 kolom.');
-    }
+      if (columns.length < 2 || columns.length > 12) {
+        throw ArgumentError('Baris hanya mendukung 2 sampai 12 kolom.');
+      }
 
     final totalWeight = columns
         .map((column) => column.weight)

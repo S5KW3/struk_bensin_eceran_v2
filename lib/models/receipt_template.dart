@@ -72,9 +72,11 @@ abstract class ReceiptElement {
         case 'image':
                 return ImageElement.fromJson(json);
               case 'row':
-              case 'multiColumn':
-                return MultiColumnElement.fromJson(json);
-              case 'barcode':
+                            case 'multiColumn':
+                              return MultiColumnElement.fromJson(json);
+                            case 'items_table':
+                              return ItemsTableElement.fromJson(json);
+                            case 'barcode':
           final content = _requireContent(json, type);
           if (content.trim().isEmpty) {
             throw const FormatException('Elemen barcode memerlukan content (payload).');
@@ -203,6 +205,161 @@ class BarcodeElement extends ReceiptElement {
 
   @override
   String get type => 'barcode';
+}
+
+/// Satu kolom pada elemen [ItemsTableElement].
+///
+/// [key] memilih field [ReceiptItem] yang ditampilkan; [label] adalah header
+/// tampil (bila null/kosong, [key] dipakai). [weight] proporsi lebar kolom
+/// normalisasi ke 12 unit lebar kertas.
+class ItemsTableColumn {
+  ItemsTableColumn({
+    required this.key,
+    this.label,
+    this.align = ReceiptAlign.left,
+    this.weight = 1,
+  }) {
+    if (key.trim().isEmpty) {
+      throw const FormatException(
+        'Kolom items_table memerlukan field key string tidak kosong.',
+      );
+    }
+    if (weight <= 0) {
+      throw const FormatException('Field weight harus angka lebih dari 0.');
+    }
+  }
+
+  final String key;
+  final String? label;
+  final ReceiptAlign align;
+  final double weight;
+
+  String get headerLabel =>
+      (label == null || label!.trim().isEmpty) ? key : label!;
+
+  Map<String, dynamic> toJson() => {
+        'key': key,
+        if (label != null) 'label': label,
+        'align': align.name,
+        'weight': weight,
+      };
+
+  factory ItemsTableColumn.fromJson(Map<String, dynamic> json) {
+    final rawKey = json['key'] ?? json['field'];
+    if (rawKey is! String || rawKey.trim().isEmpty) {
+      throw const FormatException(
+        'Kolom items_table memerlukan field key string tidak kosong.',
+      );
+    }
+
+    final rawLabel = json['label'];
+    String? label;
+    if (rawLabel != null) {
+      if (rawLabel is! String) {
+        throw const FormatException('Field label harus string.');
+      }
+      label = rawLabel;
+    }
+
+    final rawWeight = json['weight'] ?? 1;
+    final weight = rawWeight is num
+        ? rawWeight.toDouble()
+        : double.tryParse('$rawWeight');
+    if (weight == null || weight <= 0) {
+      throw const FormatException('Field weight harus angka lebih dari 0.');
+    }
+
+    return ItemsTableColumn(
+      key: rawKey.trim(),
+      label: label,
+      align: _parseAlign(json['align']),
+      weight: weight,
+    );
+  }
+}
+
+/// Elemen tabel item untuk struk.
+///
+/// Di-render menjadi satu baris per [ReceiptItem] (urut sesuai data yang
+/// diberikan). Bila tidak ada item, parser memakai satu baris sintetis dari
+/// field receipt lama agar transaksi versi lama tetap tercetak.
+class ItemsTableElement extends ReceiptElement {
+  ItemsTableElement({
+    required this.columns,
+    this.showHeader = true,
+    this.dividerBefore = false,
+    this.dividerAfter = false,
+    super.align = ReceiptAlign.left,
+    super.bold = false,
+    super.size = TextSize.normal,
+  }) : super(content: '') {
+    if (columns.length < 2 || columns.length > 12) {
+      throw const FormatException(
+        'Elemen items_table mendukung 2 sampai 12 kolom.',
+      );
+    }
+  }
+
+  final List<ItemsTableColumn> columns;
+  final bool showHeader;
+  final bool dividerBefore;
+  final bool dividerAfter;
+
+  @override
+  String get type => 'items_table';
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'type': type,
+        'content': content,
+        'columns': columns.map((column) => column.toJson()).toList(),
+        'showHeader': showHeader,
+        'dividerBefore': dividerBefore,
+        'dividerAfter': dividerAfter,
+        'align': align.name,
+        'bold': bold,
+        'size': size.name,
+      };
+
+  factory ItemsTableElement.fromJson(Map<String, dynamic> json) {
+    final rawColumns = json['columns'];
+    if (rawColumns is! List) {
+      throw const FormatException(
+        'Elemen items_table memerlukan field columns array.',
+      );
+    }
+
+    final columns = <ItemsTableColumn>[];
+    for (final raw in rawColumns) {
+      if (raw is! Map) {
+        throw const FormatException('Setiap kolom items_table harus object.');
+      }
+      columns.add(
+        ItemsTableColumn.fromJson(Map<String, dynamic>.from(raw)),
+      );
+    }
+    if (columns.length < 2 || columns.length > 12) {
+      throw const FormatException(
+        'Elemen items_table mendukung 2 sampai 12 kolom.',
+      );
+    }
+
+    return ItemsTableElement(
+      columns: columns,
+      showHeader: _parseBool(json['showHeader'], true),
+      dividerBefore: _parseBool(
+        json['dividerBefore'] ?? json['showDividerBefore'],
+        false,
+      ),
+      dividerAfter: _parseBool(
+        json['dividerAfter'] ?? json['showDividerAfter'],
+        false,
+      ),
+      align: _parseAlign(json['align']),
+      bold: _parseBool(json['bold'], false),
+      size: _parseSize(json['size']),
+    );
+  }
 }
 
 class ReceiptTemplate {
