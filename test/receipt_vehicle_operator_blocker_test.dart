@@ -10,8 +10,6 @@ import 'package:struk_bensin_eceran/services/receipt_item_repository.dart';
 import 'package:struk_bensin_eceran/services/receipt_writer.dart';
 import 'package:struk_bensin_eceran/services/transaction_csv.dart';
 
-import 'database_test_utils.dart';
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(sqfliteFfiInit);
