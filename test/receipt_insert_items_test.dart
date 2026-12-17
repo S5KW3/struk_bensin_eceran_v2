@@ -7,6 +7,7 @@ import 'package:struk_bensin_eceran/data/database_helper.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/models/receipt_item.dart';
 import 'package:struk_bensin_eceran/services/receipt_item_repository.dart';
+import 'package:struk_bensin_eceran/services/receipt_writer.dart';
 
 import 'database_test_utils.dart';
 
@@ -84,7 +85,8 @@ void main() {
 
   test('simpan 3 item sebagai satu receipt dengan field legacy konsisten',
       () async {
-    final receiptId = await db.insertReceiptWithItems(
+    final receiptId = await insertReceiptWithItems(
+      db,
       receiptFixture(),
       items(),
     );
@@ -117,7 +119,7 @@ void main() {
       END
     ''');
 
-    final before = await db.lastReceiptNumber();
+    final before = await lastReceiptNumber(db);
     final broken = [...items(), ReceiptItem(
       receiptId: 0,
       productName: 'GAGAL',
@@ -128,12 +130,12 @@ void main() {
     )];
 
     await expectLater(
-      () => db.insertReceiptWithItems(receiptFixture(), broken),
+      () => insertReceiptWithItems(db, receiptFixture(), broken),
       throwsA(anything),
     );
 
     expect(await countRows(db, 'receipts'), 0);
     expect(await countRows(db, 'receipt_items'), 0);
-    expect(await db.lastReceiptNumber(), before);
+    expect(await lastReceiptNumber(db), before);
   });
 }

@@ -16,7 +16,7 @@ void main() {
         home: Scaffold(
           body: SingleChildScrollView(
             child: CartEntryForm(
-              products: const [
+              products: [
                 Product(id: 1, name: 'PERTALITE', price: 10000, unit: 'L'),
               ],
               onAdd: (item) => added = item,
