@@ -534,11 +534,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             const SizedBox(height: 12),
                             TransactionCsvExportSection(
-                              fetchReceipts: () => _db.fetchReceipts(),
-                              export: (receipts) async => const TransactionCsvExporter(
-                                writeFile: TransactionCsvWriter.writeToDownloads,
-                              ).export(receipts),
-                            ),
+                                                          fetchReceipts: () => _db.fetchReceipts(),
+                                                          export: (receipts) async {
+                                                            final items = await _db.fetchItemsForReceipts(
+                                                              receipts
+                                                                  .map((receipt) => receipt.id)
+                                                                  .whereType<int>()
+                                                                  .toList(),
+                                                            );
+                                                            return const TransactionCsvExporter(
+                                                              writeFile: TransactionCsvWriter.writeToDownloads,
+                                                            ).export(receipts, items);
+                                                          },
+                                                        ),
                           ],
                         ),
             _section(

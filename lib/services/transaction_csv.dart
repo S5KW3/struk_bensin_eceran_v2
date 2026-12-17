@@ -1,6 +1,7 @@
 import '../models/receipt.dart';
+import '../models/receipt_item.dart';
 
-/// Membangun CSV transaksi tanpa dependency CSV eksternal.
+/// Membangun CSV transaksi satu baris per item tanpa dependency CSV eksternal.
 ///
 /// Format:
 /// - UTF-8 BOM disisipkan oleh [withBom] agar Excel membaca teks Indonesia.
@@ -8,6 +9,9 @@ import '../models/receipt.dart';
 ///   bertabrakan dengan pemisah kolom.
 /// - Nilai yang memuat koma, kutip, LF, atau CR diapit kutip ganda dan
 ///   kutip internal digandakan.
+/// - Setiap baris berisi header transaksi yang diulang, satu item, dan total
+///   transaksi. Receipt tanpa item dibuat menjadi satu baris sintetis dari
+///   field legacy (grade, volume, unit_price, amount).
 class TransactionCsv {
   const TransactionCsv();
 
@@ -16,47 +20,79 @@ class TransactionCsv {
     'Waktu',
     'Nomor Resi',
     'Pompa',
-    'Grade/Produk',
-    'Volume',
-    'Harga per Liter',
-    'Total',
     'Kendaraan',
     'Operator',
     'Nama Toko',
     'Alamat Toko',
     'Telepon Toko',
+    'Produk',
+    'Satuan',
+    'Qty',
+    'Harga Satuan',
+    'Subtotal',
+    'Total Transaksi',
   ];
 
-  static String build(List<Receipt> receipts) {
+  static String build(List<Receipt> receipts, List<ReceiptItem> items) {
     final sorted = [...receipts]..sort(_compareReceipts);
-    final buffer = StringBuffer()
-      ..writeln(headers.join(','));
+    final itemsByReceipt = <int, List<ReceiptItem>>{};
+    for (final item in items) {
+      itemsByReceipt.putIfAbsent(item.receiptId, () => <ReceiptItem>[]).add(item);
+    }
+    for (final receiptItems in itemsByReceipt.values) {
+      receiptItems.sort((a, b) => (a.id ?? 0).compareTo(b.id ?? 0));
+    }
+
+    final buffer = StringBuffer()..writeln(headers.join(','));
 
     for (final receipt in sorted) {
-      buffer.writeln(
-        <Object?>[
-          _formatDate(receipt.createdAt),
-          _formatTime(receipt.createdAt),
-          receipt.receiptNo,
-          receipt.pumpNo,
-          receipt.grade,
-          receipt.volume.toStringAsFixed(2),
-          receipt.unitPrice,
-          receipt.amount,
-          receipt.vehicleNo,
-          receipt.operator,
-          receipt.storeName,
-          receipt.storeAddress,
-          receipt.storePhone,
-        ].map(_escape).join(','),
-      );
+      final receiptItems = receipt.id == null
+          ? <ReceiptItem>[]
+          : itemsByReceipt[receipt.id!] ?? const <ReceiptItem>[];
+      final rows = receiptItems.isEmpty
+          ? <ReceiptItem>[_fallbackItem(receipt)]
+          : receiptItems;
+
+      for (final item in rows) {
+        buffer.writeln(
+          <Object?>[
+            _formatDate(receipt.createdAt),
+            _formatTime(receipt.createdAt),
+            receipt.receiptNo,
+            receipt.pumpNo,
+            receipt.vehicleNo,
+            receipt.operator,
+            receipt.storeName,
+            receipt.storeAddress,
+            receipt.storePhone,
+            item.productName,
+            item.unit,
+            item.quantity.toStringAsFixed(2),
+            item.unitPrice,
+            item.subtotal,
+            receipt.amount,
+          ].map(_escape).join(','),
+        );
+      }
     }
 
     return buffer.toString();
   }
 
-  static String withBom(List<Receipt> receipts) =>
-      '\uFEFF${build(receipts)}';
+  static String withBom(
+    List<Receipt> receipts,
+    List<ReceiptItem> items,
+  ) =>
+      '\uFEFF${build(receipts, items)}';
+
+  static ReceiptItem _fallbackItem(Receipt receipt) => ReceiptItem(
+        receiptId: receipt.id ?? 0,
+        productName: receipt.grade,
+        unit: '',
+        quantity: receipt.volume,
+        unitPrice: receipt.unitPrice,
+        subtotal: receipt.amount,
+      );
 
   static int _compareReceipts(Receipt a, Receipt b) {
     final byDate = a.createdAt.compareTo(b.createdAt);
