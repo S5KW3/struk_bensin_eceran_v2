@@ -255,8 +255,8 @@ void main() {
     final rows = ops.whereType<RowOp>().toList();
     expect(rows.map((row) => row.columns.first.text).toList(), [
       'PERTALITE',
-      'PERTAMAX',
       'GAS LPG 3KG',
+      'PERTAMAX',
     ]);
   });
 
