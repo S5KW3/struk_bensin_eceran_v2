@@ -46,6 +46,7 @@ class _DatabaseBackupRestoreSectionState
 
     final zipPath = await widget.pickArchive();
     if (zipPath == null || zipPath.trim().isEmpty) return;
+    if (!mounted) return;
 
     final first = await showDialog<bool>(
       context: context,
@@ -68,6 +69,7 @@ class _DatabaseBackupRestoreSectionState
       ),
     );
     if (first != true) return;
+    if (!mounted) return;
 
     final second = await showDialog<bool>(
       context: context,
@@ -90,6 +92,7 @@ class _DatabaseBackupRestoreSectionState
       ),
     );
     if (second != true) return;
+    if (!mounted) return;
 
     setState(() => _busy = true);
     try {
