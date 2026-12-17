@@ -1,6 +1,8 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 
 import '../data/database_helper.dart';
@@ -13,7 +15,10 @@ import '../services/receipt_template_resolver.dart';
 import '../services/transaction_csv_exporter.dart';
 import '../services/transaction_csv_writer.dart';
 import '../services/build_info.dart';
+import '../services/database_backup_service.dart';
+import '../services/database_backup_writer.dart';
 import '../services/thermal_printer.dart';
+import '../widgets/database_backup_restore_section.dart';
 import '../widgets/template_transfer_section.dart';
 import '../widgets/transaction_csv_export_section.dart';
 import 'template_list_screen.dart';
@@ -479,22 +484,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
             _section(
-              title: 'Ekspor Transaksi (CSV)',
-              icon: Icons.table_view,
-              children: [
-                Text(
-                  'Ekspor semua transaksi ke CSV UTF-8 BOM di folder Download.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 12),
-                TransactionCsvExportSection(
-                  fetchReceipts: () => _db.fetchReceipts(),
-                  export: (receipts) async => const TransactionCsvExporter(
-                    writeFile: TransactionCsvWriter.writeToDownloads,
-                  ).export(receipts),
-                ),
-              ],
-            ),
+                          title: 'Backup & Restore Database',
+                          icon: Icons.database_up,
+                          children: [
+                            Text(
+                              'Backup semua transaksi, template, produk, pengaturan, dan '
+                              'logo ke ZIP di folder Download. Restore menggantikan semua '
+                              'data dan menampilkan ringkasan hasil.',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            const SizedBox(height: 12),
+                            DatabaseBackupRestoreSection(
+                              backup: () async {
+                                final bytes = await const DatabaseBackupService()
+                                    .buildBackupBytes(
+                                  db: await _db.database,
+                                  appVersion: _buildInfo.version,
+                                  buildNumber: _buildInfo.buildNumber,
+                                  appDocumentsPath:
+                                      (await getApplicationDocumentsDirectory()).path,
+                                );
+                                return DatabaseBackupWriter.writeToDownloads(
+                                  bytes,
+                                  databaseBackupFileName(),
+                                );
+                              },
+                              restore: (zipPath) async {
+                                return const DatabaseBackupService().restoreBackup(
+                                  db: await _db.database,
+                                  zipPath: zipPath,
+                                  appDocumentsPath:
+                                      (await getApplicationDocumentsDirectory()).path,
+                                );
+                              },
+                              pickArchive: () async {
+                                final file = await openFile();
+                                return file?.path;
+                              },
+                            ),
+                          ],
+                        ),
+                        _section(
+                          title: 'Ekspor Transaksi (CSV)',
+                          icon: Icons.table_view,
+                          children: [
+                            Text(
+                              'Ekspor semua transaksi ke CSV UTF-8 BOM di folder Download.',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            const SizedBox(height: 12),
+                            TransactionCsvExportSection(
+                              fetchReceipts: () => _db.fetchReceipts(),
+                              export: (receipts) async => const TransactionCsvExporter(
+                                writeFile: TransactionCsvWriter.writeToDownloads,
+                              ).export(receipts),
+                            ),
+                          ],
+                        ),
             _section(
               title: 'Nomor Receipt',
               icon: Icons.sort,

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -290,7 +291,6 @@ Future<Directory> _tempDirectory(String prefix) async {
 }
 
 Future<void> _seedDatabase(Database db, String documentsPath) async {
-  final docs = Directory(documentsPath)..createSync(recursive: true);
   final logo = File(p.join(documentsPath, 'logo.png'));
   await logo.writeAsBytes(img.encodePng(img.Image(width: 40, height: 20)));
 
@@ -338,15 +338,15 @@ Future<void> _seedDatabase(Database db, String documentsPath) async {
     'Dengan Logo',
     ReceiptTemplate(
       elements: [
-        TextElement('SPBU TEST'),
+        const TextElement('SPBU TEST'),
         ImageElement(logo.path, width: 200),
-        TextElement('Total: {{total|currency}}'),
+        const TextElement('Total: {{total|currency}}'),
       ],
     ),
   );
   await templates.insertTemplate(
     'Template Lain',
-    ReceiptTemplate(elements: [TextElement('Lain')]),
+    const ReceiptTemplate(elements: [TextElement('Lain')]),
   );
   await templates.setActiveTemplate(logoTemplate);
 

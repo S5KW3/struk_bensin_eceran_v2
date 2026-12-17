@@ -10,7 +10,7 @@ void main() {
       (tester) async {
     var backupCalls = 0;
     var restoreCalls = 0;
-    const summary = BackupRestoreSummary(
+    final summary = BackupRestoreSummary(
       receipts: 2,
       receiptItems: 3,
       receiptTemplates: 2,
