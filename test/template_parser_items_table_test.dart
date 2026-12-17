@@ -206,6 +206,60 @@ void main() {
     ]);
   });
 
+  test('items_table mengurutkan item berdasarkan id ASC', () {
+    final receipt = _receipt();
+    final ops = parser.parse(
+      ReceiptTemplate(
+        elements: [
+          ItemsTableElement(
+            columns: [
+              ItemsTableColumn(key: 'productName', weight: 4),
+              ItemsTableColumn(key: 'subtotal', weight: 3, align: ReceiptAlign.right),
+            ],
+            showHeader: false,
+          ),
+        ],
+      ),
+      receiptData(receipt),
+      items: [
+        ReceiptItem(
+          id: 3,
+          receiptId: 1,
+          productName: 'PERTAMAX',
+          unit: 'L',
+          quantity: 3,
+          unitPrice: 8000,
+          subtotal: 24000,
+        ),
+        ReceiptItem(
+          id: 1,
+          receiptId: 1,
+          productName: 'PERTALITE',
+          unit: 'L',
+          quantity: 2,
+          unitPrice: 10000,
+          subtotal: 20000,
+        ),
+        ReceiptItem(
+          id: 2,
+          receiptId: 1,
+          productName: 'GAS LPG 3KG',
+          unit: 'TABUNG',
+          quantity: 1,
+          unitPrice: 15000,
+          subtotal: 15000,
+        ),
+      ],
+    );
+
+    final rows = ops.whereType<RowOp>().toList();
+    expect(rows.map((row) => row.columns.first.text).toList(), [
+      'PERTALITE',
+      'PERTAMAX',
+      'GAS LPG 3KG',
+    ]);
+  });
+
   test('placeholder lama diisi dari item pertama dan total dari semua item', () {
     final receipt = _receipt();
     final ops = parser.parse(

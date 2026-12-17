@@ -76,9 +76,9 @@ class TemplateParser {
         throw const FormatException('paperWidth harus positif.');
       }
 
-      final effectiveItems = items ?? const <ReceiptItem>[];
-      final effectiveData =
-          effectiveItems.isEmpty ? data : _dataWithItems(data, effectiveItems);
+      final effectiveItems = _sortItemsById(items ?? const <ReceiptItem>[]);
+          final effectiveData =
+              effectiveItems.isEmpty ? data : _dataWithItems(data, effectiveItems);
 
       final ops = <ReceiptOp>[];
       for (final element in template.elements) {
@@ -188,22 +188,28 @@ class TemplateParser {
     }
 
     Map<String, String> _dataWithItems(
-      Map<String, String> data,
-      List<ReceiptItem> items,
-    ) {
-      if (items.isEmpty) return data;
+        Map<String, String> data,
+        List<ReceiptItem> items,
+      ) {
+        if (items.isEmpty) return data;
 
-      final first = items.first;
-      final total = items.fold<int>(0, (sum, item) => sum + item.subtotal);
-      return <String, String>{
-        ...data,
-        'grade': first.productName,
-        'volume': _formatQuantity(first.quantity),
-        'unitPrice': '${first.unitPrice}',
-        'amount': '${first.subtotal}',
-        'total': '$total',
-      };
-    }
+        final first = items.first;
+        final total = items.fold<int>(0, (sum, item) => sum + item.subtotal);
+        return <String, String>{
+          ...data,
+          'grade': first.productName,
+          'volume': _formatQuantity(first.quantity),
+          'unitPrice': '${first.unitPrice}',
+          'amount': '${first.subtotal}',
+          'total': '$total',
+        };
+      }
+
+      List<ReceiptItem> _sortItemsById(List<ReceiptItem> items) {
+        if (items.length < 2 || items.any((item) => item.id == null)) return items;
+        final sorted = [...items]..sort((a, b) => a.id!.compareTo(b.id!));
+        return List<ReceiptItem>.unmodifiable(sorted);
+      }
 
     ReceiptItem _syntheticReceiptItem(Map<String, String> data) {
       return ReceiptItem(
