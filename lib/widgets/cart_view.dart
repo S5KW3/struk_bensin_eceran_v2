@@ -80,9 +80,9 @@ class CartView extends StatelessWidget {
                     '${formatVolume(item.quantity)} ${item.unit} × '
                     '${formatRupiah(item.unitPrice)}',
                   ),
-                  trailing: Column(
+                  trailing: Row(
                     mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Text(
                         formatRupiah(item.subtotal),
