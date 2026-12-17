@@ -53,24 +53,25 @@ List<RowColumn> _row(
 }
 
 List<ReceiptOp> _expectedOps(List<List<String>> rows) {
-  final header = [
+  const header = [
     RowColumn('Produk', weight: 4),
     RowColumn('Volume', weight: 2, align: ReceiptAlign.right),
     RowColumn('Satuan', weight: 1),
     RowColumn('Harga', weight: 2, align: ReceiptAlign.right),
     RowColumn('Subtotal', weight: 3, align: ReceiptAlign.right),
   ];
-  final total = rows
+  final totalAmount = rows
       .map((row) => int.parse(row[4]))
       .fold(0, (sum, value) => sum + value);
+  final totalText = _formatRupiah(totalAmount);
 
   return [
-    TextOp(ReceiptLine('-' * 32), TextSize.normal),
-    RowOp(header, bold: true),
+    const TextOp(ReceiptLine('-' * 32), TextSize.normal),
+    const RowOp(header, bold: true),
     for (final row in rows)
       RowOp(_row(row[0], row[1], row[2], row[3], row[4])),
-    TextOp(ReceiptLine('-' * 32), TextSize.normal),
-    TextOp(ReceiptLine('Total: $_formatRupiah(total)'), TextSize.normal),
+    const TextOp(ReceiptLine('-' * 32), TextSize.normal),
+    TextOp(ReceiptLine('Total: $totalText'), TextSize.normal),
   ];
 }
 

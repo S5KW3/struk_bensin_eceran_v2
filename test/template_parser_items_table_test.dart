@@ -209,7 +209,7 @@ void main() {
   test('placeholder lama diisi dari item pertama dan total dari semua item', () {
     final receipt = _receipt();
     final ops = parser.parse(
-      ReceiptTemplate(
+      const ReceiptTemplate(
         elements: [
           TextElement(
             '{{grade}}|{{volume}}|{{unitPrice}}|{{amount}}|{{total|currency}}',
@@ -227,7 +227,7 @@ void main() {
   test('placeholder lama tanpa item tetap memakai nilai receipt', () {
     final receipt = _receipt(volume: 1.54, unitPrice: 13000, amount: 20000);
     final ops = parser.parse(
-      ReceiptTemplate(
+      const ReceiptTemplate(
         elements: [
           TextElement(
             '{{grade}}|{{volume}}|{{unitPrice}}|{{amount}}|{{total|currency}}',
