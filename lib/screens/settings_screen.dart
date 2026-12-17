@@ -12,6 +12,7 @@ import '../services/receipt_template_repository.dart';
 import '../services/receipt_template_resolver.dart';
 import '../services/transaction_csv_exporter.dart';
 import '../services/transaction_csv_writer.dart';
+import '../services/build_info.dart';
 import '../services/thermal_printer.dart';
 import '../widgets/template_transfer_section.dart';
 import '../widgets/transaction_csv_export_section.dart';
@@ -39,6 +40,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _scanning = false;
   bool _printing = false;
   String _lastReceiptNo = '000000';
+  BuildInfo _buildInfo = BuildInfo.fallback;
 
   @override
   void initState() {
@@ -57,6 +59,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _load() async {
     final settings = await _db.readSettings();
     final last = await _db.lastReceiptNumber();
+    BuildInfo buildInfo;
+    try {
+      buildInfo = await BuildInfo.load();
+    } catch (_) {
+      buildInfo = BuildInfo.fallback;
+    }
     if (!mounted) return;
     setState(() {
       _storeNameController.text = settings.storeName;
@@ -65,6 +73,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _printerMac = settings.printerMac;
       _printerName = settings.printerName;
       _lastReceiptNo = last;
+      _buildInfo = buildInfo;
       _ready = true;
     });
   }
@@ -532,6 +541,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Text(
               'Contoh: Volume 15,38 L · Unit Price Rp 13.000 · '
               'Amount Rp 200.000.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              _buildInfo.label,
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
