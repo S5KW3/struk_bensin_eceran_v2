@@ -17,6 +17,7 @@ import 'package:struk_bensin_eceran/services/receipt_renderer.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(sqfliteFfiInit);
 
   test('backup dan restore memulihkan seluruh data serta logo', () async {
@@ -189,6 +190,7 @@ void main() {
       'manifest.json': utf8.encode(jsonEncode({
         'backupFormat': 1,
         'schemaVersion': 3,
+        'createdAt': DateTime.utc(2026, 1, 3).toIso8601String(),
         'counts': {
           'receipts': 1,
           'receipt_items': 0,
@@ -247,6 +249,7 @@ void main() {
       'manifest.json': utf8.encode(jsonEncode({
         'backupFormat': 1,
         'schemaVersion': 4,
+        'createdAt': DateTime.utc(2026, 1, 3).toIso8601String(),
         'counts': {
           'receipts': 0,
           'receipt_items': 0,
