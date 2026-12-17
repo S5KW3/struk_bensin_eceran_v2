@@ -48,13 +48,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
         return;
       }
 
-      final bytes = await ReceiptBuilder.build(
-        receipt,
-        template: await resolveReceiptTemplate(
-          await DatabaseHelper.instance.database,
-          receipt,
-        ),
-      );
+      final db = await DatabaseHelper.instance.database;
+            final bytes = await ReceiptBuilder.build(
+              receipt,
+              db: db,
+              template: await resolveReceiptTemplate(db, receipt),
+            );
       final result = await ThermalPrinter.printBytes(
         bytes,
         settings.printerMac,

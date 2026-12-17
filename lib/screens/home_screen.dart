@@ -236,11 +236,9 @@ class _HomeScreenState extends State<HomeScreen> {
       await _db.writeSettings(settings);
       await _db.insertReceipt(receipt);
 
-      final template = await resolveReceiptTemplate(
-        await _db.database,
-        receipt,
-      );
-      final bytes = await ReceiptBuilder.build(receipt, template: template);
+      final db = await _db.database;
+            final template = await resolveReceiptTemplate(db, receipt);
+            final bytes = await ReceiptBuilder.build(receipt, db: db, template: template);
       final result = await ThermalPrinter.printBytes(
         bytes,
         settings.printerMac,
