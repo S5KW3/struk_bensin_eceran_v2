@@ -64,13 +64,13 @@ class CartView extends StatelessWidget {
               ],
             ),
             if (cart.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 8),
-                child: Text(
-                  'Keranjang kosong. Pilih produk, isi nominal/jumlah, '
-                  'lalu tambah ke keranjang.',
-                ),
-              )
+              const Padding(
+                              padding: EdgeInsets.only(top: 8, bottom: 8),
+                              child: Text(
+                                'Keranjang kosong. Pilih produk, isi nominal/jumlah, '
+                                'lalu tambah ke keranjang.',
+                              ),
+                            )
             else
               for (final item in cart.items)
                 ListTile(

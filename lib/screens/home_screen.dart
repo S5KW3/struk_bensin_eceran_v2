@@ -51,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isCustomGrade = false;
   String? _selectedGrade = 'PERTALITE';
   List<Product> _products = const <Product>[];
-  ReceiptCart _cart = ReceiptCart();
+  final ReceiptCart _cart = ReceiptCart();
   int _cartFormResetKey = 0;
   Timer? _ticker;
 
