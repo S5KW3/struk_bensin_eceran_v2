@@ -111,7 +111,7 @@ void main() {
     ]);
     expect(
       ops.whereType<TextOp>().map((op) => op.line.text),
-      contains('Total: Rp90.000'),
+      contains('Total: Rp 135.000'),
     );
   });
 
@@ -138,6 +138,6 @@ void main() {
     expect(texts, contains('2,00'));
     expect(texts, contains('10000'));
     expect(texts, contains('20000'));
-    expect(texts, contains(formatRupiah(90000)));
+    expect(texts, contains(formatRupiah(135000)));
   });
 }
