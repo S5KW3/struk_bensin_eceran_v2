@@ -485,7 +485,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             _section(
                           title: 'Backup & Restore Database',
-                          icon: Icons.database_up,
+                          icon: Icons.database,
                           children: [
                             Text(
                               'Backup semua transaksi, template, produk, pengaturan, dan '

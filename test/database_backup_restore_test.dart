@@ -6,12 +6,9 @@ import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/data/database_helper.dart';
-import 'package:struk_bensin_eceran/models/product.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
-import 'package:struk_bensin_eceran/models/receipt_item.dart';
 import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/services/database_backup_service.dart';
 import 'package:struk_bensin_eceran/services/receipt_item_repository.dart';
@@ -27,7 +24,7 @@ void main() {
     final backupDocs = await _tempDirectory('backup_docs_');
     await _seedDatabase(db, backupDocs.path);
 
-    final service = const DatabaseBackupService();
+    final service = DatabaseBackupService();
     final zipDir = await _tempDirectory('backup_zip_');
     final zipPath = p.join(zipDir.path, 'backup.zip');
     final written = await service.writeBackup(
@@ -223,7 +220,7 @@ void main() {
       () async {
     final db = await _openTestDatabase();
     final docs = await _tempDirectory('errors_docs_');
-    final service = const DatabaseBackupService();
+    final service = DatabaseBackupService();
 
     await expectLater(
       service.restoreBytes(

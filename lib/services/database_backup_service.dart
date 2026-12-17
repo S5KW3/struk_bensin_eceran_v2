@@ -777,7 +777,7 @@ Map<String, Object?> _decodeObject(Uint8List bytes, String name) {
   try {
     final decoded = jsonDecode(utf8.decode(bytes));
     if (decoded is! Map) {
-      throw const FormatException('$name harus berupa object JSON.');
+      throw FormatException('$name harus berupa object JSON.');
     }
     return Map<String, Object?>.from(decoded);
   } on FormatException catch (error) {
