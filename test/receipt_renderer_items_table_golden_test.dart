@@ -124,6 +124,7 @@ ReceiptTemplate _template() {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   const parser = TemplateParser();
   const renderer = ReceiptRenderer();
 

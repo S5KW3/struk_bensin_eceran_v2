@@ -8,6 +8,8 @@ import 'package:struk_bensin_eceran/services/receipt_renderer.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('ReceiptBuilder memakai items pada elemen items_table', () async {
     final receipt = Receipt(
       id: 1,
