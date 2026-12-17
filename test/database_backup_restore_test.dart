@@ -24,7 +24,7 @@ void main() {
     final backupDocs = await _tempDirectory('backup_docs_');
     await _seedDatabase(db, backupDocs.path);
 
-    final service = DatabaseBackupService();
+    const service = DatabaseBackupService();
     final zipDir = await _tempDirectory('backup_zip_');
     final zipPath = p.join(zipDir.path, 'backup.zip');
     final written = await service.writeBackup(
@@ -220,7 +220,7 @@ void main() {
       () async {
     final db = await _openTestDatabase();
     final docs = await _tempDirectory('errors_docs_');
-    final service = DatabaseBackupService();
+    const service = DatabaseBackupService();
 
     await expectLater(
       service.restoreBytes(
