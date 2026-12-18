@@ -126,8 +126,8 @@ void main() {
     );
     await repository.setActiveTemplate(oldId);
 
-    final custom = ReceiptTemplate(
-      elements: [const TextElement('CUSTOM {{storeName}}')],
+    final custom = const ReceiptTemplate(
+      elements: [TextElement('CUSTOM {{storeName}}')],
     );
     final customId = await repository.insertTemplate(
       'Default (Imported)',
@@ -227,24 +227,28 @@ List<String> _rowTexts(List<ReceiptOp> ops) => ops
 
 ReceiptTemplate _legacyDefaultTemplate({bool withTlp = true}) {
   final elements = <ReceiptElement>[
-    TextElement('{{storeName}}', align: ReceiptAlign.center, bold: true),
-    TextElement('{{storeAddress}}', align: ReceiptAlign.center),
+    const TextElement('{{storeName}}',
+        align: ReceiptAlign.center, bold: true),
+    const TextElement('{{storeAddress}}', align: ReceiptAlign.center),
     if (withTlp)
-      TextElement('Tlp {{storePhone}}', align: ReceiptAlign.center),
+      const TextElement('Tlp {{storePhone}}', align: ReceiptAlign.center),
     const SpacerElement('1'),
-    TextElement('{{dateTime}}', align: ReceiptAlign.left),
-    TextElement('{{receiptNo}}', align: ReceiptAlign.center),
+    const TextElement('{{dateTime}}', align: ReceiptAlign.left),
+    const TextElement('{{receiptNo}}', align: ReceiptAlign.center),
     const SpacerElement('1'),
-    TextElement('{{pump}}', align: ReceiptAlign.left),
-    TextElement('{{grade}}', align: ReceiptAlign.left),
-    TextElement('{{volume}}', align: ReceiptAlign.left),
-    TextElement('{{unitPrice}}', align: ReceiptAlign.left),
-    TextElement('{{amount}}',
-        bold: true, align: ReceiptAlign.left),
+    const TextElement('{{pump}}', align: ReceiptAlign.left),
+    const TextElement('{{grade}}', align: ReceiptAlign.left),
+    const TextElement('{{volume}}', align: ReceiptAlign.left),
+    const TextElement('{{unitPrice}}', align: ReceiptAlign.left),
+    const TextElement(
+      '{{amount}}',
+      bold: true,
+      align: ReceiptAlign.left,
+    ),
     const SpacerElement('1'),
-    TextElement('{{vehicle}}', align: ReceiptAlign.left),
+    const TextElement('{{vehicle}}', align: ReceiptAlign.left),
     const SpacerElement('1'),
-    TextElement(
+    const TextElement(
       'Terima kasih dan selamat jalan',
       align: ReceiptAlign.center,
     ),

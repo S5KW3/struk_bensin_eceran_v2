@@ -218,40 +218,40 @@ TextElement _text(ReceiptTemplate template, String content) {
 /// center.
 ReceiptTemplate _legacyDefaultTemplate({bool withTlp = true}) {
   final elements = <ReceiptElement>[
-    TextElement(
-      '{{storeName}}',
-      align: ReceiptAlign.center,
-      bold: true,
-    ),
-    TextElement('{{storeAddress}}', align: ReceiptAlign.center),
-    if (withTlp)
-      TextElement(
-        'Tlp {{storePhone}}',
-        align: ReceiptAlign.center,
-      ),
-    const SpacerElement('1'),
-    TextElement('{{dateTime}}', align: ReceiptAlign.left),
-    TextElement(
-      '{{receiptNo}}',
-      align: ReceiptAlign.center,
-    ),
-    const SpacerElement('1'),
-    TextElement('{{pump}}', align: ReceiptAlign.left),
-    TextElement('{{grade}}', align: ReceiptAlign.left),
-    TextElement('{{volume}}', align: ReceiptAlign.left),
-    TextElement('{{unitPrice}}', align: ReceiptAlign.left),
-    TextElement(
-      '{{amount}}',
-      bold: true,
-      align: ReceiptAlign.left,
-    ),
-    const SpacerElement('1'),
-    TextElement('{{vehicle}}', align: ReceiptAlign.left),
-    const SpacerElement('1'),
-    TextElement(
-      'Terima kasih dan selamat jalan',
-      align: ReceiptAlign.center,
-    ),
+    const TextElement(
+          '{{storeName}}',
+          align: ReceiptAlign.center,
+          bold: true,
+        ),
+        const TextElement('{{storeAddress}}', align: ReceiptAlign.center),
+        if (withTlp)
+          const TextElement(
+            'Tlp {{storePhone}}',
+            align: ReceiptAlign.center,
+          ),
+        const SpacerElement('1'),
+        const TextElement('{{dateTime}}', align: ReceiptAlign.left),
+        const TextElement(
+          '{{receiptNo}}',
+          align: ReceiptAlign.center,
+        ),
+        const SpacerElement('1'),
+        const TextElement('{{pump}}', align: ReceiptAlign.left),
+        const TextElement('{{grade}}', align: ReceiptAlign.left),
+        const TextElement('{{volume}}', align: ReceiptAlign.left),
+        const TextElement('{{unitPrice}}', align: ReceiptAlign.left),
+        const TextElement(
+          '{{amount}}',
+          bold: true,
+          align: ReceiptAlign.left,
+        ),
+        const SpacerElement('1'),
+        const TextElement('{{vehicle}}', align: ReceiptAlign.left),
+        const SpacerElement('1'),
+        const TextElement(
+          'Terima kasih dan selamat jalan',
+          align: ReceiptAlign.center,
+        ),
   ];
 
   return ReceiptTemplate(paperWidth: 32, elements: elements);
