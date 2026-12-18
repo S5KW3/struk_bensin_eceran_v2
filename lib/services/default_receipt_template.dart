@@ -45,14 +45,51 @@ ReceiptTemplate defaultReceiptTemplate(Map<String, String> data) {
     const TextElement('{{dateTime}}', align: ReceiptAlign.left),
     const TextElement('{{receiptNo}}', align: ReceiptAlign.left),
     const SpacerElement('1'),
-    const TextElement('{{pump}}', align: ReceiptAlign.left),
-    const TextElement('{{grade}}', align: ReceiptAlign.left),
-    const TextElement('{{volume}}', align: ReceiptAlign.left),
-    const TextElement('{{unitPrice}}', align: ReceiptAlign.left),
-    const TextElement('{{amount}}',
-        bold: true, align: ReceiptAlign.left),
+    const TextElement(
+      'Pompa/Meja: {{pump}}',
+      align: ReceiptAlign.left,
+    ),
+    const TextElement(
+      'Operator/Kasir: {{operator}}',
+      align: ReceiptAlign.left,
+    ),
+    const TextElement(
+      'Vehicle/Pembeli: {{vehicle}}',
+      align: ReceiptAlign.left,
+    ),
     const SpacerElement('1'),
-    const TextElement('{{vehicle}}', align: ReceiptAlign.left),
+    ItemsTableElement(
+      columns: [
+        const ItemsTableColumn(
+          key: 'productName',
+          label: 'Produk',
+          weight: 5,
+          align: ReceiptAlign.left,
+        ),
+        const ItemsTableColumn(
+          key: 'quantity',
+          label: 'Qty',
+          weight: 3,
+          align: ReceiptAlign.right,
+          showUnit: true,
+        ),
+        const ItemsTableColumn(
+          key: 'subtotal',
+          label: 'Subtotal',
+          weight: 4,
+          align: ReceiptAlign.right,
+          format: 'currency',
+        ),
+      ],
+      showHeader: true,
+      dividerBefore: true,
+      dividerAfter: true,
+    ),
+    const TextElement(
+      '{{total|currency}}',
+      bold: true,
+      align: ReceiptAlign.left,
+    ),
     const SpacerElement('1'),
     const TextElement(
       'Terima kasih dan selamat jalan',
@@ -77,7 +114,9 @@ ReceiptTemplate canonicalDefaultTemplate() {
 bool isDefaultTemplateStructure(ReceiptTemplate template) {
   if (template.paperWidth != receiptWidth) return false;
   return _sameStructure(template, _defaultTemplateForPhone('0')) ||
-      _sameStructure(template, _defaultTemplateForPhone(''));
+      _sameStructure(template, _defaultTemplateForPhone('')) ||
+      _sameStructure(template, _legacyDefaultTemplateForPhone('0')) ||
+      _sameStructure(template, _legacyDefaultTemplateForPhone(''));
 }
 
 bool _sameStructure(ReceiptTemplate a, ReceiptTemplate b) {
@@ -100,7 +139,47 @@ ReceiptTemplate _defaultTemplateForPhone(String phone) {
     'storeName': '{{storeName}}',
     'storeAddress': '{{storeAddress}}',
     'storePhone': phone,
+    'dateTime': '{{dateTime}}',
+    'receiptNo': '{{receiptNo}}',
+    'pump': '{{pump}}',
+    'operator': '{{operator}}',
+    'vehicle': '{{vehicle}}',
+    'total': '{{total}}',
   });
+}
+
+/// Struktur default lama: baris datar, tanpa [ItemsTableElement].
+/// Tetap dikenali supaya template default hasil update lama tersinkron.
+ReceiptTemplate _legacyDefaultTemplateForPhone(String phone) {
+  final elements = <ReceiptElement>[
+    const TextElement('{{storeName}}',
+        bold: true, align: ReceiptAlign.left),
+    const TextElement('{{storeAddress}}', align: ReceiptAlign.left),
+    if (phone.trim().isNotEmpty)
+      const TextElement(
+        'Tlp {{storePhone}}',
+        align: ReceiptAlign.left,
+      ),
+    const SpacerElement('1'),
+    const TextElement('{{dateTime}}', align: ReceiptAlign.left),
+    const TextElement('{{receiptNo}}', align: ReceiptAlign.left),
+    const SpacerElement('1'),
+    const TextElement('{{pump}}', align: ReceiptAlign.left),
+    const TextElement('{{grade}}', align: ReceiptAlign.left),
+    const TextElement('{{volume}}', align: ReceiptAlign.left),
+    const TextElement('{{unitPrice}}', align: ReceiptAlign.left),
+    const TextElement('{{amount}}',
+        bold: true, align: ReceiptAlign.left),
+    const SpacerElement('1'),
+    const TextElement('{{vehicle}}', align: ReceiptAlign.left),
+    const SpacerElement('1'),
+    const TextElement(
+      'Terima kasih dan selamat jalan',
+      align: ReceiptAlign.center,
+    ),
+  ];
+
+  return ReceiptTemplate(paperWidth: receiptWidth, elements: elements);
 }
 
 String _two(int value) => value.toString().padLeft(2, '0');

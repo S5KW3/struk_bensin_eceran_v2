@@ -166,11 +166,11 @@ class TemplateParser {
         ops.add(RowOp(
           [
             for (final column in element.columns)
-              RowColumn(
-                _resolveCell(column.key, item, data),
-                align: column.align,
-                weight: column.weight,
-              ),
+                          RowColumn(
+                            _resolveCell(column.key, item, data, column),
+                            align: column.align,
+                            weight: column.weight,
+                          ),
           ],
           bold: element.bold,
           size: element.size,
@@ -222,42 +222,53 @@ class TemplateParser {
       );
     }
 
-    String _resolveCell(String key, ReceiptItem item, Map<String, String> data) {
-      switch (key.trim()) {
-        case 'productName':
-        case 'product_name':
-        case 'name':
-          return item.productName;
-        case 'quantity':
-        case 'qty':
-        case 'volume':
-          return _formatQuantity(item.quantity);
-        case 'quantityUnit':
-        case 'quantity_unit':
-          return '${_formatQuantity(item.quantity)} ${item.unit}';
-        case 'unit':
-        case 'satuan':
-          return item.unit;
-        case 'unitPrice':
-        case 'unit_price':
-        case 'price':
-          return '${item.unitPrice}';
-        case 'unitPriceCurrency':
-        case 'unit_price_currency':
-          return formatRupiah(item.unitPrice);
-        case 'subtotal':
-        case 'amount':
-          return '${item.subtotal}';
-        case 'subtotalCurrency':
-        case 'subtotal_currency':
-        case 'amountCurrency':
-          return formatRupiah(item.subtotal);
-        case 'total':
-          return data['total'] ?? '${item.subtotal}';
-        default:
-          return data[key] ?? '';
-      }
-    }
+    String _resolveCell(
+          String key,
+          ReceiptItem item,
+          Map<String, String> data, {
+          ItemsTableColumn? column,
+        }) {
+          final effectiveFormat = column?.format ?? 'raw';
+          final effectiveShowUnit = column?.showUnit ?? false;
+
+          switch (key.trim()) {
+            case 'productName':
+            case 'product_name':
+            case 'name':
+              return item.productName;
+            case 'quantity':
+            case 'qty':
+            case 'volume':
+              final value = _formatQuantity(item.quantity);
+              return effectiveShowUnit ? '$value ${item.unit}' : value;
+            case 'quantityUnit':
+            case 'quantity_unit':
+              return '${_formatQuantity(item.quantity)} ${item.unit}';
+            case 'unit':
+            case 'satuan':
+              return item.unit;
+            case 'unitPrice':
+            case 'unit_price':
+            case 'price':
+              return '${item.unitPrice}';
+            case 'unitPriceCurrency':
+            case 'unit_price_currency':
+              return formatRupiah(item.unitPrice);
+            case 'subtotal':
+            case 'amount':
+              return effectiveFormat == 'currency'
+                  ? formatRupiah(item.subtotal)
+                  : '${item.subtotal}';
+            case 'subtotalCurrency':
+            case 'subtotal_currency':
+            case 'amountCurrency':
+              return formatRupiah(item.subtotal);
+            case 'total':
+              return data['total'] ?? '${item.subtotal}';
+            default:
+              return data[key] ?? '';
+          }
+        }
 
     String _formatQuantity(double value) =>
         value.toStringAsFixed(2).replaceAll('.', ',');

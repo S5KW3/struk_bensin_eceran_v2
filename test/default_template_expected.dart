@@ -1,7 +1,91 @@
-import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/models/receipt_line.dart';
+import 'package:struk_bensin_eceran/models/receipt_template.dart';
+import 'package:struk_bensin_eceran/services/receipt_renderer.dart';
+import 'package:struk_bensin_eceran/services/template_parser.dart';
 
+import 'default_receipt_template.dart';
+
+/// Template fixture untuk golden test default. Tidak memakai
+/// [defaultReceiptTemplate] agar tes tetap bisa mendeteksi perubahan struktur.
+ReceiptTemplate _expectedDefaultTemplate(Receipt receipt) {
+  return ReceiptTemplate(
+    paperWidth: 32,
+    elements: [
+      const TextElement('{{storeName}}',
+          bold: true, align: ReceiptAlign.left),
+      const TextElement('{{storeAddress}}', align: ReceiptAlign.left),
+      if (receipt.storePhone.trim().isNotEmpty)
+        const TextElement(
+          'Tlp {{storePhone}}',
+          align: ReceiptAlign.left,
+        ),
+      const SpacerElement('1'),
+      const TextElement('{{dateTime}}', align: ReceiptAlign.left),
+      const TextElement('{{receiptNo}}', align: ReceiptAlign.left),
+      const SpacerElement('1'),
+      const TextElement('Pompa/Meja: {{pump}}', align: ReceiptAlign.left),
+      const TextElement(
+        'Operator/Kasir: {{operator}}',
+        align: ReceiptAlign.left,
+      ),
+      const TextElement(
+        'Vehicle/Pembeli: {{vehicle}}',
+        align: ReceiptAlign.left,
+      ),
+      const SpacerElement('1'),
+      ItemsTableElement(
+        columns: [
+          const ItemsTableColumn(
+            key: 'productName',
+            label: 'Produk',
+            weight: 5,
+            align: ReceiptAlign.left,
+          ),
+          const ItemsTableColumn(
+            key: 'quantity',
+            label: 'Qty',
+            weight: 3,
+            align: ReceiptAlign.right,
+            showUnit: true,
+          ),
+          const ItemsTableColumn(
+            key: 'subtotal',
+            label: 'Subtotal',
+            weight: 4,
+            align: ReceiptAlign.right,
+            format: 'currency',
+          ),
+        ],
+        showHeader: true,
+        dividerBefore: true,
+        dividerAfter: true,
+      ),
+      const TextElement(
+        '{{total|currency}}',
+        bold: true,
+        align: ReceiptAlign.left,
+      ),
+      const SpacerElement('1'),
+      const TextElement(
+        'Terima kasih dan selamat jalan',
+        align: ReceiptAlign.center,
+      ),
+    ],
+  );
+}
+
+Future<List<int>> defaultReceiptBytes(Receipt receipt) async {
+  final template = _expectedDefaultTemplate(receipt);
+  final ops = const TemplateParser().parse(
+    template,
+    receiptData(receipt),
+  );
+  return const ReceiptRenderer().render(ops, paperWidth: 32);
+}
+
+/// Helper teks untuk tes parser. Baris tabel tidak dimasukkan sebagai
+/// [ReceiptLine] karena bentuknya [RowOp].
 List<ReceiptLine> defaultReceiptLines(Receipt receipt) {
   final now = receipt.createdAt;
   final lines = <ReceiptLine>[
@@ -20,13 +104,26 @@ List<ReceiptLine> defaultReceiptLines(Receipt receipt) {
     ),
     ReceiptLine(receipt.receiptNo, center: false),
     const ReceiptLine('', center: false),
-    ReceiptLine(receipt.pumpNo, center: false),
-    ReceiptLine(receipt.grade, center: false),
-    ReceiptLine(receipt.formattedVolume, center: false),
-    ReceiptLine('${receipt.unitPrice}', center: false),
-    ReceiptLine('${receipt.amount}', bold: true, center: false),
+    ReceiptLine('Pompa/Meja: ${receipt.pumpNo}', center: false),
+    if (receipt.operator.trim().isNotEmpty)
+      ReceiptLine('Operator/Kasir: ${receipt.operator}', center: false),
+    ReceiptLine(
+      'Vehicle/Pembeli: ${receipt.vehicleDisplay}',
+      center: false,
+    ),
     const ReceiptLine('', center: false),
-    ReceiptLine(receipt.vehicleDisplay, center: false),
+    const ReceiptLine('-' * 32, center: false),
+    ReceiptLine(
+      '${receipt.grade} ${receipt.formattedVolume} L '
+      '${_formatRupiah(receipt.amount)}',
+      center: false,
+    ),
+    const ReceiptLine('-' * 32, center: false),
+    ReceiptLine(
+      _formatRupiah(receipt.amount),
+      bold: true,
+      center: false,
+    ),
     const ReceiptLine('', center: false),
     const ReceiptLine(
       'Terima kasih dan selamat jalan',
@@ -34,26 +131,6 @@ List<ReceiptLine> defaultReceiptLines(Receipt receipt) {
     ),
   ];
   return lines;
-}
-
-Future<List<int>> defaultReceiptBytes(Receipt receipt) async {
-  final profile = await CapabilityProfile.load(name: 'default');
-  final generator = Generator(PaperSize.mm58, profile);
-  final bytes = <int>[];
-  for (final line in defaultReceiptLines(receipt)) {
-    final styles = PosStyles(
-      align: line.center ? PosAlign.center : PosAlign.left,
-      bold: line.bold,
-    );
-    final parts = line.text.length <= 32
-        ? <String>[line.text]
-        : wrapReceiptLine(line.text);
-    for (final part in parts) {
-      bytes.addAll(generator.text(part, styles: styles));
-    }
-  }
-  bytes.addAll(generator.cut());
-  return bytes;
 }
 
 List<ReceiptLine> _addressLines(String address) {
@@ -67,3 +144,15 @@ List<ReceiptLine> _addressLines(String address) {
 }
 
 String _two(int value) => value.toString().padLeft(2, '0');
+
+String _formatRupiah(int value) {
+  final digits = value.toString();
+  final buffer = StringBuffer();
+  for (var index = 0; index < digits.length; index++) {
+    if (index > 0 && (digits.length - index) % 3 == 0) {
+      buffer.write('.');
+    }
+    buffer.write(digits[index]);
+  }
+  return 'Rp $buffer';
+}

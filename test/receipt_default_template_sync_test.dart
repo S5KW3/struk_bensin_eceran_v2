@@ -217,30 +217,42 @@ TextElement _text(ReceiptTemplate template, String content) {
 /// Template default lama dengan header/address/receiptNo (dan opsional Tlp)
 /// center.
 ReceiptTemplate _legacyDefaultTemplate({bool withTlp = true}) {
-  final canonical = defaultReceiptTemplate({
-    'storeName': '{{storeName}}',
-    'storeAddress': '{{storeAddress}}',
-    'storePhone': withTlp ? '081300005000' : '',
-  });
-  const centerContents = {
-    '{{storeName}}',
-    '{{storeAddress}}',
-    'Tlp {{storePhone}}',
-    '{{receiptNo}}',
-  };
+  final elements = <ReceiptElement>[
+    TextElement(
+      '{{storeName}}',
+      align: ReceiptAlign.center,
+      bold: true,
+    ),
+    TextElement('{{storeAddress}}', align: ReceiptAlign.center),
+    if (withTlp)
+      TextElement(
+        'Tlp {{storePhone}}',
+        align: ReceiptAlign.center,
+      ),
+    const SpacerElement('1'),
+    TextElement('{{dateTime}}', align: ReceiptAlign.left),
+    TextElement(
+      '{{receiptNo}}',
+      align: ReceiptAlign.center,
+    ),
+    const SpacerElement('1'),
+    TextElement('{{pump}}', align: ReceiptAlign.left),
+    TextElement('{{grade}}', align: ReceiptAlign.left),
+    TextElement('{{volume}}', align: ReceiptAlign.left),
+    TextElement('{{unitPrice}}', align: ReceiptAlign.left),
+    TextElement(
+      '{{amount}}',
+      bold: true,
+      align: ReceiptAlign.left,
+    ),
+    const SpacerElement('1'),
+    TextElement('{{vehicle}}', align: ReceiptAlign.left),
+    const SpacerElement('1'),
+    TextElement(
+      'Terima kasih dan selamat jalan',
+      align: ReceiptAlign.center,
+    ),
+  ];
 
-  return ReceiptTemplate(
-    paperWidth: canonical.paperWidth,
-    elements: canonical.elements.map((element) {
-      if (element is TextElement && centerContents.contains(element.content)) {
-        return TextElement(
-          element.content,
-          align: ReceiptAlign.center,
-          bold: element.bold,
-          size: element.size,
-        );
-      }
-      return element;
-    }).toList(),
-  );
+  return ReceiptTemplate(paperWidth: 32, elements: elements);
 }
