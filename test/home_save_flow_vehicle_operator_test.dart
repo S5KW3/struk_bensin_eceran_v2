@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/data/database_helper.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
