@@ -4,7 +4,7 @@ import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/services/receipt_renderer.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
 
-import 'default_receipt_template.dart';
+import 'package:struk_bensin_eceran/services/default_receipt_template.dart';
 
 /// Template fixture untuk golden test default. Tidak memakai
 /// [defaultReceiptTemplate] agar tes tetap bisa mendeteksi perubahan struktur.
@@ -36,26 +36,26 @@ ReceiptTemplate _expectedDefaultTemplate(Receipt receipt) {
       const SpacerElement('1'),
       ItemsTableElement(
         columns: [
-          const ItemsTableColumn(
-            key: 'productName',
-            label: 'Produk',
-            weight: 5,
-            align: ReceiptAlign.left,
-          ),
-          const ItemsTableColumn(
-            key: 'quantity',
-            label: 'Qty',
-            weight: 3,
-            align: ReceiptAlign.right,
-            showUnit: true,
-          ),
-          const ItemsTableColumn(
-            key: 'subtotal',
-            label: 'Subtotal',
-            weight: 4,
-            align: ReceiptAlign.right,
-            format: 'currency',
-          ),
+          ItemsTableColumn(
+                      key: 'productName',
+                      label: 'Produk',
+                      weight: 5,
+                      align: ReceiptAlign.left,
+                    ),
+                    ItemsTableColumn(
+                      key: 'quantity',
+                      label: 'Qty',
+                      weight: 3,
+                      align: ReceiptAlign.right,
+                      showUnit: true,
+                    ),
+                    ItemsTableColumn(
+                      key: 'subtotal',
+                      label: 'Subtotal',
+                      weight: 4,
+                      align: ReceiptAlign.right,
+                      format: 'currency',
+                    ),
         ],
         showHeader: true,
         dividerBefore: true,
@@ -112,13 +112,13 @@ List<ReceiptLine> defaultReceiptLines(Receipt receipt) {
       center: false,
     ),
     const ReceiptLine('', center: false),
-    const ReceiptLine('-' * 32, center: false),
-    ReceiptLine(
-      '${receipt.grade} ${receipt.formattedVolume} L '
-      '${_formatRupiah(receipt.amount)}',
-      center: false,
-    ),
-    const ReceiptLine('-' * 32, center: false),
+    ReceiptLine('-' * 32, center: false),
+        ReceiptLine(
+          '${receipt.grade} ${receipt.formattedVolume} L '
+          '${_formatRupiah(receipt.amount)}',
+          center: false,
+        ),
+        ReceiptLine('-' * 32, center: false),
     ReceiptLine(
       _formatRupiah(receipt.amount),
       bold: true,

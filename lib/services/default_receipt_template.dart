@@ -60,26 +60,26 @@ ReceiptTemplate defaultReceiptTemplate(Map<String, String> data) {
     const SpacerElement('1'),
     ItemsTableElement(
       columns: [
-        const ItemsTableColumn(
-          key: 'productName',
-          label: 'Produk',
-          weight: 5,
-          align: ReceiptAlign.left,
-        ),
-        const ItemsTableColumn(
-          key: 'quantity',
-          label: 'Qty',
-          weight: 3,
-          align: ReceiptAlign.right,
-          showUnit: true,
-        ),
-        const ItemsTableColumn(
-          key: 'subtotal',
-          label: 'Subtotal',
-          weight: 4,
-          align: ReceiptAlign.right,
-          format: 'currency',
-        ),
+        ItemsTableColumn(
+                  key: 'productName',
+                  label: 'Produk',
+                  weight: 5,
+                  align: ReceiptAlign.left,
+                ),
+                ItemsTableColumn(
+                  key: 'quantity',
+                  label: 'Qty',
+                  weight: 3,
+                  align: ReceiptAlign.right,
+                  showUnit: true,
+                ),
+                ItemsTableColumn(
+                  key: 'subtotal',
+                  label: 'Subtotal',
+                  weight: 4,
+                  align: ReceiptAlign.right,
+                  format: 'currency',
+                ),
       ],
       showHeader: true,
       dividerBefore: true,

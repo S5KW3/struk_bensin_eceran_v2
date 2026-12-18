@@ -167,7 +167,7 @@ class TemplateParser {
           [
             for (final column in element.columns)
                           RowColumn(
-                            _resolveCell(column.key, item, data, column),
+                            _resolveCell(column.key, item, data, column: column),
                             align: column.align,
                             weight: column.weight,
                           ),
