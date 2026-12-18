@@ -11,7 +11,7 @@ import '../models/receipt.dart';
 import '../services/product_repository.dart';
 import '../services/receipt_builder.dart';
 import '../services/receipt_template_resolver.dart';
-import '../services/receipt_writer.dart';
+import '../services/checkout_submission.dart';
 import '../services/thermal_printer.dart';
 import '../utils/format.dart';
 import '../utils/receipt_no.dart';
@@ -203,22 +203,21 @@ class _HomeScreenState extends State<HomeScreen> {
         }
 
         Receipt _buildReceipt() {
-    final first = _cart.items.first;
-    return Receipt(
-      receiptNo: _receiptNoController.text.trim(),
-      storeName: _storeNameController.text.trim(),
-      storeAddress: _storeAddressController.text.trim(),
-      storePhone: _storePhoneController.text.trim(),
-      createdAt: _useCurrentTime ? _now : _selectedDateTime,
-      pumpNo: _pumpController.text.trim(),
-      grade: first.productName,
-      volume: first.quantity,
-      unitPrice: first.unitPrice,
-      amount: _cart.total,
-            vehicleNo: _vehicleController.text.trim(),
-            operator: _operatorController.text.trim(),
-          );
-  }
+            return receiptFromCheckoutForm(form: _checkoutForm(), cart: _cart);
+          }
+
+          CheckoutForm _checkoutForm() {
+            return CheckoutForm(
+              receiptNo: _receiptNoController.text.trim(),
+              storeName: _storeNameController.text.trim(),
+              storeAddress: _storeAddressController.text.trim(),
+              storePhone: _storePhoneController.text.trim(),
+              pumpNo: _pumpController.text.trim(),
+              createdAt: _useCurrentTime ? _now : _selectedDateTime,
+              vehicleNo: _vehicleController.text.trim(),
+              operator: _operatorController.text.trim(),
+            );
+          }
 
   Future<void> _addToCart(CartItem item) async {
     if (_saving) return;
@@ -266,13 +265,16 @@ class _HomeScreenState extends State<HomeScreen> {
           storePhone: receipt.storePhone,
         );
         final db = await _db.database;
-        final items = _cart.toReceiptItems(receiptId: 0);
 
-        setState(() => _saving = true);
+                setState(() => _saving = true);
 
-        try {
-          await _db.writeSettings(settings);
-          final receiptId = await insertReceiptWithItems(db, receipt, items);
+                try {
+                  await _db.writeSettings(settings);
+                  final receiptId = await saveCheckout(
+                    db: db,
+                    form: _checkoutForm(),
+                    cart: _cart,
+                  );
           final savedItems = _cart.toReceiptItems(receiptId: receiptId);
 
           var message = 'Struk tersimpan.';
