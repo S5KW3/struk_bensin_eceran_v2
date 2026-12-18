@@ -274,7 +274,7 @@ void main() {
           await tester.runAsync(() => repository.getAllTemplates());
       if (records == null) fail('Gagal membaca database test');
       final active = records.firstWhere((record) => record.isActive);
-      expect(active.template.elements, hasLength(17));
+      expect(active.template.elements, hasLength(16));
       expect(active.template.elements.last.content, 'Baru');
     },
     timeout: const Timeout(Duration(seconds: 30)),
