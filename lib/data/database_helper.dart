@@ -13,11 +13,6 @@ import '../services/receipt_template_repository.dart';
 class DatabaseHelper {
   DatabaseHelper._();
 
-  DatabaseHelper._withDatabase(this._database);
-
-  factory DatabaseHelper.forDatabase(Database db) =>
-      DatabaseHelper._withDatabase(db);
-
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _settingsTable = 'settings';
