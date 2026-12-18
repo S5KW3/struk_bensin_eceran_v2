@@ -143,12 +143,11 @@ void main() {
 
     expect(activeRecord.id, oldId);
     expect(jsonEncode(active.toJson()), jsonEncode(canonical.toJson()));
-    expect(
-      (await repository.getAllTemplates())
-          .firstWhere((record) => record.id == customId)
-          .template,
-      custom,
-    );
+    final storedCustom =
+        (await repository.getAllTemplates())
+            .firstWhere((record) => record.id == customId)
+            .template;
+    expect(jsonEncode(storedCustom.toJson()), jsonEncode(custom.toJson()));
 
     final before = jsonEncode(active.toJson());
     await DatabaseHelper.syncDefaultTemplateIfNeeded(db!);
