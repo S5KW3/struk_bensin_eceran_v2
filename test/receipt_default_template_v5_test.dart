@@ -126,7 +126,7 @@ void main() {
     );
     await repository.setActiveTemplate(oldId);
 
-    final custom = const ReceiptTemplate(
+    const custom = ReceiptTemplate(
       elements: [TextElement('CUSTOM {{storeName}}')],
     );
     final customId = await repository.insertTemplate(
