@@ -14,6 +14,16 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
+  Future<void> pumpRepeated(
+    WidgetTester tester,
+    int count, [
+    Duration duration = const Duration(milliseconds: 100),
+  ]) async {
+    for (var i = 0; i < count; i++) {
+      await tester.pump(duration);
+    }
+  }
+
   testWidgets(
     'simpan UI menyimpan vehicle dan operator, lalu CSV memuat nilainya',
     (tester) async {
@@ -22,7 +32,7 @@ void main() {
       await db.delete('receipts');
 
       await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
-      await tester.pumpAndSettle();
+      await pumpRepeated(tester, 40);
 
       await tester.ensureVisible(find.byKey(const Key('vehicle-no')));
       await tester.enterText(find.byKey(const Key('vehicle-no')), 'A 0000 ZZ');
@@ -34,11 +44,11 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('cart-amount')));
       await tester.enterText(find.byKey(const Key('cart-amount')), '20000');
       await tester.tap(find.text('+ Tambah to Keranjang'));
-      await tester.pumpAndSettle();
+      await pumpRepeated(tester, 10);
 
       await tester.ensureVisible(find.text('Simpan saja'));
       await tester.tap(find.text('Simpan saja'));
-      await tester.pumpAndSettle();
+      await pumpRepeated(tester, 50, const Duration(milliseconds: 200));
 
       final rows = await db.query('receipts', orderBy: 'id DESC', limit: 1);
       expect(rows, hasLength(1));
