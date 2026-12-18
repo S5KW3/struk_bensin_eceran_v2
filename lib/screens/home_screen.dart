@@ -39,7 +39,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _receiptNoController = TextEditingController();
   final TextEditingController _pumpController = TextEditingController(text: '01');
   final TextEditingController _vehicleController = TextEditingController();
-  final TextEditingController _customGradeController = TextEditingController();
+    final TextEditingController _operatorController = TextEditingController();
+    final TextEditingController _customGradeController = TextEditingController();
 
   AppSettings _settings = const AppSettings();
   DateTime _now = DateTime.now();
@@ -70,7 +71,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _receiptNoController.dispose();
     _pumpController.dispose();
     _vehicleController.dispose();
-    _customGradeController.dispose();
+        _operatorController.dispose();
+        _customGradeController.dispose();
     super.dispose();
   }
 
@@ -166,17 +168,18 @@ class _HomeScreenState extends State<HomeScreen> {
       _selectedGrade = 'PERTALITE';
       _isCustomGrade = false;
       _customGradeController.clear();
-      _vehicleController.clear();
-      _cart.clear();
-      _cartFormResetKey++;
-      _useCurrentTime = true;
-      _selectedDateTime = DateTime.now();
-      _now = DateTime.now();
-    });
-    _startTicker();
-  }
+            _vehicleController.clear();
+            _operatorController.clear();
+            _cart.clear();
+            _cartFormResetKey++;
+            _useCurrentTime = true;
+            _selectedDateTime = DateTime.now();
+            _now = DateTime.now();
+          });
+          _startTicker();
+        }
 
-  void _fillExample() {
+        void _fillExample() {
     setState(() {
       _storeNameController.text = _settings.storeName;
       _storeAddressController.text = _settings.storeAddress;
@@ -187,16 +190,17 @@ class _HomeScreenState extends State<HomeScreen> {
       _isCustomGrade = false;
       _customGradeController.clear();
       _vehicleController.clear();
-      _cart.clear();
-      _cartFormResetKey++;
-      _useCurrentTime = true;
-      _selectedDateTime = DateTime.now();
-      _now = DateTime.now();
-    });
-    _startTicker();
-  }
+            _operatorController.clear();
+            _cart.clear();
+            _cartFormResetKey++;
+            _useCurrentTime = true;
+            _selectedDateTime = DateTime.now();
+            _now = DateTime.now();
+          });
+          _startTicker();
+        }
 
-  Receipt _buildReceipt() {
+        Receipt _buildReceipt() {
     final first = _cart.items.first;
     return Receipt(
       receiptNo: _receiptNoController.text.trim(),
@@ -209,8 +213,9 @@ class _HomeScreenState extends State<HomeScreen> {
       volume: first.quantity,
       unitPrice: first.unitPrice,
       amount: _cart.total,
-      vehicleNo: _vehicleController.text.trim(),
-    );
+            vehicleNo: _vehicleController.text.trim(),
+            operator: _operatorController.text.trim(),
+          );
   }
 
   Future<void> _addToCart(CartItem item) async {
@@ -615,9 +620,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Vehicle No',
                     hintText: 'Kosongkan untuk Not Entered',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
+                                        border: OutlineInputBorder(),
+                                      ),
+                                      key: const Key('vehicle-no'),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      controller: _operatorController,
+                                      textInputAction: TextInputAction.done,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Operator',
+                                        hintText: 'Kosongkan bila tidak ada',
+                                        border: OutlineInputBorder(),
+                                      ),
+                                      key: const Key('operator-field'),
+                                    ),
               ],
             ),
             _section(

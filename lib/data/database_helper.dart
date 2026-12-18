@@ -21,7 +21,7 @@ class DatabaseHelper {
   static const String _productsTable = 'products';
   static const String _receiptItemsTable = 'receipt_items';
 
-  static const int databaseVersion = 4;
+  static const int databaseVersion = 5;
 
   Database? _database;
 
@@ -57,22 +57,24 @@ class DatabaseHelper {
       )
     ''');
 
-    await db.execute('''
-      CREATE TABLE receipts (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        receipt_no TEXT NOT NULL UNIQUE,
-        store_name TEXT NOT NULL,
-        store_address TEXT NOT NULL,
-        store_phone TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        pump_no TEXT NOT NULL,
-        grade TEXT NOT NULL,
-        volume REAL NOT NULL,
-        unit_price INTEGER NOT NULL,
-        amount INTEGER NOT NULL,
-        vehicle_no TEXT NOT NULL
-      )
-    ''');
+    final operatorColumn = version >= 5 ? ',\n        operator TEXT NULL' : '';
+
+        await db.execute('''
+              CREATE TABLE receipts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                receipt_no TEXT NOT NULL UNIQUE,
+                store_name TEXT NOT NULL,
+                store_address TEXT NOT NULL,
+                store_phone TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                pump_no TEXT NOT NULL,
+                grade TEXT NOT NULL,
+                volume REAL NOT NULL,
+                unit_price INTEGER NOT NULL,
+                amount INTEGER NOT NULL,
+                vehicle_no TEXT NOT NULL$operatorColumn
+              )
+            ''');
 
     await db.execute(
       'CREATE INDEX idx_receipts_created_at ON receipts (created_at DESC)',
@@ -96,10 +98,17 @@ class DatabaseHelper {
     if (oldVersion < 2) await _createReceiptTemplates(db);
     if (oldVersion < 3) await _createProducts(db);
     if (newVersion >= 4) {
-      await _createReceiptItems(db);
-      await _backfillReceiptItems(db);
-    }
-  }
+          await _createReceiptItems(db);
+          await _backfillReceiptItems(db);
+        }
+        if (newVersion >= 5) {
+          final columns = await db.rawQuery('PRAGMA table_info($_receiptsTable)');
+          final hasOperator = columns.any((column) => column['name'] == 'operator');
+          if (!hasOperator) {
+            await db.execute('ALTER TABLE $_receiptsTable ADD COLUMN operator TEXT NULL');
+          }
+        }
+      }
 
   static Future<void> _createProducts(Database db) async {
     await db.execute('''
