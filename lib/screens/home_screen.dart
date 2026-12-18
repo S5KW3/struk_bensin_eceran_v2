@@ -23,14 +23,16 @@ import 'preview_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.db});
+
+  final DatabaseHelper? db;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final DatabaseHelper _db = DatabaseHelper.instance;
+  DatabaseHelper get _db => widget.db ?? DatabaseHelper.instance;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   final TextEditingController _storeNameController = TextEditingController();

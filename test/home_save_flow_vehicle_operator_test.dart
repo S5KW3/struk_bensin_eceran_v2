@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/data/database_helper.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
@@ -27,11 +30,19 @@ void main() {
   testWidgets(
     'simpan UI menyimpan vehicle dan operator, lalu CSV memuat nilainya',
     (tester) async {
-      final db = await DatabaseHelper.instance.database;
-      await db.delete('receipt_items');
-      await db.delete('receipts');
+      final tempDir = await Directory.systemTemp.createTemp('home_save_');
+      addTearDown(() => tempDir.delete(recursive: true));
+      final db = await databaseFactoryFfi.openDatabase(
+        p.join(tempDir.path, 'test.db'),
+        options: OpenDatabaseOptions(
+          version: 5,
+          onCreate: DatabaseHelper.createSchema,
+        ),
+      );
+      addTearDown(() => db.close());
+      final helper = DatabaseHelper.forDatabase(db);
 
-      await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+      await tester.pumpWidget(MaterialApp(home: HomeScreen(db: helper)));
       await pumpRepeated(tester, 40);
 
       await tester.ensureVisible(find.byKey(const Key('vehicle-no')));
