@@ -11,7 +11,7 @@ import '../models/receipt.dart';
 import '../services/product_repository.dart';
 import '../services/receipt_builder.dart';
 import '../services/receipt_template_resolver.dart';
-import '../services/receipt_writer.dart';
+import '../services/checkout_submission.dart';
 import '../services/thermal_printer.dart';
 import '../utils/format.dart';
 import '../utils/receipt_no.dart';
@@ -31,7 +31,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final DatabaseHelper _db = DatabaseHelper.instance;
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+    final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   final TextEditingController _storeNameController = TextEditingController();
   final TextEditingController _storeAddressController = TextEditingController();
@@ -39,7 +39,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _receiptNoController = TextEditingController();
   final TextEditingController _pumpController = TextEditingController(text: '01');
   final TextEditingController _vehicleController = TextEditingController();
-  final TextEditingController _customGradeController = TextEditingController();
+    final TextEditingController _operatorController = TextEditingController();
+    final TextEditingController _customGradeController = TextEditingController();
 
   AppSettings _settings = const AppSettings();
   DateTime _now = DateTime.now();
@@ -70,7 +71,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _receiptNoController.dispose();
     _pumpController.dispose();
     _vehicleController.dispose();
-    _customGradeController.dispose();
+        _operatorController.dispose();
+        _customGradeController.dispose();
     super.dispose();
   }
 
@@ -166,17 +168,18 @@ class _HomeScreenState extends State<HomeScreen> {
       _selectedGrade = 'PERTALITE';
       _isCustomGrade = false;
       _customGradeController.clear();
-      _vehicleController.clear();
-      _cart.clear();
-      _cartFormResetKey++;
-      _useCurrentTime = true;
-      _selectedDateTime = DateTime.now();
-      _now = DateTime.now();
-    });
-    _startTicker();
-  }
+            _vehicleController.clear();
+            _operatorController.clear();
+            _cart.clear();
+            _cartFormResetKey++;
+            _useCurrentTime = true;
+            _selectedDateTime = DateTime.now();
+            _now = DateTime.now();
+          });
+          _startTicker();
+        }
 
-  void _fillExample() {
+        void _fillExample() {
     setState(() {
       _storeNameController.text = _settings.storeName;
       _storeAddressController.text = _settings.storeAddress;
@@ -187,31 +190,32 @@ class _HomeScreenState extends State<HomeScreen> {
       _isCustomGrade = false;
       _customGradeController.clear();
       _vehicleController.clear();
-      _cart.clear();
-      _cartFormResetKey++;
-      _useCurrentTime = true;
-      _selectedDateTime = DateTime.now();
-      _now = DateTime.now();
-    });
-    _startTicker();
-  }
+            _operatorController.clear();
+            _cart.clear();
+            _cartFormResetKey++;
+            _useCurrentTime = true;
+            _selectedDateTime = DateTime.now();
+            _now = DateTime.now();
+          });
+          _startTicker();
+        }
 
-  Receipt _buildReceipt() {
-    final first = _cart.items.first;
-    return Receipt(
-      receiptNo: _receiptNoController.text.trim(),
-      storeName: _storeNameController.text.trim(),
-      storeAddress: _storeAddressController.text.trim(),
-      storePhone: _storePhoneController.text.trim(),
-      createdAt: _useCurrentTime ? _now : _selectedDateTime,
-      pumpNo: _pumpController.text.trim(),
-      grade: first.productName,
-      volume: first.quantity,
-      unitPrice: first.unitPrice,
-      amount: _cart.total,
-      vehicleNo: _vehicleController.text.trim(),
-    );
-  }
+        Receipt _buildReceipt() {
+            return receiptFromCheckoutForm(form: _checkoutForm(), cart: _cart);
+          }
+
+          CheckoutForm _checkoutForm() {
+            return CheckoutForm(
+              receiptNo: _receiptNoController.text.trim(),
+              storeName: _storeNameController.text.trim(),
+              storeAddress: _storeAddressController.text.trim(),
+              storePhone: _storePhoneController.text.trim(),
+              pumpNo: _pumpController.text.trim(),
+              createdAt: _useCurrentTime ? _now : _selectedDateTime,
+              vehicleNo: _vehicleController.text.trim(),
+              operator: _operatorController.text.trim(),
+            );
+          }
 
   Future<void> _addToCart(CartItem item) async {
     if (_saving) return;
@@ -259,13 +263,16 @@ class _HomeScreenState extends State<HomeScreen> {
           storePhone: receipt.storePhone,
         );
         final db = await _db.database;
-        final items = _cart.toReceiptItems(receiptId: 0);
 
-        setState(() => _saving = true);
+                setState(() => _saving = true);
 
-        try {
-          await _db.writeSettings(settings);
-          final receiptId = await insertReceiptWithItems(db, receipt, items);
+                try {
+                  await _db.writeSettings(settings);
+                  final receiptId = await saveCheckout(
+                    db: db,
+                    form: _checkoutForm(),
+                    cart: _cart,
+                  );
           final savedItems = _cart.toReceiptItems(receiptId: receiptId);
 
           var message = 'Struk tersimpan.';
@@ -615,9 +622,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Vehicle No',
                     hintText: 'Kosongkan untuk Not Entered',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
+                                        border: OutlineInputBorder(),
+                                      ),
+                                      key: const Key('vehicle-no'),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      controller: _operatorController,
+                                      textInputAction: TextInputAction.done,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Operator',
+                                        hintText: 'Kosongkan bila tidak ada',
+                                        border: OutlineInputBorder(),
+                                      ),
+                                      key: const Key('operator-field'),
+                                    ),
               ],
             ),
             _section(

@@ -17,24 +17,26 @@ Receipt _receipt({
   String grade = 'PERTALITE',
   double volume = 1.54,
   int unitPrice = 13000,
-  int amount = 20000,
-  String vehicleNo = 'B 1234 XY',
-}) {
-  return Receipt(
-    id: 1,
-    receiptNo: receiptNo,
-    storeName: storeName,
-    storeAddress: storeAddress,
-    storePhone: storePhone,
-    createdAt: DateTime(2026, 12, 10, 9, 30),
-    pumpNo: pumpNo,
-    grade: grade,
-    volume: volume,
-    unitPrice: unitPrice,
-    amount: amount,
-    vehicleNo: vehicleNo,
-  );
-}
+    int amount = 20000,
+    String vehicleNo = 'B 1234 XY',
+    String operator = '',
+  }) {
+    return Receipt(
+      id: 1,
+      receiptNo: receiptNo,
+      storeName: storeName,
+      storeAddress: storeAddress,
+      storePhone: storePhone,
+      createdAt: DateTime(2026, 12, 10, 9, 30),
+      pumpNo: pumpNo,
+      grade: grade,
+      volume: volume,
+      unitPrice: unitPrice,
+      amount: amount,
+      vehicleNo: vehicleNo,
+      operator: operator,
+    );
+  }
 
 List<(String, bool, bool)> _describe(List<ReceiptLine> lines) =>
     [for (final line in lines) (line.text, line.bold, line.center)];
@@ -175,6 +177,16 @@ void main() {
     expect(line, isNot(contains('Pump No.')));
     expect(line, isNot(contains('Unit Price')));
     expect(line, isNot(contains('Amount')));
+  });
+
+  test('placeholder operator memakai receipt.operator', () {
+    final data = receiptData(_receipt(operator: 'ARYA'));
+    final ops = parser.parse(
+      const ReceiptTemplate(elements: [TextElement('{{operator}}')]),
+      data,
+    );
+
+    expect((ops.single as TextOp).line.text, 'ARYA');
   });
 
   test('placeholder tidak dikenal dipertahankan', () {

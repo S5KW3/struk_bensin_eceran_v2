@@ -83,6 +83,20 @@ Future<Database> openV4Database(String directoryPath) async {
   );
 }
 
+Future<Database> openV5Database(String directoryPath) async {
+  final v4 = await openV4Database(directoryPath);
+  await v4.close();
+
+  return databaseFactoryFfi.openDatabase(
+    databasePathIn(directoryPath),
+    options: OpenDatabaseOptions(
+      version: 5,
+      onCreate: _createEmpty,
+      onUpgrade: DatabaseHelper.onUpgrade,
+    ),
+  );
+}
+
 Future<int> insertReceipt(
   Database db, {
   String receiptNo = '000001',

@@ -43,20 +43,22 @@ class Receipt {
   String get formattedCreatedAt => DateFormat('dd/MM/yyyy HH:mm').format(createdAt);
 
   Map<String, Object?> toMap() {
-    return {
-      'receipt_no': receiptNo,
-      'store_name': storeName,
-      'store_address': storeAddress,
-      'store_phone': storePhone,
-      'created_at': createdAt.toIso8601String(),
-      'pump_no': pumpNo,
-      'grade': grade,
-      'volume': volume,
-      'unit_price': unitPrice,
-      'amount': amount,
-      'vehicle_no': vehicleNo,
-    };
-  }
+      final map = <String, Object?>{
+        'receipt_no': receiptNo,
+        'store_name': storeName,
+        'store_address': storeAddress,
+        'store_phone': storePhone,
+        'created_at': createdAt.toIso8601String(),
+        'pump_no': pumpNo,
+        'grade': grade,
+        'volume': volume,
+        'unit_price': unitPrice,
+        'amount': amount,
+        'vehicle_no': vehicleNo,
+      };
+      if (operator.isNotEmpty) map['operator'] = operator;
+      return map;
+    }
 
   factory Receipt.fromMap(Map<String, Object?> map) {
     return Receipt(
