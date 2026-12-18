@@ -21,11 +21,14 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.byKey(const Key('vehicle-no')));
       await tester.enterText(find.byKey(const Key('vehicle-no')), 'A 0000 ZZ');
+      await tester.ensureVisible(find.byKey(const Key('operator-field')));
       await tester.enterText(
         find.byKey(const Key('operator-field')),
         'ARYA',
       );
+      await tester.ensureVisible(find.byKey(const Key('cart-amount')));
       await tester.enterText(find.byKey(const Key('cart-amount')), '20000');
       await tester.tap(find.text('+ Tambah to Keranjang'));
       await tester.pumpAndSettle();
