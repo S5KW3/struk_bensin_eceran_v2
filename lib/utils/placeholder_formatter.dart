@@ -7,17 +7,24 @@ import 'package:intl/intl.dart';
 class PlaceholderFormatter {
   const PlaceholderFormatter();
 
+  static const Map<String, String> _aliases = {
+    'table': 'pump',
+    'cashier': 'operator',
+    'customer': 'vehicle',
+  };
+
   static String? resolve({
     required String key,
     String? format,
     required Map<String, String> data,
   }) {
     final formatText = format?.trim();
+    final effectiveKey = _aliases[key.trim()] ?? key.trim();
 
     // Tanpa format: perilaku tetap seperti sebelumnya.
-    if (formatText == null || formatText.isEmpty) return data[key];
+    if (formatText == null || formatText.isEmpty) return data[effectiveKey];
 
-    switch (key) {
+    switch (effectiveKey) {
       case 'dateTime':
         final raw = data['dateTimeIso'];
         final parsed = raw == null ? null : DateTime.tryParse(raw);

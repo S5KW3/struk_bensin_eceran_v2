@@ -8,6 +8,7 @@ import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import '../data/database_helper.dart';
 import '../models/app_settings.dart';
 import '../models/receipt.dart';
+import '../models/user_labels.dart';
 import '../utils/format.dart';
 import '../services/receipt_builder.dart';
 import '../services/receipt_template_repository.dart';
@@ -18,6 +19,8 @@ import '../services/build_info.dart';
 import '../services/database_backup_service.dart';
 import '../services/database_backup_writer.dart';
 import '../services/thermal_printer.dart';
+import '../services/user_labels_store.dart';
+import '../widgets/label_settings_fields.dart';
 import '../widgets/database_backup_restore_section.dart';
 import '../widgets/template_transfer_section.dart';
 import '../widgets/transaction_csv_export_section.dart';
@@ -38,9 +41,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final TextEditingController _storeAddressController = TextEditingController();
   final TextEditingController _storePhoneController = TextEditingController();
 
-  String _printerMac = '';
-  String _printerName = '';
-  bool _ready = false;
+    String _printerMac = '';
+    String _printerName = '';
+    UserLabels _labels = const UserLabels();
+    bool _ready = false;
   bool _saving = false;
   bool _scanning = false;
   bool _printing = false;
@@ -58,30 +62,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _storeNameController.dispose();
     _storeAddressController.dispose();
     _storePhoneController.dispose();
-    super.dispose();
+        super.dispose();
   }
 
   Future<void> _load() async {
-    final settings = await _db.readSettings();
-    final last = await _db.lastReceiptNumber();
-    BuildInfo buildInfo;
-    try {
-      buildInfo = await BuildInfo.load();
-    } catch (_) {
-      buildInfo = BuildInfo.fallback;
+      final settings = await _db.readSettings();
+      final labels = await const UserLabelsStore().load();
+      final last = await _db.lastReceiptNumber();
+      BuildInfo buildInfo;
+      try {
+        buildInfo = await BuildInfo.load();
+      } catch (_) {
+        buildInfo = BuildInfo.fallback;
+      }
+      if (!mounted) return;
+      setState(() {
+        _storeNameController.text = settings.storeName;
+        _storeAddressController.text = settings.storeAddress;
+        _storePhoneController.text = settings.storePhone;
+              _labels = labels;
+              _printerMac = settings.printerMac;
+        _printerName = settings.printerName;
+        _lastReceiptNo = last;
+        _buildInfo = buildInfo;
+        _ready = true;
+      });
     }
-    if (!mounted) return;
-    setState(() {
-      _storeNameController.text = settings.storeName;
-      _storeAddressController.text = settings.storeAddress;
-      _storePhoneController.text = settings.storePhone;
-      _printerMac = settings.printerMac;
-      _printerName = settings.printerName;
-      _lastReceiptNo = last;
-      _buildInfo = buildInfo;
-      _ready = true;
-    });
-  }
 
   AppSettings _settingsFromForm({String? printerMac, String? printerName}) {
     return AppSettings(
@@ -97,12 +103,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final settings = _settingsFromForm();
+        final labels = _labels;
 
-    setState(() => _saving = true);
-    try {
-      await _db.writeSettings(settings);
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
+        setState(() => _saving = true);
+        try {
+          await _db.writeSettings(settings);
+          await const UserLabelsStore().save(labels);
+          if (!mounted) return;
+          Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
       _showMessage('Gagal menyimpan pengaturan: $error', error: true);
@@ -393,9 +401,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ],
-            ),
-            _section(
-              title: 'Printer Thermal Bluetooth',
+                          ),
+                          _section(
+                            title: 'Label Struk',
+                            icon: Icons.label,
+                            children: [
+                                                          LabelSettingsFields(
+                                                            initialLabels: _labels,
+                                                            onChanged: (labels) {
+                                                              setState(() => _labels = labels);
+                                                            },
+                                                          ),
+                                                        ],
+                          ),
+                          _section(
+                            title: 'Printer Thermal Bluetooth',
               icon: Icons.bluetooth,
               children: [
                 Text(
