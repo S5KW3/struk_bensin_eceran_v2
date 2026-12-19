@@ -283,7 +283,7 @@ class DatabaseHelper {
       {'name': 'MINYAK TANAH', 'price': 12500, 'unit': 'L'},
       {'name': 'BIOSOLAR', 'price': 17500, 'unit': 'L'},
       {'name': 'ARANG BRIKET', 'price': 7500, 'unit': 'kg'},
-      {'name': 'GAS LPG 3KG', 'price': 22000, 'unit': 'tabung'},
+      {'name': 'GAS LPG 3KG', 'price': 22000, 'unit': 'Tb'},
     ];
 
     await db.transaction((txn) async {

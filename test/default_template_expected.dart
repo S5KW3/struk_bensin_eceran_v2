@@ -35,32 +35,26 @@ ReceiptTemplate _expectedDefaultTemplate(Receipt receipt) {
       ),
       const SpacerElement('1'),
       ItemsTableElement(
-        columns: [
-          ItemsTableColumn(
-                      key: 'productName',
-                      label: 'Produk',
-                      weight: 5,
-                      align: ReceiptAlign.left,
-                    ),
-                    ItemsTableColumn(
-                      key: 'quantity',
-                      label: 'Qty',
-                      weight: 3,
-                      align: ReceiptAlign.right,
-                      showUnit: true,
-                    ),
-                    ItemsTableColumn(
-                      key: 'subtotal',
-                      label: 'Subtotal',
-                      weight: 4,
-                      align: ReceiptAlign.right,
-                      format: 'currency',
-                    ),
-        ],
-        showHeader: true,
-        dividerBefore: true,
-        dividerAfter: true,
-      ),
+              columns: [
+                ItemsTableColumn(
+                  key: 'productName',
+                  label: 'Produk / Jumlah',
+                  weight: 6,
+                  align: ReceiptAlign.left,
+                ),
+                ItemsTableColumn(
+                  key: 'subtotal',
+                  label: 'Subtotal',
+                  weight: 6,
+                  align: ReceiptAlign.right,
+                  format: 'currency',
+                ),
+              ],
+              showHeader: true,
+              dividerBefore: true,
+              dividerAfter: true,
+              showUnitPrice: true,
+            ),
       const TextElement(
         '{{total|currency}}',
         bold: true,

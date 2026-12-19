@@ -45,20 +45,25 @@ void main() {
       final ops = parser.parse(defaultReceiptTemplate(data), data);
 
       final header = ops.whereType<RowOp>().first.columns;
-      expect(header.map((column) => column.text), [
-        'Produk',
-        'Qty',
-        'Subtotal',
-      ]);
+            expect(header.map((column) => column.text), [
+              'Produk / Jumlah',
+              'Subtotal',
+            ]);
 
-      final itemRows = ops
-          .whereType<RowOp>()
-          .where((op) => op.columns.any((column) => column.text == 'PERTALITE'));
-      expect(itemRows, hasLength(1));
-      expect(
-        itemRows.single.columns.map((column) => column.text),
-        ['PERTALITE', '1,54 L', 'Rp 20.000'],
-      );
+            final itemRows = ops
+                .whereType<RowOp>()
+                .where((op) => op.columns.any((column) => column.text == 'PERTALITE'));
+            expect(itemRows, hasLength(1));
+            expect(
+              itemRows.single.columns.map((column) => column.text),
+              ['PERTALITE', 'Rp 20.000'],
+            );
+
+            final detailTexts = ops
+                .whereType<TextOp>()
+                .map((op) => op.line.text)
+                .toList();
+            expect(detailTexts, contains('1,54 L × Rp 13.000'));
 
       final totalText = ops
           .whereType<TextOp>()
@@ -78,13 +83,13 @@ void main() {
         isNot(contains('Tlp ')),
       );
       expect(
-        ops.whereType<RowOp>().expand((op) => op.columns.map((c) => c.text)),
-        contains('1,54 L'),
-      );
-      expect(
-        ops.whereType<RowOp>().expand((op) => op.columns.map((c) => c.text)),
-        contains('Rp 20.000'),
-      );
+              ops.whereType<RowOp>().expand((op) => op.columns.map((c) => c.text)),
+              contains('Rp 20.000'),
+            );
+            expect(
+              ops.whereType<TextOp>().map((op) => op.line.text),
+              contains('1,54 L × Rp 13.000'),
+            );
     });
 
     test('default: alamat CRLF dan spasi diabaikan', () {

@@ -307,6 +307,7 @@ class ItemsTableElement extends ReceiptElement {
     this.showHeader = true,
     this.dividerBefore = false,
     this.dividerAfter = false,
+    this.showUnitPrice = false,
     super.align = ReceiptAlign.left,
     super.bold = false,
     super.size = TextSize.normal,
@@ -322,6 +323,7 @@ class ItemsTableElement extends ReceiptElement {
   final bool showHeader;
   final bool dividerBefore;
   final bool dividerAfter;
+  final bool showUnitPrice;
 
   @override
   String get type => 'items_table';
@@ -332,9 +334,10 @@ class ItemsTableElement extends ReceiptElement {
         'content': content,
         'columns': columns.map((column) => column.toJson()).toList(),
         'showHeader': showHeader,
-        'dividerBefore': dividerBefore,
-        'dividerAfter': dividerAfter,
-        'align': align.name,
+                'dividerBefore': dividerBefore,
+                'dividerAfter': dividerAfter,
+                if (showUnitPrice) 'showUnitPrice': true,
+                'align': align.name,
         'bold': bold,
         'size': size.name,
       };
@@ -370,10 +373,11 @@ class ItemsTableElement extends ReceiptElement {
         false,
       ),
       dividerAfter: _parseBool(
-        json['dividerAfter'] ?? json['showDividerAfter'],
-        false,
-      ),
-      align: _parseAlign(json['align']),
+              json['dividerAfter'] ?? json['showDividerAfter'],
+              false,
+            ),
+            showUnitPrice: _parseBool(json['showUnitPrice'], false),
+            align: _parseAlign(json['align']),
       bold: _parseBool(json['bold'], false),
       size: _parseSize(json['size']),
     );

@@ -32,18 +32,18 @@ void main() {
     }
   });
 
-  test('default v5 memakai items_table 3 kolom, qty satuan, subtotal Rupiah',
+  test('default v5 memakai items_table 2 kolom, dua baris, dan subtotal Rupiah',
       () {
     final template = defaultReceiptTemplate(receiptData(_receipt()));
     final table =
         template.elements.whereType<ItemsTableElement>().single;
 
-    expect(table.columns, hasLength(3));
+    expect(table.columns, hasLength(2));
     expect(table.columns[0].key, 'productName');
-    expect(table.columns[1].key, 'quantity');
-    expect(table.columns[1].showUnit, isTrue);
-    expect(table.columns[2].key, 'subtotal');
-    expect(table.columns[2].format, 'currency');
+    expect(table.columns[0].label, 'Produk / Jumlah');
+    expect(table.columns[1].key, 'subtotal');
+    expect(table.columns[1].format, 'currency');
+    expect(table.showUnitPrice, isTrue);
     expect(table.showHeader, isTrue);
     expect(table.dividerBefore, isTrue);
     expect(table.dividerAfter, isTrue);
@@ -56,7 +56,7 @@ void main() {
     expect(texts, contains('{{total|currency}}'));
   });
 
-  test('default v5 round-trip JSON mempertahankan showUnit dan format',
+  test('default v5 round-trip JSON mempertahankan dua baris dan subtotal Rupiah',
       () {
     final template = defaultReceiptTemplate(receiptData(_receipt()));
     final json = template.toJson();
@@ -65,8 +65,8 @@ void main() {
     expect(decoded.toJson(), json);
 
     final table = decoded.elements.whereType<ItemsTableElement>().single;
-    expect(table.columns[1].showUnit, isTrue);
-    expect(table.columns[2].format, 'currency');
+    expect(table.showUnitPrice, isTrue);
+    expect(table.columns[1].format, 'currency');
   });
 
   test('items_table lama tanpa properti format tetap valid dan raw', () {
@@ -93,7 +93,7 @@ void main() {
     expect(table.columns[2].format, 'raw');
   });
 
-  test('parser default v5 menampilkan qty+unit dan subtotal Rupiah untuk 1 dan 3 item',
+  test('parser default v5 menampilkan dua baris, qty×harga, dan subtotal Rupiah',
       () {
     final receipt = _receipt();
     final data = receiptData(receipt);
@@ -103,18 +103,21 @@ void main() {
     final one = parser.parse(template, data, items: [
       _item('PERTALITE', 'L', 1.54, 13000, 20000),
     ]);
-    expect(_rowTexts(one), contains('1,54 L'));
+    expect(_rowTexts(one), contains('PERTALITE'));
     expect(_rowTexts(one), contains('Rp 20.000'));
+    expect(_textTexts(one), contains('1,54 L × Rp 13.000'));
 
     final three = parser.parse(template, data, items: [
       _item('PERTALITE', 'L', 2, 10000, 20000),
       _item('PERTAMAX', 'L', 3, 8000, 24000),
       _item('GAS LPG 3KG', 'TABUNG', 1, 15000, 15000),
     ]);
-    expect(_rowTexts(three), contains('1,00 TABUNG'));
     expect(_rowTexts(three), contains('Rp 20.000'));
     expect(_rowTexts(three), contains('Rp 24.000'));
     expect(_rowTexts(three), contains('Rp 15.000'));
+    expect(_textTexts(three), contains('2,00 L × Rp 10.000'));
+    expect(_textTexts(three), contains('3,00 L × Rp 8.000'));
+    expect(_textTexts(three), contains('1,00 TABUNG × Rp 15.000'));
   });
 
   test('sync mengganti default lama, tidak menyentuh custom, dan idempoten',
@@ -222,6 +225,11 @@ ReceiptItem _item(
 List<String> _rowTexts(List<ReceiptOp> ops) => ops
     .whereType<RowOp>()
     .expand((op) => op.columns.map((column) => column.text))
+    .toList();
+
+List<String> _textTexts(List<ReceiptOp> ops) => ops
+    .whereType<TextOp>()
+    .map((op) => op.line.text)
     .toList();
 
 ReceiptTemplate _legacyDefaultTemplate({bool withTlp = true}) {
