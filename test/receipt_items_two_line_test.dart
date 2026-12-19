@@ -193,9 +193,14 @@ void main() {
           .isEmpty,
       isTrue,
     );
-    final row = ops.whereType<RowOp>().first;
-    expect(row.columns.map((column) => column.text), [
+    final rows = ops.whereType<RowOp>();
+    expect(rows.first.columns.map((column) => column.text), [
       'Produk',
+      'Volume',
+      'Subtotal',
+    ]);
+    expect(rows.last.columns.map((column) => column.text), [
+      'PERTALITE',
       '1,54',
       '20000',
     ]);
