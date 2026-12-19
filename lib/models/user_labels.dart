@@ -29,6 +29,17 @@ class UserLabels {
     );
   }
 
+  @override
+  bool operator ==(Object other) {
+    return other is UserLabels &&
+        other.pump == pump &&
+        other.operator == operator &&
+        other.vehicle == vehicle;
+  }
+
+  @override
+  int get hashCode => Object.hash(pump, operator, vehicle);
+
   Map<String, String> toMap() {
     return {
       'label_pump': pump,
