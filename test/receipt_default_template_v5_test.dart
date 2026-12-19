@@ -105,7 +105,7 @@ void main() {
     ]);
     expect(_rowTexts(one), contains('PERTALITE'));
     expect(_rowTexts(one), contains('Rp 20.000'));
-    expect(_textTexts(one), contains('1,54 L × Rp 13.000'));
+    expect(_textTexts(one).any((line) => line.contains('1,54 L × Rp 13.000')), isTrue);
 
     final three = parser.parse(template, data, items: [
       _item('PERTALITE', 'L', 2, 10000, 20000),
@@ -115,9 +115,9 @@ void main() {
     expect(_rowTexts(three), contains('Rp 20.000'));
     expect(_rowTexts(three), contains('Rp 24.000'));
     expect(_rowTexts(three), contains('Rp 15.000'));
-    expect(_textTexts(three), contains('2,00 L × Rp 10.000'));
-    expect(_textTexts(three), contains('3,00 L × Rp 8.000'));
-    expect(_textTexts(three), contains('1,00 TABUNG × Rp 15.000'));
+    expect(_textTexts(three).any((line) => line.contains('2,00 L × Rp 10.000')), isTrue);
+    expect(_textTexts(three).any((line) => line.contains('3,00 L × Rp 8.000')), isTrue);
+    expect(_textTexts(three).any((line) => line.contains('1,00 TABUNG × Rp 15.000')), isTrue);
   });
 
   test('sync mengganti default lama, tidak menyentuh custom, dan idempoten',

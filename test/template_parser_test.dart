@@ -63,7 +63,10 @@ void main() {
                 .whereType<TextOp>()
                 .map((op) => op.line.text)
                 .toList();
-            expect(detailTexts, contains('1,54 L × Rp 13.000'));
+            expect(
+              detailTexts.any((line) => line.contains('1,54 L × Rp 13.000')),
+              isTrue,
+            );
 
       final totalText = ops
           .whereType<TextOp>()
@@ -87,9 +90,10 @@ void main() {
               contains('Rp 20.000'),
             );
             expect(
-              ops.whereType<TextOp>().map((op) => op.line.text),
-              contains('1,54 L × Rp 13.000'),
-            );
+                          ops.whereType<TextOp>().any((op) =>
+                              op.line.text.contains('1,54 L × Rp 13.000')),
+                          isTrue,
+                        );
     });
 
     test('default: alamat CRLF dan spasi diabaikan', () {

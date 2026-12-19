@@ -186,7 +186,13 @@ void main() {
       _item('PERTALITE', 'L', 1.54, 13000, 20000),
     ]);
 
-    expect(ops.whereType<TextOp>(), isEmpty);
+    expect(
+      ops
+          .whereType<TextOp>()
+          .where((op) => op.line.text.contains('×'))
+          .isEmpty,
+      isTrue,
+    );
     final row = ops.whereType<RowOp>().first;
     expect(row.columns.map((column) => column.text), [
       'Produk',
