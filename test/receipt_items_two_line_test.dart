@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:struk_bensin_eceran/models/multi_column.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/models/receipt_item.dart';
 import 'package:struk_bensin_eceran/models/receipt_line.dart';
@@ -100,14 +101,17 @@ void main() {
         RowColumn('GAS LPG 3KG', weight: 6),
         RowColumn('Rp 22.000', weight: 6, align: ReceiptAlign.right),
       ]),
-      TextOp(ReceiptLine('  1,00 Tb × Rp 22.000'), TextSize.normal),
-      RowOp([
+      const TextOp(ReceiptLine('  1,00 Tb × Rp 22.000'), TextSize.normal),
+      const RowOp([
         RowColumn('PERTAMAX', weight: 6),
         RowColumn('Rp 20.000', weight: 6, align: ReceiptAlign.right),
       ]),
-      TextOp(ReceiptLine('  1,14 L × Rp 17.500'), TextSize.normal),
+      const TextOp(ReceiptLine('  1,14 L × Rp 17.500'), TextSize.normal),
       TextOp(ReceiptLine('-' * 32), TextSize.normal),
-      TextOp(ReceiptLine('Rp 42.000', bold: true), TextSize.normal),
+      const TextOp(
+        ReceiptLine('Rp 42.000', bold: true),
+        TextSize.normal,
+      ),
     ], paperWidth: 32);
 
     expect(actual, expected);

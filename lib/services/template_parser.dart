@@ -295,11 +295,10 @@ class TemplateParser {
               }
             }
             if (current.isNotEmpty) lines.add('$indent$current');
-            return lines;
-          }
-        }
+                  return lines;
+                }
 
-        Map<String, String> _dataWithItems(
+                Map<String, String> _dataWithItems(
         Map<String, String> data,
         List<ReceiptItem> items,
       ) {
