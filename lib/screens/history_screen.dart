@@ -11,10 +11,10 @@ import '../utils/history_summary.dart';
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({
     super.key,
-    Future<List<HistorySummary>>? Function()? historyLoader,
-  }) : _historyLoader = historyLoader;
+    Future<List<HistorySummary>> Function()? historyLoader,
+      }) : _historyLoader = historyLoader;
 
-  final Future<List<HistorySummary>>? Function()? _historyLoader;
+      final Future<List<HistorySummary>> Function()? _historyLoader;
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
