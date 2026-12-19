@@ -32,7 +32,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Future<List<HistorySummary>> _loadHistory() async {
     final loader = widget._historyLoader;
-    if (loader != null) return loader();
+    if (loader != null) return await loader();
 
     final receipts = await DatabaseHelper.instance.fetchReceipts();
     final ids = receipts.map((receipt) => receipt.id).whereType<int>().toList();
