@@ -125,7 +125,7 @@ void main() {
 
   test('sanitasi diterapkan pada TextOp dan RowOp', () async {
     final ops = [
-      TextOp(ReceiptLine('Header × footer'), TextSize.normal),
+      const TextOp(ReceiptLine('Header × footer'), TextSize.normal),
       const RowOp([
         RowColumn('A × B', weight: 6),
         RowColumn('Rp 1.000', weight: 6, align: ReceiptAlign.right),
