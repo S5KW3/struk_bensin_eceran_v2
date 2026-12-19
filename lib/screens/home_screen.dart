@@ -563,11 +563,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
                                       labelText: _labels.pump,
-                                      border: OutlineInputBorder(),
-                                    ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Pump No wajib diisi';
+                                      border: const OutlineInputBorder(),
+                                                        ),
+                                                        validator: (value) {
+                                                          if (value == null || value.trim().isEmpty) {
+                                                            return 'Pump No wajib diisi';
                     }
                     return null;
                   },
@@ -629,7 +629,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   decoration: InputDecoration(
                                       labelText: _labels.vehicle,
                                       hintText: 'Kosongkan untuk Not Entered',
-                                      border: OutlineInputBorder(),
+                                                                            border: const OutlineInputBorder(),
                                     ),
                                       key: const Key('vehicle-no'),
                                     ),
@@ -640,9 +640,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                       decoration: InputDecoration(
                                                                               labelText: _labels.operator,
                                                                               hintText: 'Kosongkan bila tidak ada',
-                                                                              border: OutlineInputBorder(),
-                                                                            ),
-                                      key: const Key('operator-field'),
+                                                                              border: const OutlineInputBorder(),
+                                                                                                                    ),
+                                                                                                                    key: const Key('operator-field'),
                                     ),
               ],
             ),
