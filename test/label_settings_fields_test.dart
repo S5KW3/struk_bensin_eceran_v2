@@ -6,7 +6,7 @@ import 'package:struk_bensin_eceran/widgets/label_settings_fields.dart';
 void main() {
   testWidgets('LabelSettingsFields menampilkan label default dan kustom',
       (tester) async {
-    final defaultLabels = const UserLabels();
+    final defaultLabels = UserLabels();
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

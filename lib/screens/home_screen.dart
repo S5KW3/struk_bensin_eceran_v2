@@ -561,10 +561,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 TextFormField(
                   controller: _pumpController,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: _labels.pump,
-                                        border: OutlineInputBorder(),
-                  ),
+                  decoration: InputDecoration(
+                                      labelText: _labels.pump,
+                                      border: OutlineInputBorder(),
+                                    ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Pump No wajib diisi';
@@ -626,22 +626,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 TextFormField(
                   controller: _vehicleController,
                   textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
-                    labelText: _labels.vehicle,
-                                        hintText: 'Kosongkan untuk Not Entered',
-                                        border: OutlineInputBorder(),
-                                      ),
+                  decoration: InputDecoration(
+                                      labelText: _labels.vehicle,
+                                      hintText: 'Kosongkan untuk Not Entered',
+                                      border: OutlineInputBorder(),
+                                    ),
                                       key: const Key('vehicle-no'),
                                     ),
                                     const SizedBox(height: 12),
                                     TextFormField(
                                       controller: _operatorController,
                                       textInputAction: TextInputAction.done,
-                                      decoration: const InputDecoration(
-                                        labelText: _labels.operator,
-                                                                                hintText: 'Kosongkan bila tidak ada',
-                                        border: OutlineInputBorder(),
-                                      ),
+                                      decoration: InputDecoration(
+                                                                              labelText: _labels.operator,
+                                                                              hintText: 'Kosongkan bila tidak ada',
+                                                                              border: OutlineInputBorder(),
+                                                                            ),
                                       key: const Key('operator-field'),
                                     ),
               ],

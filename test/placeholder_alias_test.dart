@@ -4,7 +4,7 @@ import 'package:struk_bensin_eceran/utils/placeholder_formatter.dart';
 void main() {
   group('PlaceholderFormatter alias label', () {
     test('{{table}} menunjuk ke {{pump}}', () {
-      const value = PlaceholderFormatter.resolve(
+      final value = PlaceholderFormatter.resolve(
         key: 'table',
         data: {'pump': 'Meja 1'},
       );
@@ -12,7 +12,7 @@ void main() {
     });
 
     test('{{cashier}} menunjuk ke {{operator}}', () {
-      const value = PlaceholderFormatter.resolve(
+      final value = PlaceholderFormatter.resolve(
         key: 'cashier',
         data: {'operator': 'AMRAN'},
       );
@@ -20,7 +20,7 @@ void main() {
     });
 
     test('{{customer}} menunjuk ke {{vehicle}}', () {
-      const value = PlaceholderFormatter.resolve(
+      final value = PlaceholderFormatter.resolve(
         key: 'customer',
         data: {'vehicle': 'BB 1111 YY'},
       );
