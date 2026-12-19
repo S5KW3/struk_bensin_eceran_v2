@@ -97,7 +97,7 @@ void main() {
         RowColumn('Produk / Jumlah', weight: 6),
         RowColumn('Subtotal', weight: 6, align: ReceiptAlign.right),
       ], bold: true),
-      RowOp([
+      const RowOp([
         RowColumn('GAS LPG 3KG', weight: 6),
         RowColumn('Rp 22.000', weight: 6, align: ReceiptAlign.right),
       ]),
