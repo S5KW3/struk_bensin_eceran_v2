@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 import '../models/multi_column.dart';
 import '../models/receipt_line.dart';
 import '../models/receipt_template.dart';
+import '../utils/print_sanitizer.dart';
 import 'template_parser.dart';
 
 class ReceiptRenderer {
@@ -60,10 +61,10 @@ class ReceiptRenderer {
     final posColumns = [
       for (var index = 0; index < columns.length; index++)
         PosColumn(
-          text: columns[index].text,
-          width: widths[index],
-          styles: styles.copyWith(align: _posAlign(columns[index].align)),
-        ),
+                  text: sanitizePrintText(columns[index].text),
+                  width: widths[index],
+                  styles: styles.copyWith(align: _posAlign(columns[index].align)),
+                ),
     ];
     return generator.row(posColumns);
   }
@@ -113,9 +114,10 @@ class ReceiptRenderer {
         ? base
         : base.copyWith(height: _height(size), width: _width(size));
 
-    final parts = line.text.length <= paperWidth
-        ? <String>[line.text]
-        : wrapReceiptLine(line.text, maxChars: paperWidth);
+    final text = sanitizePrintText(line.text);
+        final parts = text.length <= paperWidth
+            ? <String>[text]
+            : wrapReceiptLine(text, maxChars: paperWidth);
 
     final bytes = <int>[];
     for (final part in parts) {

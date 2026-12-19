@@ -59,6 +59,10 @@ beserta riwayat transaksi di SQLite dan fitur cetak ulang (reprint).
 
 Ekspor/impor template JSON menyimpan gambar/logo sebagai path lokal. Saat template diimpor ke perangkat lain, logo/gambar tidak tampil karena path lokal tidak berpindah. Ini **known limitation**, bukan bug. Solusi yang diusulkan (belum dikerjakan) adalah menyimpan gambar sebagai Base64 di JSON atau membungkus JSON + file gambar dalam paket ZIP.
 
+### Batasan terpasang: nol bergaris pada printer tertentu
+
+Beberapa printer thermal memakai nol bergaris (slashed zero) di font bawaan. Ini **known limitation perangkat**, bukan bug aplikasi. Gunakan self-test/DIP switch printer untuk mengubahnya; aplikasi tidak mengganti font global secara default karena belum terverifikasi dan berisiko mengubah layout.
+
 ### Ekspor Transaksi CSV
 
 Halaman Pengaturan memiliki tombol **Ekspor Transaksi (CSV)**. Semua transaksi diambil dari database dan diurutkan berdasarkan tanggal/waktu. File `transaksi_YYYYMMDD_HHmmss.csv` ditulis di folder Download.

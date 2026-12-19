@@ -53,8 +53,8 @@ void main() {
       'L',
       'L',
       'kg',
-      'tabung',
-    ]);
+            'Tb',
+          ]);
     expect(rows.map((row) => row['is_active'] as int), List.filled(7, 1));
     expect(rows.map((row) => row['sort_order'] as int), [
       0,

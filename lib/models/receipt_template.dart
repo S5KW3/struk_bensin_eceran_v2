@@ -218,6 +218,8 @@ class ItemsTableColumn {
     this.label,
     this.align = ReceiptAlign.left,
     this.weight = 1,
+    this.showUnit = false,
+    this.format = 'raw',
   }) {
     if (key.trim().isEmpty) {
       throw const FormatException(
@@ -227,12 +229,19 @@ class ItemsTableColumn {
     if (weight <= 0) {
       throw const FormatException('Field weight harus angka lebih dari 0.');
     }
+    if (format != 'raw' && format != 'currency') {
+      throw const FormatException(
+        'Field format harus "raw" atau "currency".',
+      );
+    }
   }
 
   final String key;
   final String? label;
   final ReceiptAlign align;
   final double weight;
+  final bool showUnit;
+  final String format;
 
   String get headerLabel =>
       (label == null || label!.trim().isEmpty) ? key : label!;
@@ -242,6 +251,8 @@ class ItemsTableColumn {
         if (label != null) 'label': label,
         'align': align.name,
         'weight': weight,
+        if (showUnit) 'showUnit': true,
+        if (format != 'raw') 'format': format,
       };
 
   factory ItemsTableColumn.fromJson(Map<String, dynamic> json) {
@@ -269,11 +280,18 @@ class ItemsTableColumn {
       throw const FormatException('Field weight harus angka lebih dari 0.');
     }
 
+    final rawFormat = json['format'] ?? 'raw';
+    if (rawFormat is! String || (rawFormat != 'raw' && rawFormat != 'currency')) {
+      throw const FormatException('Field format harus "raw" atau "currency".');
+    }
+
     return ItemsTableColumn(
       key: rawKey.trim(),
       label: label,
       align: _parseAlign(json['align']),
       weight: weight,
+      showUnit: _parseBool(json['showUnit'], false),
+      format: rawFormat,
     );
   }
 }
@@ -289,6 +307,7 @@ class ItemsTableElement extends ReceiptElement {
     this.showHeader = true,
     this.dividerBefore = false,
     this.dividerAfter = false,
+    this.showUnitPrice = false,
     super.align = ReceiptAlign.left,
     super.bold = false,
     super.size = TextSize.normal,
@@ -304,6 +323,7 @@ class ItemsTableElement extends ReceiptElement {
   final bool showHeader;
   final bool dividerBefore;
   final bool dividerAfter;
+  final bool showUnitPrice;
 
   @override
   String get type => 'items_table';
@@ -314,9 +334,10 @@ class ItemsTableElement extends ReceiptElement {
         'content': content,
         'columns': columns.map((column) => column.toJson()).toList(),
         'showHeader': showHeader,
-        'dividerBefore': dividerBefore,
-        'dividerAfter': dividerAfter,
-        'align': align.name,
+                'dividerBefore': dividerBefore,
+                'dividerAfter': dividerAfter,
+                if (showUnitPrice) 'showUnitPrice': true,
+                'align': align.name,
         'bold': bold,
         'size': size.name,
       };
@@ -352,10 +373,11 @@ class ItemsTableElement extends ReceiptElement {
         false,
       ),
       dividerAfter: _parseBool(
-        json['dividerAfter'] ?? json['showDividerAfter'],
-        false,
-      ),
-      align: _parseAlign(json['align']),
+              json['dividerAfter'] ?? json['showDividerAfter'],
+              false,
+            ),
+            showUnitPrice: _parseBool(json['showUnitPrice'], false),
+            align: _parseAlign(json['align']),
       bold: _parseBool(json['bold'], false),
       size: _parseSize(json['size']),
     );

@@ -217,30 +217,42 @@ TextElement _text(ReceiptTemplate template, String content) {
 /// Template default lama dengan header/address/receiptNo (dan opsional Tlp)
 /// center.
 ReceiptTemplate _legacyDefaultTemplate({bool withTlp = true}) {
-  final canonical = defaultReceiptTemplate({
-    'storeName': '{{storeName}}',
-    'storeAddress': '{{storeAddress}}',
-    'storePhone': withTlp ? '081300005000' : '',
-  });
-  const centerContents = {
-    '{{storeName}}',
-    '{{storeAddress}}',
-    'Tlp {{storePhone}}',
-    '{{receiptNo}}',
-  };
-
-  return ReceiptTemplate(
-    paperWidth: canonical.paperWidth,
-    elements: canonical.elements.map((element) {
-      if (element is TextElement && centerContents.contains(element.content)) {
-        return TextElement(
-          element.content,
+  final elements = <ReceiptElement>[
+    const TextElement(
+          '{{storeName}}',
           align: ReceiptAlign.center,
-          bold: element.bold,
-          size: element.size,
-        );
-      }
-      return element;
-    }).toList(),
-  );
+          bold: true,
+        ),
+        const TextElement('{{storeAddress}}', align: ReceiptAlign.center),
+        if (withTlp)
+          const TextElement(
+            'Tlp {{storePhone}}',
+            align: ReceiptAlign.center,
+          ),
+        const SpacerElement('1'),
+        const TextElement('{{dateTime}}', align: ReceiptAlign.left),
+        const TextElement(
+          '{{receiptNo}}',
+          align: ReceiptAlign.center,
+        ),
+        const SpacerElement('1'),
+        const TextElement('{{pump}}', align: ReceiptAlign.left),
+        const TextElement('{{grade}}', align: ReceiptAlign.left),
+        const TextElement('{{volume}}', align: ReceiptAlign.left),
+        const TextElement('{{unitPrice}}', align: ReceiptAlign.left),
+        const TextElement(
+          '{{amount}}',
+          bold: true,
+          align: ReceiptAlign.left,
+        ),
+        const SpacerElement('1'),
+        const TextElement('{{vehicle}}', align: ReceiptAlign.left),
+        const SpacerElement('1'),
+        const TextElement(
+          'Terima kasih dan selamat jalan',
+          align: ReceiptAlign.center,
+        ),
+  ];
+
+  return ReceiptTemplate(paperWidth: 32, elements: elements);
 }

@@ -148,34 +148,107 @@ class TemplateParser {
       }
 
       if (element.showHeader) {
-        ops.add(RowOp(
-          [
-            for (final column in element.columns)
-              RowColumn(
-                column.headerLabel,
-                align: column.align,
-                weight: column.weight,
-              ),
-          ],
-          bold: true,
-          size: element.size,
-        ));
-      }
+              if (element.showUnitPrice) {
+                final productColumn = _columnByKey(
+                  element.columns,
+                  'productName',
+                  fallback: element.columns.first,
+                );
+                final subtotalColumn = _columnByKey(
+                  element.columns,
+                  'subtotal',
+                  fallback: element.columns.last,
+                );
+                ops.add(RowOp(
+                  [
+                    RowColumn(
+                      productColumn.headerLabel,
+                      align: productColumn.align,
+                      weight: productColumn.weight,
+                    ),
+                    RowColumn(
+                      subtotalColumn.headerLabel,
+                      align: subtotalColumn.align,
+                      weight: subtotalColumn.weight,
+                    ),
+                  ],
+                  bold: true,
+                  size: element.size,
+                ));
+              } else {
+                ops.add(RowOp(
+                  [
+                    for (final column in element.columns)
+                      RowColumn(
+                        column.headerLabel,
+                        align: column.align,
+                        weight: column.weight,
+                      ),
+                  ],
+                  bold: true,
+                  size: element.size,
+                ));
+              }
+            }
 
-      for (final item in rows) {
-        ops.add(RowOp(
-          [
-            for (final column in element.columns)
-              RowColumn(
-                _resolveCell(column.key, item, data),
-                align: column.align,
-                weight: column.weight,
-              ),
-          ],
-          bold: element.bold,
-          size: element.size,
-        ));
-      }
+            for (final item in rows) {
+              if (element.showUnitPrice) {
+                final productColumn = _columnByKey(
+                  element.columns,
+                  'productName',
+                  fallback: element.columns.first,
+                );
+                final subtotalColumn = _columnByKey(
+                  element.columns,
+                  'subtotal',
+                  fallback: element.columns.last,
+                );
+                ops.add(RowOp(
+                  [
+                    RowColumn(
+                      _resolveCell(
+                        productColumn.key,
+                        item,
+                        data,
+                        column: productColumn,
+                      ),
+                      align: productColumn.align,
+                      weight: productColumn.weight,
+                    ),
+                    RowColumn(
+                      _resolveCell(
+                        subtotalColumn.key,
+                        item,
+                        data,
+                        column: subtotalColumn,
+                      ),
+                      align: subtotalColumn.align,
+                      weight: subtotalColumn.weight,
+                    ),
+                  ],
+                  bold: element.bold,
+                  size: element.size,
+                ));
+                final detail = '  ${_formatQuantity(item.quantity)} '
+                    '${item.unit} × ${formatRupiah(item.unitPrice)}';
+                for (final line in _wrapTwoLineDetail(detail, paperWidth)) {
+                  ops.add(TextOp(ReceiptLine(line), element.size));
+                }
+              } else {
+                ops.add(RowOp(
+                  [
+                    for (final column in element.columns)
+                      RowColumn(
+                        _resolveCell(column.key, item, data, column: column),
+                        align: column.align,
+                        weight: column.weight,
+                      ),
+                  ],
+                  bold: element.bold,
+                  size: element.size,
+                ));
+              }
+            }
 
       if (element.dividerAfter) {
         ops.add(TextOp(
@@ -185,9 +258,47 @@ class TemplateParser {
       }
 
       return ops;
-    }
+          }
 
-    Map<String, String> _dataWithItems(
+          ItemsTableColumn _columnByKey(
+            List<ItemsTableColumn> columns,
+            String key, {
+            required ItemsTableColumn fallback,
+          }) {
+            for (final column in columns) {
+              if (column.key == key) return column;
+            }
+            return fallback;
+          }
+
+          List<String> _wrapTwoLineDetail(String text, int paperWidth) {
+            const indent = '  ';
+            final maxChars = paperWidth - indent.length;
+            if (maxChars <= 0) return [indent + text];
+
+            final lines = <String>[];
+            var current = '';
+            for (final word in text.split(' ')) {
+              if (word.isEmpty) continue;
+              if (current.isEmpty) {
+                current = word;
+              } else if (current.length + 1 + word.length <= maxChars) {
+                current = '$current $word';
+              } else {
+                lines.add('$indent$current');
+                current = word;
+              }
+
+              while (current.length > maxChars) {
+                lines.add('$indent${current.substring(0, maxChars)}');
+                current = current.substring(maxChars);
+              }
+            }
+            if (current.isNotEmpty) lines.add('$indent$current');
+                  return lines;
+                }
+
+                Map<String, String> _dataWithItems(
         Map<String, String> data,
         List<ReceiptItem> items,
       ) {
@@ -222,42 +333,53 @@ class TemplateParser {
       );
     }
 
-    String _resolveCell(String key, ReceiptItem item, Map<String, String> data) {
-      switch (key.trim()) {
-        case 'productName':
-        case 'product_name':
-        case 'name':
-          return item.productName;
-        case 'quantity':
-        case 'qty':
-        case 'volume':
-          return _formatQuantity(item.quantity);
-        case 'quantityUnit':
-        case 'quantity_unit':
-          return '${_formatQuantity(item.quantity)} ${item.unit}';
-        case 'unit':
-        case 'satuan':
-          return item.unit;
-        case 'unitPrice':
-        case 'unit_price':
-        case 'price':
-          return '${item.unitPrice}';
-        case 'unitPriceCurrency':
-        case 'unit_price_currency':
-          return formatRupiah(item.unitPrice);
-        case 'subtotal':
-        case 'amount':
-          return '${item.subtotal}';
-        case 'subtotalCurrency':
-        case 'subtotal_currency':
-        case 'amountCurrency':
-          return formatRupiah(item.subtotal);
-        case 'total':
-          return data['total'] ?? '${item.subtotal}';
-        default:
-          return data[key] ?? '';
-      }
-    }
+    String _resolveCell(
+          String key,
+          ReceiptItem item,
+          Map<String, String> data, {
+          ItemsTableColumn? column,
+        }) {
+          final effectiveFormat = column?.format ?? 'raw';
+          final effectiveShowUnit = column?.showUnit ?? false;
+
+          switch (key.trim()) {
+            case 'productName':
+            case 'product_name':
+            case 'name':
+              return item.productName;
+            case 'quantity':
+            case 'qty':
+            case 'volume':
+              final value = _formatQuantity(item.quantity);
+              return effectiveShowUnit ? '$value ${item.unit}' : value;
+            case 'quantityUnit':
+            case 'quantity_unit':
+              return '${_formatQuantity(item.quantity)} ${item.unit}';
+            case 'unit':
+            case 'satuan':
+              return item.unit;
+            case 'unitPrice':
+            case 'unit_price':
+            case 'price':
+              return '${item.unitPrice}';
+            case 'unitPriceCurrency':
+            case 'unit_price_currency':
+              return formatRupiah(item.unitPrice);
+            case 'subtotal':
+            case 'amount':
+              return effectiveFormat == 'currency'
+                  ? formatRupiah(item.subtotal)
+                  : '${item.subtotal}';
+            case 'subtotalCurrency':
+            case 'subtotal_currency':
+            case 'amountCurrency':
+              return formatRupiah(item.subtotal);
+            case 'total':
+              return data['total'] ?? '${item.subtotal}';
+            default:
+              return data[key] ?? '';
+          }
+        }
 
     String _formatQuantity(double value) =>
         value.toStringAsFixed(2).replaceAll('.', ',');

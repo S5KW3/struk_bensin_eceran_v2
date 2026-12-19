@@ -1,12 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:struk_bensin_eceran/models/multi_column.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
-import 'package:struk_bensin_eceran/models/receipt_line.dart';
 import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/services/default_receipt_template.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
-
-import 'default_template_expected.dart';
 
 Receipt _receipt({
   String storeName = 'SPBU MINI 47-42100',
@@ -38,63 +35,68 @@ Receipt _receipt({
     );
   }
 
-List<(String, bool, bool)> _describe(List<ReceiptLine> lines) =>
-    [for (final line in lines) (line.text, line.bold, line.center)];
-
-List<ReceiptLine> _opsToLines(List<ReceiptOp> ops) {
-  final result = <ReceiptLine>[];
-  for (final op in ops) {
-    switch (op) {
-      case TextOp(:final line):
-        result.add(line);
-      case SpacerOp(:final lines):
-        for (var i = 0; i < lines; i++) {
-          result.add(const ReceiptLine(''));
-        }
-      case QrOp():
-              fail('Template default tidak boleh memuat QR.');
-            case ImageOp():
-                          fail('Template default tidak boleh memuat gambar.');
-                      case RowOp():
-                        fail('Template default tidak boleh memuat baris multi-kolom.');
-                      }
-  }
-  return result;
-}
-
 void main() {
   const parser = TemplateParser();
 
-  test('default: baris TextOp identik dengan buildReceiptLines lama', () {
-    final receipt = _receipt();
-    final data = receiptData(receipt);
-    final template = defaultReceiptTemplate(data);
-    final ops = parser.parse(template, data);
+  test('default: memuat items_table, qty dengan satuan, dan subtotal Rupiah',
+        () {
+      final receipt = _receipt();
+      final data = receiptData(receipt);
+      final ops = parser.parse(defaultReceiptTemplate(data), data);
 
-    final parsedLines = _opsToLines(ops);
-    final legacyLines = defaultReceiptLines(receipt);
+      final header = ops.whereType<RowOp>().first.columns;
+            expect(header.map((column) => column.text), [
+              'Produk / Jumlah',
+              'Subtotal',
+            ]);
 
-    expect(parsedLines, hasLength(17));
-    expect(_describe(parsedLines), _describe(legacyLines));
-    expect(
-      ops.whereType<TextOp>().every((op) => op.size == TextSize.normal),
-      isTrue,
-    );
-  });
+            final itemRows = ops
+                .whereType<RowOp>()
+                .where((op) => op.columns.any((column) => column.text == 'PERTALITE'));
+            expect(itemRows, hasLength(1));
+            expect(
+              itemRows.single.columns.map((column) => column.text),
+              ['PERTALITE', 'Rp 20.000'],
+            );
 
-  test('default: tanpa telepon dan alamat satu baris tetap identik', () {
-    final receipt = _receipt(storeAddress: 'Jl. Contoh', storePhone: '');
-    final data = receiptData(receipt);
-    final ops = parser.parse(defaultReceiptTemplate(data), data);
+            final detailTexts = ops
+                .whereType<TextOp>()
+                .map((op) => op.line.text)
+                .toList();
+            expect(
+              detailTexts.any((line) => line.contains('1,54 L × Rp 13.000')),
+              isTrue,
+            );
 
-    final parsedLines = _opsToLines(ops);
-    final legacyLines = defaultReceiptLines(receipt);
+      final totalText = ops
+          .whereType<TextOp>()
+          .map((op) => op.line.text)
+          .where((text) => text == 'Rp 20.000');
+      expect(totalText, isNotEmpty);
+    });
 
-    expect(parsedLines, hasLength(15));
-    expect(_describe(parsedLines), _describe(legacyLines));
-  });
+    test('default: tanpa telepon tidak memuat baris Tlp dan tetap tabel',
+        () {
+      final receipt = _receipt(storeAddress: 'Jl. Contoh', storePhone: '');
+      final data = receiptData(receipt);
+      final ops = parser.parse(defaultReceiptTemplate(data), data);
 
-  test('default: alamat CRLF dan spasi diabaikan sama dengan legacy', () {
+      expect(
+        ops.whereType<TextOp>().map((op) => op.line.text),
+        isNot(contains('Tlp ')),
+      );
+      expect(
+              ops.whereType<RowOp>().expand((op) => op.columns.map((c) => c.text)),
+              contains('Rp 20.000'),
+            );
+            expect(
+                          ops.whereType<TextOp>().any((op) =>
+                              op.line.text.contains('1,54 L × Rp 13.000')),
+                          isTrue,
+                        );
+    });
+
+    test('default: alamat CRLF dan spasi diabaikan', () {
     final receipt = _receipt(
       storeAddress: 'Baris 1\r\n\r\nBaris 2\r\n',
       storePhone: '081234567890',
@@ -102,10 +104,15 @@ void main() {
     final data = receiptData(receipt);
     final ops = parser.parse(defaultReceiptTemplate(data), data);
 
-    final parsedLines = _opsToLines(ops);
-    final legacyLines = defaultReceiptLines(receipt);
-
-    expect(_describe(parsedLines), _describe(legacyLines));
+    final texts = ops
+        .whereType<TextOp>()
+        .expand((op) => op.line.text.split('\n'))
+        .where((text) => text.isNotEmpty)
+        .toList();
+    expect(texts, contains('Baris 1'));
+    expect(texts, contains('Baris 2'));
+    expect(texts.where((text) => text == 'Baris 1'), hasLength(1));
+    expect(texts.where((text) => text == 'Baris 2'), hasLength(1));
   });
 
   test('placeholder dan alamat multiline', () {
