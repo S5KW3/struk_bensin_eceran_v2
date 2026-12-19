@@ -103,12 +103,12 @@ void main() {
         RowColumn('GAS LPG 3KG', weight: 6),
         RowColumn('Rp 22.000', weight: 6, align: ReceiptAlign.right),
       ]),
-      const TextOp(ReceiptLine('  1,00 Tb × Rp 22.000'), TextSize.normal),
+      const TextOp(ReceiptLine('  1,00 Tb x Rp 22.000'), TextSize.normal),
       const RowOp([
         RowColumn('PERTAMAX', weight: 6),
         RowColumn('Rp 20.000', weight: 6, align: ReceiptAlign.right),
       ]),
-      const TextOp(ReceiptLine('  1,14 L × Rp 17.500'), TextSize.normal),
+      const TextOp(ReceiptLine('  1,14 L x Rp 17.500'), TextSize.normal),
       TextOp(ReceiptLine('-' * 32), TextSize.normal),
       const TextOp(
         ReceiptLine('Rp 42.000', bold: true),
@@ -117,6 +117,26 @@ void main() {
     ], paperWidth: 32);
 
     expect(actual, expected);
+
+    final printable = String.fromCharCodes(actual);
+    expect(printable, contains('1,00 Tb x Rp 22.000'));
+    expect(printable, contains('1,14 L x Rp 17.500'));
+  });
+
+  test('sanitasi diterapkan pada TextOp dan RowOp', () async {
+    final ops = [
+      TextOp(ReceiptLine('Header × footer'), TextSize.normal),
+      const RowOp([
+        RowColumn('A × B', weight: 6),
+        RowColumn('Rp 1.000', weight: 6, align: ReceiptAlign.right),
+      ]),
+    ];
+
+    final bytes = await renderer.render(ops, paperWidth: 32);
+    final printable = String.fromCharCodes(bytes);
+
+    expect(printable, contains('Header x footer'));
+    expect(printable, contains('A x B'));
   });
 
   test('wrap dua baris tidak memotong kata lama "tabung"', () async {
