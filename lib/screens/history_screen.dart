@@ -2,30 +2,48 @@ import 'package:flutter/material.dart';
 
 import '../data/database_helper.dart';
 import '../models/receipt.dart';
+import '../models/receipt_item.dart';
 import '../services/receipt_builder.dart';
 import '../services/receipt_template_resolver.dart';
 import '../services/thermal_printer.dart';
-import '../utils/format.dart';
+import '../utils/history_summary.dart';
 
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key});
+  const HistoryScreen({
+    super.key,
+    Future<List<HistorySummary>>? Function()? historyLoader,
+  }) : _historyLoader = historyLoader;
+
+  final Future<List<HistorySummary>>? Function()? _historyLoader;
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  late Future<List<Receipt>> _future;
+  late Future<List<HistorySummary>> _future;
   bool _isReprinting = false;
 
   @override
   void initState() {
     super.initState();
-    _future = DatabaseHelper.instance.fetchReceipts();
+    _future = _loadHistory();
+  }
+
+  Future<List<HistorySummary>> _loadHistory() async {
+    final loader = widget._historyLoader;
+    if (loader != null) return loader();
+
+    final receipts = await DatabaseHelper.instance.fetchReceipts();
+    final ids = receipts.map((receipt) => receipt.id).whereType<int>().toList();
+    final items = ids.isEmpty
+        ? const <ReceiptItem>[]
+        : await DatabaseHelper.instance.fetchItemsForReceipts(ids);
+    return buildHistorySummaries(receipts, items);
   }
 
   Future<void> _refresh() async {
-    final future = DatabaseHelper.instance.fetchReceipts();
+    final future = _loadHistory();
     setState(() {
       _future = future;
     });
@@ -115,7 +133,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Riwayat Transaksi')),
-      body: FutureBuilder<List<Receipt>>(
+      body: FutureBuilder<List<HistorySummary>>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -141,62 +159,60 @@ class _HistoryScreenState extends State<HistoryScreen> {
             );
           }
 
-          final receipts = snapshot.data ?? const <Receipt>[];
-          if (receipts.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.receipt_long, size: 64),
-                    SizedBox(height: 12),
-                    Text('Belum ada transaksi.'),
-                    SizedBox(height: 4),
-                    Text(
-                      'Transaksi yang dicetak akan tersimpan di sini.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
+          final summaries = snapshot.data ?? const <HistorySummary>[];
+                    if (summaries.isEmpty) {
+                      return const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.receipt_long, size: 64),
+                              SizedBox(height: 12),
+                              Text('Belum ada transaksi.'),
+                              SizedBox(height: 4),
+                              Text(
+                                'Transaksi yang dicetak akan tersimpan di sini.',
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
 
           return RefreshIndicator(
             onRefresh: _refresh,
             child: ListView.separated(
-              itemCount: receipts.length,
+              itemCount: summaries.length,
               separatorBuilder: (_, __) => const Divider(height: 1),
               itemBuilder: (context, index) {
-                final receipt = receipts[index];
-                return ListTile(
-                  title: Text(
-                    '${receipt.receiptNo} · ${receipt.formattedCreatedAt}',
-                  ),
-                  subtitle: Text(
-                    '${receipt.storeName}\n'
-                    '${receipt.grade} · ${formatVolume(receipt.volume)} L · '
-                    '${formatRupiah(receipt.amount)}'
-                    '${receipt.vehicleNo.trim().isEmpty ? '' : ' · ${receipt.vehicleDisplay}'}',
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        onPressed: _isReprinting ? null : () => _reprint(receipt),
-                        tooltip: _isReprinting ? 'Mencetak...' : 'Cetak ulang',
-                        icon: Icon(_isReprinting ? Icons.sync : Icons.print),
-                      ),
-                      IconButton(
-                        onPressed: () => _delete(receipt),
-                        tooltip: 'Hapus',
-                        icon: const Icon(Icons.delete_outline),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                              final summary = summaries[index];
+                              final receipt = summary.receipt;
+                              return ListTile(
+                                title: Text(
+                                  '${receipt.receiptNo} · ${receipt.formattedCreatedAt}',
+                                ),
+                                subtitle: Text(summary.line),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      onPressed: _isReprinting
+                                          ? null
+                                          : () => _reprint(receipt),
+                                      tooltip: _isReprinting ? 'Mencetak...' : 'Cetak ulang',
+                                      icon: Icon(_isReprinting ? Icons.sync : Icons.print),
+                                    ),
+                                    IconButton(
+                                      onPressed: () => _delete(receipt),
+                                      tooltip: 'Hapus',
+                                      icon: const Icon(Icons.delete_outline),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
             ),
           );
         },
