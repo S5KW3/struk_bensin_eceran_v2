@@ -22,10 +22,42 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey('placeholder-picker-1')),
-      findsOneWidget,
-    );
-    expect(find.textContaining('Untuk format tanggal dan jam'), findsNWidgets(2));
+          find.byKey(const ValueKey('placeholder-picker-1')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Untuk format tanggal dan jam'), findsNWidgets(2));
+
+        for (final alias in const ['{{table}}', '{{cashier}}', '{{customer}}']) {
+          expect(
+            find.descendant(
+              of: find.byKey(const ValueKey('placeholder-picker-0')),
+              matching: find.widgetWithText(ActionChip, alias),
+            ),
+            findsOneWidget,
+            reason: 'alias $alias hilang di kolom 1',
+          );
+          expect(
+            find.descendant(
+              of: find.byKey(const ValueKey('placeholder-picker-1')),
+              matching: find.widgetWithText(ActionChip, alias),
+            ),
+            findsOneWidget,
+            reason: 'alias $alias hilang di kolom 2',
+          );
+        }
+
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const ValueKey('placeholder-picker-0')),
+            matching: find.widgetWithText(ActionChip, '{{table}}'),
+          ),
+        );
+        await tester.pump();
+
+        expect(
+          tester.widget<TextField>(find.byType(TextField).at(0)).controller?.text,
+          contains('{{table}}'),
+        );
 
     await tester.tap(
       find.descendant(
@@ -88,5 +120,35 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Untuk format tanggal dan jam'), findsNWidgets(3));
-  });
-}
+
+        for (final alias in const ['{{table}}', '{{cashier}}', '{{customer}}']) {
+          for (final column in const [0, 1, 2]) {
+            expect(
+              find.descendant(
+                of: find.byKey(ValueKey('placeholder-picker-$column')),
+                matching: find.widgetWithText(ActionChip, alias),
+              ),
+              findsOneWidget,
+              reason: 'alias $alias hilang di kolom ${column + 1}',
+            );
+          }
+        }
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('placeholder-picker-2')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const ValueKey('placeholder-picker-2')),
+            matching: find.widgetWithText(ActionChip, '{{customer}}'),
+          ),
+        );
+        await tester.pump();
+
+        expect(
+                  tester.widget<TextField>(find.byType(TextField).at(2)).controller?.text,
+                  contains('{{customer}}'),
+                );
+          });
+        }

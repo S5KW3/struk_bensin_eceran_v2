@@ -8,11 +8,13 @@ import '../models/app_settings.dart';
 import '../models/cart.dart';
 import '../models/product.dart';
 import '../models/receipt.dart';
+import '../models/user_labels.dart';
 import '../services/product_repository.dart';
 import '../services/receipt_builder.dart';
 import '../services/receipt_template_resolver.dart';
 import '../services/checkout_submission.dart';
 import '../services/thermal_printer.dart';
+import '../services/user_labels_store.dart';
 import '../utils/format.dart';
 import '../utils/receipt_no.dart';
 import '../widgets/cart_entry_form.dart';
@@ -42,7 +44,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final TextEditingController _operatorController = TextEditingController();
     final TextEditingController _customGradeController = TextEditingController();
 
-  AppSettings _settings = const AppSettings();
+      AppSettings _settings = const AppSettings();
+      UserLabels _labels = const UserLabels();
   DateTime _now = DateTime.now();
   DateTime _selectedDateTime = DateTime.now();
   String _lastReceiptNo = '000000';
@@ -79,13 +82,15 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _load() async {
     final db = await _db.database;
     final settings = await _db.readSettings();
-    final last = await _db.lastReceiptNumber();
-    final products = await ProductRepository(db).getActiveProducts();
-    if (!mounted) return;
+        final labels = await const UserLabelsStore().load();
+        final last = await _db.lastReceiptNumber();
+        final products = await ProductRepository(db).getActiveProducts();
+        if (!mounted) return;
 
-    setState(() {
-      _settings = settings;
-      _storeNameController.text = settings.storeName;
+        setState(() {
+          _settings = settings;
+          _labels = labels;
+          _storeNameController.text = settings.storeName;
       _storeAddressController.text = settings.storeAddress;
       _storePhoneController.text = settings.storePhone;
       _lastReceiptNo = last;
@@ -101,12 +106,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _refreshFromSettings() async {
     final settings = await _db.readSettings();
-    final last = await _db.lastReceiptNumber();
-    if (!mounted) return;
+        final labels = await const UserLabelsStore().load();
+        final last = await _db.lastReceiptNumber();
+        if (!mounted) return;
 
-    setState(() {
-      _settings = settings;
-      _storeNameController.text = settings.storeName;
+        setState(() {
+          _settings = settings;
+          _labels = labels;
+          _storeNameController.text = settings.storeName;
       _storeAddressController.text = settings.storeAddress;
       _storePhoneController.text = settings.storePhone;
       _lastReceiptNo = last;
@@ -554,13 +561,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 TextFormField(
                   controller: _pumpController,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Pump No',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Pump No wajib diisi';
+                  decoration: InputDecoration(
+                                      labelText: _labels.pump,
+                                      border: const OutlineInputBorder(),
+                                                        ),
+                                                        validator: (value) {
+                                                          if (value == null || value.trim().isEmpty) {
+                                                            return 'Pump No wajib diisi';
                     }
                     return null;
                   },
@@ -619,23 +626,23 @@ class _HomeScreenState extends State<HomeScreen> {
                 TextFormField(
                   controller: _vehicleController,
                   textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
-                    labelText: 'Vehicle No',
-                    hintText: 'Kosongkan untuk Not Entered',
-                                        border: OutlineInputBorder(),
-                                      ),
+                  decoration: InputDecoration(
+                                      labelText: _labels.vehicle,
+                                      hintText: 'Kosongkan untuk Not Entered',
+                                                                            border: const OutlineInputBorder(),
+                                    ),
                                       key: const Key('vehicle-no'),
                                     ),
                                     const SizedBox(height: 12),
                                     TextFormField(
                                       controller: _operatorController,
                                       textInputAction: TextInputAction.done,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Operator',
-                                        hintText: 'Kosongkan bila tidak ada',
-                                        border: OutlineInputBorder(),
-                                      ),
-                                      key: const Key('operator-field'),
+                                      decoration: InputDecoration(
+                                                                              labelText: _labels.operator,
+                                                                              hintText: 'Kosongkan bila tidak ada',
+                                                                              border: const OutlineInputBorder(),
+                                                                                                                    ),
+                                                                                                                    key: const Key('operator-field'),
                                     ),
               ],
             ),

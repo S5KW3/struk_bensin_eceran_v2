@@ -72,7 +72,27 @@ Halaman Pengaturan memiliki tombol **Ekspor Transaksi (CSV)**. Semua transaksi d
 - Tanggal `dd/MM/yyyy`, waktu `HH:mm`, dan volume dua desimal.
 - Nilai yang memuat koma, kutip, atau newline di-escape dengan tanda kutip ganda.
 - Bila tidak ada data, aplikasi menampilkan "Belum ada data untuk diekspor" dan tidak membuat file kosong.
-- Kolom Kendaraan memakai `vehicle_no` dan bisa kosong bila tidak diisi. Operator belum disimpan di tabel `receipts`, sehingga kolomnya selalu kosong sampai skema `receipts` diperluas.
+- Kolom Kendaraan memakai `vehicle_no`; Operator memakai kolom `operator`.
+
+### Label Struk (kasir umum)
+
+Pola kertas bensin (pompa) dapat dipakai sebagai kasir umum: Pompa/Meja,
+Operator/Kasir, dan Nopol/Pembeli. Label ini tidak mengubah skema database
+(tetap v5) dan tidak mengubah header CSV.
+
+- Halaman **Pengaturan → Label Struk** memakai 3 field teks dan tombol
+  **Simpan Pengaturan**. Nilai disimpan di `SharedPreferences`:
+  `label_pump` (default `Pompa/Meja`), `label_operator` (default
+  `Operator/Kasir`), dan `label_vehicle` (default `Nopol/Pembeli`).
+- Form halaman utama memakai label tersebut untuk field pompa, operator, dan
+  kendaraan.
+- Placeholder template tetap `{{pump}}`, `{{operator}}`, dan `{{vehicle}}`.
+  Alias berikut juga diparse dan menunjuk ke field yang sama:
+  `{{table}}` → `{{pump}}`, `{{cashier}}` → `{{operator}}`, dan
+  `{{customer}}` → `{{vehicle}}`. Placeholder lama tetap berfungsi.
+- Ekspor/impor CSV tetap memakai header kanonik `Pompa`, `Operator`,
+  dan `Kendaraan`, sehingga laporan konsisten meski label yang ditampilkan
+  berubah.
 
 ## Parser template struk
 
