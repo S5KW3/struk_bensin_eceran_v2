@@ -49,6 +49,9 @@ jobs:
         run: flutter analyze
 
 
+      - name: Debug debt test
+        run: timeout 30s flutter test test/debt_list_screen_test.dart --reporter expanded
+
       - name: Test
         run: flutter test
 

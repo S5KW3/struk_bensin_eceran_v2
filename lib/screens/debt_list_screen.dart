@@ -155,6 +155,7 @@ class _DebtCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    debugPrint('DEBUG debt card build start');
     final customer = _customerName(receipt);
     return Card(
       child: Padding(
@@ -220,6 +221,7 @@ class _DebtCard extends StatelessWidget {
         ),
       ),
     );
+    debugPrint('DEBUG debt card build done');
   }
 
   static String _customerName(Receipt receipt) {
