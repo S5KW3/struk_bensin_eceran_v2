@@ -84,8 +84,8 @@ class _DebtListScreenState extends State<DebtListScreen> {
       0,
       (sum, receipt) => sum + receipt.amountDue,
     );
-
-    return Scaffold(
+    debugPrint('DEBUG build remaining=$remaining');
+    final content = Scaffold(
       appBar: AppBar(title: const Text('Daftar Utang')),
       body: _loading
           ? const Center(child: Text('Memuat daftar utang...'))
@@ -139,6 +139,7 @@ class _DebtListScreenState extends State<DebtListScreen> {
             ),
     );
     debugPrint('DEBUG build done');
+    return content;
   }
 }
 
