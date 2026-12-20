@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/screens/debt_list_screen.dart';
@@ -19,7 +18,7 @@ Future<void> _pumpUntil(
 }
 
 class _FakeDebtRepository extends DebtRepository {
-  _FakeDebtRepository(Database db, this._debts) : super(db);
+  _FakeDebtRepository(super.db, this._debts);
 
   final List<Receipt> _debts;
 
@@ -100,7 +99,7 @@ void main() {
     expect(find.text('Ani'), findsOneWidget);
     expect(find.text('Citra'), findsNothing);
 
-    await tester.tap(find.byKey(ValueKey('mark-paid-1')));
+    await tester.tap(find.byKey(const ValueKey('mark-paid-1')));
     await _pumpUntil(
       tester,
       () => find.text('Budi').evaluate().isEmpty,
