@@ -75,6 +75,7 @@ void main() {
     );
 
     final repository = _FakeDebtRepository(db, [budi, ani, citra]);
+    await db.close();
     final initial = [budi, ani];
 
     debugPrint('DEBUG test before pumpWidget');
