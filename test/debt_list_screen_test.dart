@@ -11,6 +11,20 @@ import 'package:struk_bensin_eceran/screens/debt_list_screen.dart';
 import 'package:struk_bensin_eceran/services/debt_repository.dart';
 import 'package:struk_bensin_eceran/services/receipt_writer.dart';
 
+Future<void> _pumpUntil(
+  WidgetTester tester,
+  bool Function() condition, {
+  Duration timeout = const Duration(seconds: 5),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(deadline)) {
+    await tester.pump(const Duration(milliseconds: 100));
+    if (condition()) return;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+  fail('Timeout menunggu kondisi widget');
+}
+
 void main() {
   setUpAll(sqfliteFfiInit);
 
@@ -72,14 +86,20 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(home: DebtListScreen(repository: DebtRepository(db))),
       );
-      await tester.pumpAndSettle();
+      await _pumpUntil(
+        tester,
+        () => find.byType(CircularProgressIndicator).evaluate().isEmpty,
+      );
 
       expect(find.text('Budi'), findsOneWidget);
       expect(find.text('Ani'), findsOneWidget);
       expect(find.text('Citra'), findsNothing);
 
       await tester.tap(find.byKey(ValueKey('mark-paid-$partialId')));
-      await tester.pumpAndSettle();
+      await _pumpUntil(
+        tester,
+        () => find.text('Budi').evaluate().isEmpty,
+      );
 
       expect(find.text('Budi'), findsNothing);
       expect(find.text('Ani'), findsOneWidget);
