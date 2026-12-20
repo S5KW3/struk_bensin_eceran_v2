@@ -221,7 +221,6 @@ class _DebtCard extends StatelessWidget {
         ),
       ),
     );
-    debugPrint('DEBUG debt card build done');
   }
 
   static String _customerName(Receipt receipt) {
