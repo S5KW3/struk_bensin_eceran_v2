@@ -15,6 +15,7 @@ class DebtRepository implements DebtDataSource {
 
   final Database _db;
 
+  @override
   Future<List<Receipt>> outstanding() async {
     final rows = await _db.query(
       'receipts',
@@ -28,6 +29,7 @@ class DebtRepository implements DebtDataSource {
   ///
   /// Total dihitung ulang dari `receipt_items`; jika transaksi tidak punya
   /// item (data lama), memakai `receipts.amount`.
+  @override
   Future<void> markPaid(int receiptId) async {
     final rows = await _db.rawQuery(
       '''
