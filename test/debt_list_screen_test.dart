@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/screens/debt_list_screen.dart';
-import 'package:struk_bensin_eceran/services/debt_repository.dart';
 
-class _FakeDebtRepository extends DebtRepository {
-  _FakeDebtRepository(super.db, this._debts);
+class _FakeDebtRepository implements DebtDataSource {
+  _FakeDebtRepository(this._debts);
 
   final List<Receipt> _debts;
 
@@ -36,13 +34,8 @@ class _FakeDebtRepository extends DebtRepository {
 }
 
 void main() {
-  setUpAll(sqfliteFfiInit);
-
   testWidgets('Daftar Utang menandai lunas dan menghilangkan baris',
       (tester) async {
-    final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
-    addTearDown(() => db.close());
-
     final budi = _receipt(
       id: 1,
       receiptNo: '000001',
@@ -74,8 +67,7 @@ void main() {
       createdAt: DateTime(2026, 12, 20, 11, 0),
     );
 
-    final repository = _FakeDebtRepository(db, [budi, ani, citra]);
-    await db.close();
+    final repository = _FakeDebtRepository([budi, ani, citra]);
     final initial = [budi, ani];
 
     debugPrint('DEBUG test before pumpWidget');

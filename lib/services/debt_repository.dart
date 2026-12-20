@@ -2,8 +2,15 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/receipt.dart';
 
+/// Sumber data transaksi yang belum lunas.
+abstract class DebtDataSource {
+  Future<List<Receipt>> outstanding();
+
+  Future<void> markPaid(int receiptId);
+}
+
 /// Transaksi yang belum lunas dan cara menandainya lunas.
-class DebtRepository {
+class DebtRepository implements DebtDataSource {
   DebtRepository(this._db);
 
   final Database _db;

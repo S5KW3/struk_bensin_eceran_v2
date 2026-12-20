@@ -11,7 +11,7 @@ class DebtListScreen extends StatefulWidget {
     this.initialDebts,
   });
 
-  final DebtRepository repository;
+  final DebtDataSource repository;
   final List<Receipt>? initialDebts;
 
   @override
