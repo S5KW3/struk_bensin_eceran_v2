@@ -21,20 +21,26 @@ class PlaceholderPicker extends StatelessWidget {
   final String helperText;
 
   static const List<String> placeholders = [
-    '{{storeName}}',
-    '{{storeAddress}}',
-    '{{storePhone}}',
-    '{{dateTime}}',
-    '{{receiptNo}}',
-    '{{pump}}',
-    '{{grade}}',
-    '{{volume}}',
-    '{{unitPrice}}',
-    '{{amount}}',
-    '{{total}}',
-    '{{vehicle}}',
-    '{{operator}}',
-  ];
+      '{{storeName}}',
+      '{{storeAddress}}',
+      '{{storePhone}}',
+      '{{dateTime}}',
+      '{{receiptNo}}',
+      '{{pump}}',
+      '{{grade}}',
+      '{{volume}}',
+      '{{unitPrice}}',
+      '{{amount}}',
+      '{{total}}',
+      '{{vehicle}}',
+      '{{operator}}',
+    ];
+
+    static const List<String> aliasPlaceholders = [
+      '{{table}}',
+      '{{cashier}}',
+      '{{customer}}',
+    ];
 
   Future<void> _onPressed(BuildContext context, String placeholder) async {
     final key = placeholder.substring(2, placeholder.length - 2);
@@ -128,18 +134,37 @@ class PlaceholderPicker extends StatelessWidget {
         Text(label, style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 4),
         Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            for (final placeholder in placeholders)
-              ActionChip(
-                label: Text(placeholder),
-                onPressed: () => _onPressed(context, placeholder),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(helperText, style: Theme.of(context).textTheme.bodySmall),
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final placeholder in placeholders)
+                      ActionChip(
+                        label: Text(placeholder),
+                        onPressed: () => _onPressed(context, placeholder),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Alias',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final placeholder in aliasPlaceholders)
+                      ActionChip(
+                        label: Text(placeholder),
+                        onPressed: () => _onPressed(context, placeholder),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(helperText, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
   }
