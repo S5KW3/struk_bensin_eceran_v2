@@ -85,7 +85,10 @@ void main() {
       MaterialApp(home: DebtListScreen(repository: repository)),
     );
     debugPrint('DEBUG after pumpWidget');
-    await tester.pumpAndSettle();
+    for (var index = 0; index < 10; index++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      debugPrint('DEBUG pump $index budi=${find.text('Budi').evaluate().length}');
+    }
     debugPrint('DEBUG after initial settle');
 
     expect(find.text('Budi'), findsOneWidget);
@@ -95,7 +98,10 @@ void main() {
     debugPrint('DEBUG before tap');
     await tester.tap(find.byKey(const ValueKey('mark-paid-1')));
     debugPrint('DEBUG after tap');
-    await tester.pumpAndSettle();
+    for (var index = 0; index < 10; index++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      debugPrint('DEBUG pump $index budi=${find.text('Budi').evaluate().length}');
+    }
     debugPrint('DEBUG after mark settle');
 
     expect(find.text('Budi'), findsNothing);
