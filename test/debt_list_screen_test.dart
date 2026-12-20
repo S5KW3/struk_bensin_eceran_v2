@@ -71,7 +71,6 @@ void main() {
     final repository = _FakeDebtRepository([budi, ani, citra]);
     final initial = [budi, ani];
 
-    debugPrint('DEBUG test before pumpWidget');
     await tester.pumpWidget(
       MaterialApp(
         home: DebtListScreen(
@@ -80,19 +79,14 @@ void main() {
         ),
       ),
     );
-    debugPrint('DEBUG test after pumpWidget');
     await tester.pumpAndSettle();
-    debugPrint('DEBUG test after settle');
 
     expect(find.text('Budi'), findsOneWidget);
     expect(find.text('Ani'), findsOneWidget);
     expect(find.text('Citra'), findsNothing);
 
-    debugPrint('DEBUG test before tap');
     await tester.tap(find.byKey(const ValueKey('mark-paid-1')));
-    debugPrint('DEBUG test after tap');
     await tester.pumpAndSettle();
-    debugPrint('DEBUG test after mark settle');
 
     expect(find.text('Budi'), findsNothing);
     expect(find.text('Ani'), findsOneWidget);
