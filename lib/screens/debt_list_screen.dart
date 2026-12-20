@@ -80,7 +80,7 @@ class _DebtListScreenState extends State<DebtListScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Daftar Utang')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: Text('Memuat daftar utang...'))
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
