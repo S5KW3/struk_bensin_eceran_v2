@@ -48,8 +48,6 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-
-
       - name: Test
         run: flutter test
 
@@ -80,7 +78,7 @@ jobs:
             echo "== $apk =="
             "$AAPT2" version || true
             "$AAPT2" dump badging "$apk" | head -25
-            MIN_SDK="$("$AAPT2" dump badging "$apk" | sed -n "s/^minSdkVersion:'\\([^']*\\)'.*/\\1/p" | head -1)"
+            MIN_SDK="$("$AAPT2" dump badging "$apk" | sed -n "s/^minSdkVersion:'\([^']*\)'.*/\1/p" | head -1)"
             echo "minSdkVersion=$MIN_SDK"
             test "$MIN_SDK" = "22" || { echo "Expected minSdk 22, got '$MIN_SDK'"; exit 1; }
           done
