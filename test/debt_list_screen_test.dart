@@ -85,9 +85,11 @@ void main() {
       MaterialApp(home: DebtListScreen(repository: repository)),
     );
     debugPrint('DEBUG after pumpWidget');
+debugPrint('DEBUG before first pump');
     for (var index = 0; index < 10; index++) {
+      debugPrint('DEBUG before pump $index');
       await tester.pump(const Duration(milliseconds: 50));
-      debugPrint('DEBUG pump $index budi=${find.text('Budi').evaluate().length}');
+      debugPrint('DEBUG after pump $index budi=${find.text('Budi').evaluate().length}');
     }
     debugPrint('DEBUG after initial settle');
 
@@ -98,9 +100,11 @@ void main() {
     debugPrint('DEBUG before tap');
     await tester.tap(find.byKey(const ValueKey('mark-paid-1')));
     debugPrint('DEBUG after tap');
+debugPrint('DEBUG before mark pump');
     for (var index = 0; index < 10; index++) {
+      debugPrint('DEBUG before mark pump $index');
       await tester.pump(const Duration(milliseconds: 50));
-      debugPrint('DEBUG pump $index budi=${find.text('Budi').evaluate().length}');
+      debugPrint('DEBUG after mark pump $index budi=${find.text('Budi').evaluate().length}');
     }
     debugPrint('DEBUG after mark settle');
 
