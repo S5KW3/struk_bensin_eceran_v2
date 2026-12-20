@@ -432,9 +432,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                             onPressed: _saving
                                                                 ? null
                                                                 : () async {
-                                                                    final db = await _db.database;
-                                                                    if (!mounted) return;
-                                                                    await Navigator.of(context).push<void>(
+                                                                                                                                    final navigator = Navigator.of(context);
+                                                                                                                                    final db = await _db.database;
+                                                                                                                                    if (!mounted) return;
+                                                                                                                                    await navigator.push<void>(
                                                                       MaterialPageRoute<void>(
                                                                         builder: (_) =>
                                                                             DebtListScreen(

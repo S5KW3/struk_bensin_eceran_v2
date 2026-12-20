@@ -7,7 +7,6 @@ import 'package:struk_bensin_eceran/data/database_helper.dart';
 import 'package:struk_bensin_eceran/models/cart.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/services/checkout_submission.dart';
-import 'package:struk_bensin_eceran/services/receipt_writer.dart';
 
 void main() {
   setUpAll(sqfliteFfiInit);
