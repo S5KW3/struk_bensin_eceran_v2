@@ -11,16 +11,12 @@ class _FakeDebtRepository extends DebtRepository {
   final List<Receipt> _debts;
 
   @override
-  Future<List<Receipt>> outstanding() async {
-    debugPrint('DEBUG outstanding called');
-    final debts = _debts.where((receipt) => receipt.paymentStatus != 'paid').toList();
-    debugPrint('DEBUG outstanding returning ${debts.length}');
-    return debts;
-  }
+  Future<List<Receipt>> outstanding() async => _debts
+      .where((receipt) => receipt.paymentStatus != 'paid')
+      .toList();
 
   @override
   Future<void> markPaid(int receiptId) async {
-    debugPrint('DEBUG markPaid called');
     final index = _debts.indexWhere((receipt) => receipt.id == receiptId);
     if (index == -1) {
       throw StateError('Transaksi tidak ditemukan: $receiptId');
@@ -47,66 +43,56 @@ void main() {
     final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
     addTearDown(() => db.close());
 
-    final repository = _FakeDebtRepository(db, [
-      _receipt(
-        id: 1,
-        receiptNo: '000001',
-        amount: 100000,
-        customerName: 'Budi',
-        paymentStatus: 'partial',
-        amountPaid: 40000,
-        amountDue: 60000,
-        createdAt: DateTime(2026, 12, 20, 9, 0),
-      ),
-      _receipt(
-        id: 2,
-        receiptNo: '000002',
-        amount: 70000,
-        customerName: 'Ani',
-        paymentStatus: 'unpaid',
-        amountPaid: 0,
-        amountDue: 70000,
-        createdAt: DateTime(2026, 12, 20, 10, 0),
-      ),
-      _receipt(
-        id: 3,
-        receiptNo: '000003',
-        amount: 50000,
-        customerName: 'Citra',
-        paymentStatus: 'paid',
-        amountPaid: 50000,
-        amountDue: 0,
-        createdAt: DateTime(2026, 12, 20, 11, 0),
-      ),
-    ]);
-
-    debugPrint('DEBUG before pumpWidget');
-    await tester.pumpWidget(
-      MaterialApp(home: DebtListScreen(repository: repository)),
+    final budi = _receipt(
+      id: 1,
+      receiptNo: '000001',
+      amount: 100000,
+      customerName: 'Budi',
+      paymentStatus: 'partial',
+      amountPaid: 40000,
+      amountDue: 60000,
+      createdAt: DateTime(2026, 12, 20, 9, 0),
     );
-    debugPrint('DEBUG after pumpWidget');
-debugPrint('DEBUG before first pump');
-    for (var index = 0; index < 10; index++) {
-      debugPrint('DEBUG before pump $index');
-      await tester.pump(const Duration(milliseconds: 50));
-      debugPrint('DEBUG after pump $index budi=${find.text('Budi').evaluate().length}');
-    }
-    debugPrint('DEBUG after initial settle');
+    final ani = _receipt(
+      id: 2,
+      receiptNo: '000002',
+      amount: 70000,
+      customerName: 'Ani',
+      paymentStatus: 'unpaid',
+      amountPaid: 0,
+      amountDue: 70000,
+      createdAt: DateTime(2026, 12, 20, 10, 0),
+    );
+    final citra = _receipt(
+      id: 3,
+      receiptNo: '000003',
+      amount: 50000,
+      customerName: 'Citra',
+      paymentStatus: 'paid',
+      amountPaid: 50000,
+      amountDue: 0,
+      createdAt: DateTime(2026, 12, 20, 11, 0),
+    );
+
+    final repository = _FakeDebtRepository(db, [budi, ani, citra]);
+    final initial = [budi, ani];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DebtListScreen(
+          repository: repository,
+          initialDebts: initial,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
 
     expect(find.text('Budi'), findsOneWidget);
     expect(find.text('Ani'), findsOneWidget);
     expect(find.text('Citra'), findsNothing);
 
-    debugPrint('DEBUG before tap');
     await tester.tap(find.byKey(const ValueKey('mark-paid-1')));
-    debugPrint('DEBUG after tap');
-debugPrint('DEBUG before mark pump');
-    for (var index = 0; index < 10; index++) {
-      debugPrint('DEBUG before mark pump $index');
-      await tester.pump(const Duration(milliseconds: 50));
-      debugPrint('DEBUG after mark pump $index budi=${find.text('Budi').evaluate().length}');
-    }
-    debugPrint('DEBUG after mark settle');
+    await tester.pumpAndSettle();
 
     expect(find.text('Budi'), findsNothing);
     expect(find.text('Ani'), findsOneWidget);

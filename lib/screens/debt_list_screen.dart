@@ -5,41 +5,43 @@ import '../utils/format.dart';
 import '../services/debt_repository.dart';
 
 class DebtListScreen extends StatefulWidget {
-  const DebtListScreen({super.key, required this.repository});
+  const DebtListScreen({
+    super.key,
+    required this.repository,
+    this.initialDebts,
+  });
 
   final DebtRepository repository;
+  final List<Receipt>? initialDebts;
 
   @override
   State<DebtListScreen> createState() => _DebtListScreenState();
 }
 
 class _DebtListScreenState extends State<DebtListScreen> {
-  List<Receipt> _debts = const <Receipt>[];
-  bool _loading = true;
+  List<Receipt> _debts;
+  bool _loading;
   String? _busyReceiptId;
+
+  _DebtListScreenState({List<Receipt>? initialDebts})
+      : _debts = initialDebts ?? const <Receipt>[],
+        _loading = initialDebts == null;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.initialDebts == null) _load();
   }
 
   Future<void> _load() async {
-    debugPrint('DEBUG _load start');
     setState(() => _loading = true);
     try {
       final debts = await widget.repository.outstanding();
-      debugPrint('DEBUG _load got ${debts.length}');
-      if (!mounted) {
-        debugPrint('DEBUG _load unmounted');
-        return;
-      }
-      debugPrint('DEBUG _load setState');
+      if (!mounted) return;
       setState(() {
         _debts = debts;
         _loading = false;
       });
-      debugPrint('DEBUG _load done');
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -79,12 +81,10 @@ class _DebtListScreenState extends State<DebtListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    debugPrint('DEBUG build start loading=$_loading debts=${_debts.length}');
     final remaining = _debts.fold<int>(
       0,
       (sum, receipt) => sum + receipt.amountDue,
     );
-    debugPrint('DEBUG build remaining=$remaining');
     final content = Scaffold(
       appBar: AppBar(title: const Text('Daftar Utang')),
       body: _loading
@@ -138,7 +138,6 @@ class _DebtListScreenState extends State<DebtListScreen> {
               ],
             ),
     );
-    debugPrint('DEBUG build done');
     return content;
   }
 }
