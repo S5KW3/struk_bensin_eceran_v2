@@ -9,6 +9,7 @@ import '../models/receipt_item.dart';
 import '../models/receipt_template.dart';
 import '../services/default_receipt_template.dart';
 import '../services/receipt_template_repository.dart';
+import '../services/receipt_writer.dart';
 
 class DatabaseHelper {
   DatabaseHelper._();
@@ -21,7 +22,7 @@ class DatabaseHelper {
   static const String _productsTable = 'products';
   static const String _receiptItemsTable = 'receipt_items';
 
-  static const int databaseVersion = 5;
+  static const int databaseVersion = 6;
 
   Database? _database;
 
@@ -58,23 +59,29 @@ class DatabaseHelper {
     ''');
 
     final operatorColumn = version >= 5 ? ',\n        operator TEXT NULL' : '';
+        final paymentColumns = version >= 6
+            ? ',\n        customerName TEXT NULL,\n'
+                '        paymentStatus TEXT NOT NULL DEFAULT \'paid\',\n'
+                '        amountPaid INTEGER NOT NULL DEFAULT 0,\n'
+                '        amountDue INTEGER NOT NULL DEFAULT 0'
+            : '';
 
         await db.execute('''
-              CREATE TABLE receipts (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                receipt_no TEXT NOT NULL UNIQUE,
-                store_name TEXT NOT NULL,
-                store_address TEXT NOT NULL,
-                store_phone TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                pump_no TEXT NOT NULL,
-                grade TEXT NOT NULL,
-                volume REAL NOT NULL,
-                unit_price INTEGER NOT NULL,
-                amount INTEGER NOT NULL,
-                vehicle_no TEXT NOT NULL$operatorColumn
-              )
-            ''');
+          CREATE TABLE receipts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            receipt_no TEXT NOT NULL UNIQUE,
+            store_name TEXT NOT NULL,
+            store_address TEXT NOT NULL,
+            store_phone TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            pump_no TEXT NOT NULL,
+            grade TEXT NOT NULL,
+            volume REAL NOT NULL,
+            unit_price INTEGER NOT NULL,
+            amount INTEGER NOT NULL,
+            vehicle_no TEXT NOT NULL$operatorColumn$paymentColumns
+          )
+        ''');
 
     await db.execute(
       'CREATE INDEX idx_receipts_created_at ON receipts (created_at DESC)',
@@ -89,26 +96,90 @@ class DatabaseHelper {
   /// receipt_templates tetap dibuat bila belum ada. Tabel receipts tidak
   /// diubah dan data lama tidak diubah.
   static Future<void> onUpgrade(
-    Database db,
-    int oldVersion,
-    int newVersion,
-  ) async {
-    if (oldVersion >= databaseVersion) return;
-    if (oldVersion > newVersion) return;
-    if (oldVersion < 2) await _createReceiptTemplates(db);
-    if (oldVersion < 3) await _createProducts(db);
-    if (newVersion >= 4) {
-          await _createReceiptItems(db);
-          await _backfillReceiptItems(db);
-        }
-        if (newVersion >= 5) {
-          final columns = await db.rawQuery('PRAGMA table_info($_receiptsTable)');
-          final hasOperator = columns.any((column) => column['name'] == 'operator');
-          if (!hasOperator) {
-            await db.execute('ALTER TABLE $_receiptsTable ADD COLUMN operator TEXT NULL');
-          }
+      Database db,
+      int oldVersion,
+      int newVersion,
+    ) async {
+      if (oldVersion >= databaseVersion) return;
+      if (oldVersion > newVersion) return;
+      if (oldVersion < 2) await _createReceiptTemplates(db);
+      if (oldVersion < 3) await _createProducts(db);
+      if (newVersion >= 4) {
+        await _createReceiptItems(db);
+        await _backfillReceiptItems(db);
+      }
+      if (newVersion >= 5) {
+        final columns = await db.rawQuery('PRAGMA table_info($_receiptsTable)');
+        final names = columns.map((column) => column['name'] as String).toSet();
+        if (!names.contains('operator')) {
+          await db.execute(
+            'ALTER TABLE $_receiptsTable ADD COLUMN operator TEXT NULL',
+          );
         }
       }
+      if (newVersion >= 6) {
+        final columns = await db.rawQuery('PRAGMA table_info($_receiptsTable)');
+        final names = columns.map((column) => column['name'] as String).toSet();
+        if (!names.contains('customerName')) {
+          await db.execute(
+            'ALTER TABLE $_receiptsTable ADD COLUMN customerName TEXT NULL',
+          );
+        }
+        if (!names.contains('paymentStatus')) {
+          await db.execute(
+            'ALTER TABLE $_receiptsTable '
+            "ADD COLUMN paymentStatus TEXT NOT NULL DEFAULT 'paid'",
+          );
+        }
+        if (!names.contains('amountPaid')) {
+          await db.execute(
+            'ALTER TABLE $_receiptsTable '
+            'ADD COLUMN amountPaid INTEGER NOT NULL DEFAULT 0',
+          );
+        }
+        if (!names.contains('amountDue')) {
+          await db.execute(
+            'ALTER TABLE $_receiptsTable '
+            'ADD COLUMN amountDue INTEGER NOT NULL DEFAULT 0',
+          );
+        }
+        await _backfillReceiptPayments(db);
+      }
+    }
+
+    /// Mengisi transaksi lama sebagai lunas: dibayar sama dengan total,
+    /// sisa nol, dan nama pelanggan kosong. Kondisi ini hanya cocok untuk baris
+    /// yang masih menerima default migrasi (paid, 0, 0, NULL), sehingga
+    /// pemanggilan ulang tidak mengubah transaksi yang sudah punya nilai.
+    static Future<void> _backfillReceiptPayments(Database db) async {
+      final rows = await db.rawQuery('''
+        SELECT r.id AS id,
+               r.amount AS amount,
+               COALESCE(
+                 (SELECT SUM(i.subtotal) FROM receipt_items i
+                  WHERE i.receipt_id = r.id),
+                 r.amount
+               ) AS total
+        FROM receipts r
+        WHERE r.paymentStatus = 'paid'
+          AND r.amountPaid = 0
+          AND r.amountDue = 0
+          AND r.customerName IS NULL
+      ''');
+      if (rows.isEmpty) return;
+
+      final batch = db.batch();
+      for (final row in rows) {
+        final total = (row['total'] as num?)?.toInt() ?? 0;
+        batch.update(
+          'receipts',
+          {'amountPaid': total, 'amountDue': 0},
+          where: 'id = ?',
+          whereArgs: [row['id']],
+        );
+      }
+      await batch.commit(noResult: true);
+    }
 
   static Future<void> _createProducts(Database db) async {
     await db.execute('''
@@ -346,11 +417,11 @@ class DatabaseHelper {
 
   Future<void> insertReceipt(Receipt receipt) async {
     final db = await database;
-    await db.insert(
-      _receiptsTable,
-      receipt.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.abort,
-    );
+        await db.insert(
+          _receiptsTable,
+          await receiptValuesForSchema(db, receipt),
+          conflictAlgorithm: ConflictAlgorithm.abort,
+        );
 
     final batch = db.batch();
     batch.insert(

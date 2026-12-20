@@ -8,6 +8,7 @@ import '../models/app_settings.dart';
 import '../models/cart.dart';
 import '../models/product.dart';
 import '../models/receipt.dart';
+import '../models/payment_status.dart';
 import '../models/user_labels.dart';
 import '../services/product_repository.dart';
 import '../services/receipt_builder.dart';
@@ -43,6 +44,9 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _vehicleController = TextEditingController();
     final TextEditingController _operatorController = TextEditingController();
     final TextEditingController _customGradeController = TextEditingController();
+  final TextEditingController _customerNameController = TextEditingController();
+  final TextEditingController _amountPaidController = TextEditingController();
+  PaymentStatus _paymentStatus = PaymentStatus.paid;
 
       AppSettings _settings = const AppSettings();
       UserLabels _labels = const UserLabels();
@@ -75,7 +79,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _pumpController.dispose();
     _vehicleController.dispose();
         _operatorController.dispose();
-        _customGradeController.dispose();
+                _customGradeController.dispose();
+                _customerNameController.dispose();
+                _amountPaidController.dispose();
     super.dispose();
   }
 
@@ -169,22 +175,25 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _resetForm() {
-    setState(() {
-      _receiptNoController.text = nextReceiptNumber(_lastReceiptNo);
-      _pumpController.text = '01';
-      _selectedGrade = 'PERTALITE';
-      _isCustomGrade = false;
-      _customGradeController.clear();
-            _vehicleController.clear();
-            _operatorController.clear();
-            _cart.clear();
-            _cartFormResetKey++;
-            _useCurrentTime = true;
-            _selectedDateTime = DateTime.now();
-            _now = DateTime.now();
-          });
-          _startTicker();
-        }
+      setState(() {
+        _receiptNoController.text = nextReceiptNumber(_lastReceiptNo);
+        _pumpController.text = '01';
+        _selectedGrade = 'PERTALITE';
+        _isCustomGrade = false;
+        _customGradeController.clear();
+              _vehicleController.clear();
+              _operatorController.clear();
+              _customerNameController.clear();
+              _amountPaidController.clear();
+              _paymentStatus = PaymentStatus.paid;
+              _cart.clear();
+              _cartFormResetKey++;
+              _useCurrentTime = true;
+              _selectedDateTime = DateTime.now();
+              _now = DateTime.now();
+            });
+            _startTicker();
+          }
 
         void _fillExample() {
     setState(() {
@@ -197,8 +206,11 @@ class _HomeScreenState extends State<HomeScreen> {
       _isCustomGrade = false;
       _customGradeController.clear();
       _vehicleController.clear();
-            _operatorController.clear();
-            _cart.clear();
+                  _operatorController.clear();
+                  _customerNameController.clear();
+                  _amountPaidController.clear();
+                  _paymentStatus = PaymentStatus.paid;
+                  _cart.clear();
             _cartFormResetKey++;
             _useCurrentTime = true;
             _selectedDateTime = DateTime.now();
@@ -220,9 +232,29 @@ class _HomeScreenState extends State<HomeScreen> {
               pumpNo: _pumpController.text.trim(),
               createdAt: _useCurrentTime ? _now : _selectedDateTime,
               vehicleNo: _vehicleController.text.trim(),
-              operator: _operatorController.text.trim(),
-            );
-          }
+                            operator: _operatorController.text.trim(),
+                            customerName: _paymentStatus == PaymentStatus.paid
+                                ? null
+                                : _customerNameController.text.trim(),
+                            paymentStatus: _paymentStatus.value,
+                            amountPaid: _paymentStatus == PaymentStatus.partial
+                                ? _amountPaidValue
+                                : null,
+                          );
+                        }
+
+                int? get _amountPaidValue =>
+                    int.tryParse(_amountPaidController.text.trim());
+
+                String? _paymentError(int total) {
+                    if (_cart.isEmpty) return null;
+                    return validatePaymentValues(
+                      status: _paymentStatus.value,
+                      customerName: _customerNameController.text,
+                      amountPaid: _amountPaidValue,
+                      total: total,
+                    );
+                  }
 
   Future<void> _addToCart(CartItem item) async {
     if (_saving) return;
@@ -240,8 +272,13 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
   Future<void> _preview() async {
-    if (_saving || _cart.isEmpty) return;
-    final receipt = _buildReceipt();
+      if (_saving || _cart.isEmpty) return;
+      final paymentError = _paymentError(_cart.total);
+      if (paymentError != null) {
+        _showMessage(paymentError, error: true);
+        return;
+      }
+      final receipt = _buildReceipt();
     final db = await _db.database;
     final template = await resolveReceiptTemplate(db, receipt);
     final items = _cart.toReceiptItems(receiptId: receipt.id ?? 0);
@@ -261,9 +298,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _submit({required bool print}) async {
     if (_saving || _cart.isEmpty) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+        if (!(_formKey.currentState?.validate() ?? false)) return;
+        final paymentError = _paymentError(_cart.total);
+        if (paymentError != null) {
+          _showMessage(paymentError, error: true);
+          return;
+        }
 
-    final receipt = _buildReceipt();
+        final receipt = _buildReceipt();
         final settings = _settings.copyWith(
           storeName: receipt.storeName,
           storeAddress: receipt.storeAddress,
@@ -308,8 +350,11 @@ class _HomeScreenState extends State<HomeScreen> {
         _cart.clear();
         _lastReceiptNo = receipt.receiptNo;
         _receiptNoController.text = nextReceiptNumber(receipt.receiptNo);
-        _cartFormResetKey++;
-        _saving = false;
+                _cartFormResetKey++;
+                _customerNameController.clear();
+                _amountPaidController.clear();
+                _paymentStatus = PaymentStatus.paid;
+                _saving = false;
       });
       _showMessage(message, error: hasError);
     } catch (error) {
@@ -398,6 +443,90 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _paymentCard(int total) {
+    final error = _paymentError(total);
+    final paid = _paymentStatus == PaymentStatus.paid
+        ? total
+        : (_amountPaidValue ?? 0);
+    final remaining = (total - paid).clamp(0, total);
+    final disabled = _saving || _cart.isEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Pembayaran',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        SegmentedButton<PaymentStatus>(
+          segments: const [
+            ButtonSegment(value: PaymentStatus.paid, label: Text('Lunas')),
+            ButtonSegment(
+              value: PaymentStatus.partial,
+              label: Text('Bayar Sebagian'),
+            ),
+            ButtonSegment(
+              value: PaymentStatus.unpaid,
+              label: Text('Bayar Nanti'),
+            ),
+          ],
+          selected: {_paymentStatus},
+          onSelectionChanged: disabled
+              ? null
+              : (values) {
+                  if (values.isEmpty) return;
+                  setState(() => _paymentStatus = values.first);
+                },
+        ),
+        const SizedBox(height: 12),
+        if (_paymentStatus != PaymentStatus.paid) ...[
+          TextFormField(
+            controller: _customerNameController,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(
+              labelText: 'Nama Pelanggan',
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (_) {
+              if (mounted) setState(() {});
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (_paymentStatus == PaymentStatus.partial) ...[
+          TextFormField(
+            controller: _amountPaidController,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: const InputDecoration(
+              labelText: 'Jumlah Dibayar',
+              prefixText: 'Rp ',
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (_) {
+              if (mounted) setState(() {});
+            },
+          ),
+          const SizedBox(height: 8),
+        ],
+        Text(
+          _paymentStatus == PaymentStatus.paid
+              ? 'Status: Lunas — sisa Rp 0'
+              : 'Sisa: ${formatRupiah(remaining)}',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        if (error != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            error,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
+      ],
+    );
+  }
+
   String _formatDateTime(DateTime value) {
     return '${_two(value.day)}/${_two(value.month)}/${value.year} '
         '${_two(value.hour)}:${_two(value.minute)}:${_two(value.second)}';
@@ -419,7 +548,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    final canSubmit = !_saving && !_cart.isEmpty;
+    final canSubmit = !_saving && !_cart.isEmpty && _paymentError(_cart.total) == null;
 
     return Scaffold(
       appBar: AppBar(
@@ -665,8 +794,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 12),
                 _totalCard(_cart.total),
-                const SizedBox(height: 12),
-                CheckoutActions(
+                                const SizedBox(height: 12),
+                                _paymentCard(_cart.total),
+                                const SizedBox(height: 12),
+                                CheckoutActions(
                   enabled: canSubmit,
                   busy: _saving,
                   onPreview: _preview,

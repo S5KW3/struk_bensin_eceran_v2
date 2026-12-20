@@ -17,6 +17,7 @@ import '../services/transaction_csv_exporter.dart';
 import '../services/transaction_csv_writer.dart';
 import '../services/build_info.dart';
 import '../services/database_backup_service.dart';
+import '../services/debt_repository.dart';
 import '../services/database_backup_writer.dart';
 import '../services/thermal_printer.dart';
 import '../services/user_labels_store.dart';
@@ -25,6 +26,7 @@ import '../widgets/database_backup_restore_section.dart';
 import '../widgets/template_transfer_section.dart';
 import '../widgets/transaction_csv_export_section.dart';
 import 'template_list_screen.dart';
+import 'debt_list_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -414,8 +416,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                           ),
                                                         ],
                           ),
-                          _section(
-                            title: 'Printer Thermal Bluetooth',
+                                                    _section(
+                                                      title: 'Daftar Utang',
+                                                      icon: Icons.account_balance_wallet,
+                                                      children: [
+                                                        Text(
+                                                          'Lihat transaksi belum lunas dan tandai lunas '
+                                                          'saat pelanggan melakukan pembayaran penuh.',
+                                                          style: Theme.of(context).textTheme.bodySmall,
+                                                        ),
+                                                        const SizedBox(height: 12),
+                                                        SizedBox(
+                                                          width: double.infinity,
+                                                          child: FilledButton.icon(
+                                                            onPressed: _saving
+                                                                ? null
+                                                                : () async {
+                                                                    final db = await _db.database;
+                                                                    if (!mounted) return;
+                                                                    await Navigator.of(context).push<void>(
+                                                                      MaterialPageRoute<void>(
+                                                                        builder: (_) =>
+                                                                            DebtListScreen(
+                                                                              repository:
+                                                                                  DebtRepository(db),
+                                                                            ),
+                                                                      ),
+                                                                    );
+                                                                  },
+                                                            icon: const Icon(Icons.account_balance_wallet),
+                                                            label: const Text('Buka Daftar Utang'),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    _section(
+                                                      title: 'Printer Thermal Bluetooth',
               icon: Icons.bluetooth,
               children: [
                 Text(
