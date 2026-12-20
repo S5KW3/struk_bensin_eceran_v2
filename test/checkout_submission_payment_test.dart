@@ -30,7 +30,7 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
-  CartItem _item({int price = 50000, double quantity = 2}) {
+  CartItem item({int price = 50000, double quantity = 2}) {
     return CartItem(
       productId: 1,
       productName: 'PERTALITE',
@@ -41,7 +41,7 @@ void main() {
     );
   }
 
-  CheckoutForm _form({
+  CheckoutForm form({
     String? customerName,
     String paymentStatus = 'paid',
     int? amountPaid,
@@ -61,15 +61,15 @@ void main() {
     );
   }
 
-  Future<Map<String, Object?>> _savedRow(CheckoutForm form) async {
-    final cart = ReceiptCart()..add(_item());
+  Future<Map<String, Object?>> savedRow(CheckoutForm form) async {
+    final cart = ReceiptCart()..add(item());
     final id = await saveCheckout(db: db, form: form, cart: cart);
     final rows = await db.query('receipts', where: 'id = ?', whereArgs: [id]);
     return rows.single;
   }
 
   test('lunas menyimpan amountPaid total dan amountDue nol', () async {
-    final row = await _savedRow(_form());
+    final row = await savedRow(form());
     final receipt = Receipt.fromMap(row);
 
     expect(row['paymentStatus'], 'paid');
@@ -80,8 +80,8 @@ void main() {
   });
 
   test('bayar sebagian menyimpan nama pelanggan dan sisa', () async {
-    final row = await _savedRow(
-      _form(customerName: 'Budi', paymentStatus: 'partial', amountPaid: 40000),
+    final row = await savedRow(
+      form(customerName: 'Budi', paymentStatus: 'partial', amountPaid: 40000),
     );
     final receipt = Receipt.fromMap(row);
 
@@ -95,8 +95,8 @@ void main() {
 
   test('bayar nanti menyimpan nol dibayar dan seluruh total sebagai sisa',
       () async {
-    final row = await _savedRow(
-      _form(customerName: 'Ani', paymentStatus: 'unpaid'),
+    final row = await savedRow(
+      form(customerName: 'Ani', paymentStatus: 'unpaid'),
     );
     final receipt = Receipt.fromMap(row);
 
@@ -110,15 +110,15 @@ void main() {
   test('partial tanpa nama pelanggan ditolak', () async {
     expect(
       validatePayment(
-        form: _form(paymentStatus: 'partial', amountPaid: 40000),
+        form: form(paymentStatus: 'partial', amountPaid: 40000),
         total: 100000,
       ),
       'Nama pelanggan wajib diisi',
     );
     expect(
       () => receiptFromCheckoutForm(
-        form: _form(paymentStatus: 'partial', amountPaid: 40000),
-        cart: ReceiptCart()..add(_item()),
+        form: form(paymentStatus: 'partial', amountPaid: 40000),
+        cart: ReceiptCart()..add(item()),
       ),
       throwsFormatException,
     );
@@ -127,7 +127,7 @@ void main() {
   test('unpaid tanpa nama pelanggan ditolak', () async {
     expect(
       validatePayment(
-        form: _form(paymentStatus: 'unpaid'),
+        form: form(paymentStatus: 'unpaid'),
         total: 100000,
       ),
       'Nama pelanggan wajib diisi',
