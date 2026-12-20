@@ -17,7 +17,8 @@ void main() {
         customerName TEXT,
         paymentStatus TEXT NOT NULL DEFAULT 'paid',
         amountPaid INTEGER NOT NULL DEFAULT 0,
-        amountDue INTEGER NOT NULL DEFAULT 0
+        amountDue INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
       )
     ''');
     await db.execute('''
@@ -36,6 +37,7 @@ void main() {
       'paymentStatus': 'partial',
       'amountPaid': 40000,
       'amountDue': 60000,
+      'created_at': '2026-12-20T09:00:00',
     });
     await db.insert('receipt_items', {
       'id': 1,
