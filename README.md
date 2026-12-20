@@ -63,6 +63,10 @@ Ekspor/impor template JSON menyimpan gambar/logo sebagai path lokal. Saat templa
 
 Beberapa printer thermal memakai nol bergaris (slashed zero) di font bawaan. Ini **known limitation perangkat**, bukan bug aplikasi. Gunakan self-test/DIP switch printer untuk mengubahnya; aplikasi tidak mengganti font global secara default karena belum terverifikasi dan berisiko mengubah layout.
 
+### Batasan terpasang: label struk tidak ikut Backup/Restore
+
+Label struk (`label_pump`, `label_operator`, dan `label_vehicle`) disimpan di `SharedPreferences`, sedangkan Backup/Restore saat ini belum memindahkan preferensi tersebut. Setelah restore ke perangkat/data aplikasi baru, label kustom bisa hilang dan kembali ke default. Ini **known limitation sementara** (issue #31), bukan bug aplikasi. Saat ini: sertakan label paket backup, tulis ulangnya saat restore bila ada, dan pakai default bila backup lama. Siklus kerja berikutnya harus mencakup test backup dengan label kustom dan restore.
+
 ### Ekspor Transaksi CSV
 
 Halaman Pengaturan memiliki tombol **Ekspor Transaksi (CSV)**. Semua transaksi diambil dari database dan diurutkan berdasarkan tanggal/waktu. File `transaksi_YYYYMMDD_HHmmss.csv` ditulis di folder Download.
