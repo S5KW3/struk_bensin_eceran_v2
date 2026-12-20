@@ -12,15 +12,15 @@ class _FakeDebtRepository extends DebtRepository {
 
   @override
   Future<List<Receipt>> outstanding() async {
-    print('DEBUG outstanding called');
+    debugPrint('DEBUG outstanding called');
     final debts = _debts.where((receipt) => receipt.paymentStatus != 'paid').toList();
-    print('DEBUG outstanding returning ${debts.length}');
+    debugPrint('DEBUG outstanding returning ${debts.length}');
     return debts;
   }
 
   @override
   Future<void> markPaid(int receiptId) async {
-    print('DEBUG markPaid called');
+    debugPrint('DEBUG markPaid called');
     final index = _debts.indexWhere((receipt) => receipt.id == receiptId);
     if (index == -1) {
       throw StateError('Transaksi tidak ditemukan: $receiptId');
@@ -80,23 +80,23 @@ void main() {
       ),
     ]);
 
-    print('DEBUG before pumpWidget');
+    debugPrint('DEBUG before pumpWidget');
     await tester.pumpWidget(
       MaterialApp(home: DebtListScreen(repository: repository)),
     );
-    print('DEBUG after pumpWidget');
+    debugPrint('DEBUG after pumpWidget');
     await tester.pumpAndSettle();
-    print('DEBUG after initial settle');
+    debugPrint('DEBUG after initial settle');
 
     expect(find.text('Budi'), findsOneWidget);
     expect(find.text('Ani'), findsOneWidget);
     expect(find.text('Citra'), findsNothing);
 
-    print('DEBUG before tap');
+    debugPrint('DEBUG before tap');
     await tester.tap(find.byKey(const ValueKey('mark-paid-1')));
-    print('DEBUG after tap');
+    debugPrint('DEBUG after tap');
     await tester.pumpAndSettle();
-    print('DEBUG after mark settle');
+    debugPrint('DEBUG after mark settle');
 
     expect(find.text('Budi'), findsNothing);
     expect(find.text('Ani'), findsOneWidget);
