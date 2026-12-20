@@ -30,7 +30,12 @@ class _DebtListScreenState extends State<DebtListScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialDebts == null) _load();
+    if (widget.initialDebts != null) {
+      _debts = widget.initialDebts!;
+      _loading = false;
+    } else {
+      _load();
+    }
   }
 
   Future<void> _load() async {
