@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../models/receipt.dart';
@@ -25,14 +26,21 @@ class _DebtListScreenState extends State<DebtListScreen> {
   }
 
   Future<void> _load() async {
+    debugPrint('DEBUG _load start');
     setState(() => _loading = true);
     try {
       final debts = await widget.repository.outstanding();
-      if (!mounted) return;
+      debugPrint('DEBUG _load got ${debts.length}');
+      if (!mounted) {
+        debugPrint('DEBUG _load unmounted');
+        return;
+      }
+      debugPrint('DEBUG _load setState');
       setState(() {
         _debts = debts;
         _loading = false;
       });
+      debugPrint('DEBUG _load done');
     } catch (error) {
       if (!mounted) return;
       setState(() {
