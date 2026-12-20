@@ -5,18 +5,6 @@ import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/screens/debt_list_screen.dart';
 import 'package:struk_bensin_eceran/services/debt_repository.dart';
 
-Future<void> _pumpUntil(
-  WidgetTester tester,
-  bool Function() condition, {
-  int maxPumps = 100,
-}) async {
-  for (var index = 0; index < maxPumps; index++) {
-    await tester.pump(const Duration(milliseconds: 50));
-    if (condition()) return;
-  }
-  fail('Timeout menunggu kondisi widget');
-}
-
 class _FakeDebtRepository extends DebtRepository {
   _FakeDebtRepository(super.db, this._debts);
 
@@ -90,20 +78,14 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: DebtListScreen(repository: repository)),
     );
-    await _pumpUntil(
-      tester,
-      () => find.byType(CircularProgressIndicator).evaluate().isEmpty,
-    );
+    await tester.pumpAndSettle();
 
     expect(find.text('Budi'), findsOneWidget);
     expect(find.text('Ani'), findsOneWidget);
     expect(find.text('Citra'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('mark-paid-1')));
-    await _pumpUntil(
-      tester,
-      () => find.text('Budi').evaluate().isEmpty,
-    );
+    await tester.pumpAndSettle();
 
     expect(find.text('Budi'), findsNothing);
     expect(find.text('Ani'), findsOneWidget);
