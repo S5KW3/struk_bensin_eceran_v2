@@ -79,6 +79,7 @@ class _DebtListScreenState extends State<DebtListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    debugPrint('DEBUG build start loading=$_loading debts=${_debts.length}');
     final remaining = _debts.fold<int>(
       0,
       (sum, receipt) => sum + receipt.amountDue,
@@ -137,6 +138,7 @@ class _DebtListScreenState extends State<DebtListScreen> {
               ],
             ),
     );
+    debugPrint('DEBUG build done');
   }
 }
 
