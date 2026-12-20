@@ -150,6 +150,5 @@ void main() {
                   tester.widget<TextField>(find.byType(TextField).at(2)).controller?.text,
                   contains('{{customer}}'),
                 );
-          );
-            });
-          }
+          });
+        }
