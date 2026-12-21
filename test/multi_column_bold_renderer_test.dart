@@ -5,8 +5,8 @@ import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/services/receipt_renderer.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
 
-const _boldOn = [0x1B, 0x21, 0x01];
-const _boldOff = [0x1B, 0x21, 0x00];
+const _boldOn = [0x1B, 0x45, 0x01];
+const _boldOff = [0x1B, 0x45, 0x00];
 
 int _countSequence(List<int> bytes, List<int> sequence) {
   var count = 0;
