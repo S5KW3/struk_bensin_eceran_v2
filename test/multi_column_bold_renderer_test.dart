@@ -51,6 +51,8 @@ Future<List<int>> _renderRow(List<RowColumn> columns) {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('renderer hanya menerapkan bold pada kolom yang dipilih', () async {
     final normal = await _renderRow([
       const RowColumn('Busa'),
