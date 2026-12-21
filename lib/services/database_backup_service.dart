@@ -11,6 +11,7 @@ import '../models/product.dart';
 import '../models/receipt.dart';
 import '../models/receipt_item.dart';
 import '../models/receipt_template.dart';
+import '../models/user_labels.dart';
 import 'receipt_template_repository.dart';
 
 const int _backupFormat = 1;
@@ -149,6 +150,7 @@ class BackupRestoreSummary {
     required this.imagesRestored,
     required this.imagesMissing,
     this.missingImages = const <String>[],
+    this.labelsRestored = false,
   });
 
   final int receipts;
@@ -158,6 +160,7 @@ class BackupRestoreSummary {
   final int imagesRestored;
   final int imagesMissing;
   final List<String> missingImages;
+  final bool labelsRestored;
 
   String get summaryText =>
       'Restore selesai.\n'
@@ -165,7 +168,7 @@ class BackupRestoreSummary {
       '$receiptItems item\n'
       '$receiptTemplates template\n'
       '$products produk\n'
-      '$imagesRestored gambar terpulihkan';
+            '$imagesRestored gambar terpulihkan';
 
   String get detailedSummaryText => [
         'Restore selesai.',
@@ -174,6 +177,7 @@ class BackupRestoreSummary {
         '$receiptTemplates template',
         '$products produk',
         '$imagesRestored gambar terpulihkan',
+        if (labelsRestored) 'Label struk dipulihkan',
         if (imagesMissing > 0) '$imagesMissing gambar tidak ditemukan',
       ].join('\n');
 }
@@ -182,29 +186,32 @@ class DatabaseBackupService {
   const DatabaseBackupService();
 
   Future<File> writeBackup({
-    required Database db,
-    required String filePath,
-    required String appVersion,
-    required String buildNumber,
-    required String appDocumentsPath,
-  }) async {
-    final bytes = await buildBackupBytes(
-      db: db,
-      appVersion: appVersion,
-      buildNumber: buildNumber,
-      appDocumentsPath: appDocumentsPath,
-    );
-    final file = File(filePath);
-    await file.writeAsBytes(bytes, flush: true);
-    return file;
-  }
+      required Database db,
+      required String filePath,
+      required String appVersion,
+      required String buildNumber,
+      required String appDocumentsPath,
+      required UserLabels labels,
+    }) async {
+      final bytes = await buildBackupBytes(
+        db: db,
+        appVersion: appVersion,
+        buildNumber: buildNumber,
+        appDocumentsPath: appDocumentsPath,
+        labels: labels,
+      );
+      final file = File(filePath);
+      await file.writeAsBytes(bytes, flush: true);
+      return file;
+    }
 
-  Future<Uint8List> buildBackupBytes({
-    required Database db,
-    required String appVersion,
-    required String buildNumber,
-    required String appDocumentsPath,
-  }) async {
+    Future<Uint8List> buildBackupBytes({
+      required Database db,
+      required String appVersion,
+      required String buildNumber,
+      required String appDocumentsPath,
+      required UserLabels labels,
+    }) async {
     final receipts = await _readReceipts(db);
     final items = await _readReceiptItems(db);
     final templates = await ReceiptTemplateRepository(db).getAllTemplates();
@@ -270,15 +277,16 @@ class DatabaseBackupService {
           },
       ],
       'products': products.map((product) => product.toMap()).toList(),
-      'preferences': {
-        'storeName': settings.storeName,
-        'storeAddress': settings.storeAddress,
-        'storePhone': settings.storePhone,
-        'printerMac': settings.printerMac,
-        'printerName': settings.printerName,
-        'lastReceiptNo': lastReceiptNo,
-      },
-    };
+            'preferences': {
+              'storeName': settings.storeName,
+              'storeAddress': settings.storeAddress,
+              'storePhone': settings.storePhone,
+              'printerMac': settings.printerMac,
+              'printerName': settings.printerName,
+              'lastReceiptNo': lastReceiptNo,
+            },
+            'labels': labels.toMap(),
+          };
 
     final manifest = BackupManifest(
       backupFormat: _backupFormat,
@@ -321,23 +329,26 @@ class DatabaseBackupService {
   }
 
   Future<BackupRestoreSummary> restoreBackup({
-    required Database db,
-    required String zipPath,
-    required String appDocumentsPath,
-  }) async {
-    final bytes = await File(zipPath).readAsBytes();
-    return restoreBytes(
-      db: db,
-      zipBytes: bytes,
-      appDocumentsPath: appDocumentsPath,
-    );
-  }
+      required Database db,
+      required String zipPath,
+      required String appDocumentsPath,
+      required Future<void> Function(UserLabels labels) applyLabels,
+    }) async {
+      final bytes = await File(zipPath).readAsBytes();
+      return restoreBytes(
+        db: db,
+        zipBytes: bytes,
+        appDocumentsPath: appDocumentsPath,
+        applyLabels: applyLabels,
+      );
+    }
 
-  Future<BackupRestoreSummary> restoreBytes({
-    required Database db,
-    required Uint8List zipBytes,
-    required String appDocumentsPath,
-  }) async {
+    Future<BackupRestoreSummary> restoreBytes({
+      required Database db,
+      required Uint8List zipBytes,
+      required String appDocumentsPath,
+      required Future<void> Function(UserLabels labels) applyLabels,
+    }) async {
     final Archive archive;
     try {
       archive = ZipDecoder().decodeBytes(zipBytes);
@@ -439,22 +450,26 @@ class DatabaseBackupService {
         });
       }
     });
+        if (data.labels != null) {
+          await applyLabels(data.labels!);
+        }
 
-    final missing = missingImages
-      ..removeWhere((filename) => restoredImages.contains(filename));
-    final uniqueMissing = missing.toList()..sort();
+        final missing = missingImages
+          ..removeWhere((filename) => restoredImages.contains(filename));
+        final uniqueMissing = missing.toList()..sort();
 
-    return BackupRestoreSummary(
-      receipts: data.receipts.length,
-      receiptItems: data.receiptItems.length,
-      receiptTemplates: data.templates.length,
-      products: data.products.length,
-      imagesRestored: restoredImages.length,
-      imagesMissing: uniqueMissing.length,
-      missingImages: uniqueMissing,
-    );
-  }
-}
+        return BackupRestoreSummary(
+          receipts: data.receipts.length,
+          receiptItems: data.receiptItems.length,
+          receiptTemplates: data.templates.length,
+          products: data.products.length,
+          imagesRestored: restoredImages.length,
+          imagesMissing: uniqueMissing.length,
+          missingImages: uniqueMissing,
+          labelsRestored: data.labels != null,
+        );
+      }
+    }
 
 class _ImageBackup {
   _ImageBackup(this.filename, this.file);
@@ -470,6 +485,7 @@ class _ParsedBackup {
     required this.templates,
     required this.products,
     required this.preferences,
+    this.labels,
   });
 
   final List<Receipt> receipts;
@@ -477,6 +493,7 @@ class _ParsedBackup {
   final List<_ParsedTemplate> templates;
   final List<Product> products;
   final Map<String, Object?> preferences;
+  final UserLabels? labels;
 }
 
 class _ParsedTemplate {
@@ -524,9 +541,10 @@ _ParsedBackup _parseData(Uint8List bytes, BackupManifest manifest) {
     required: true,
   );
   final preferences = decoded['preferences'];
-  if (preferences is! Map) {
-    throw const FormatException('data.json harus memuat preferensi.');
-  }
+    if (preferences is! Map) {
+      throw const FormatException('data.json harus memuat preferensi.');
+    }
+    final labels = _labelsFromData(decoded['labels']);
 
   if (manifest.counts.receipts != receiptsRaw.length ||
       manifest.counts.receiptItems != itemsRaw.length ||
@@ -559,12 +577,13 @@ _ParsedBackup _parseData(Uint8List bytes, BackupManifest manifest) {
       : items;
 
   return _ParsedBackup(
-    receipts: receipts,
-    receiptItems: effectiveItems,
-    templates: templates,
-    products: products,
-    preferences: Map<String, Object?>.from(preferences),
-  );
+      receipts: receipts,
+      receiptItems: effectiveItems,
+      templates: templates,
+      products: products,
+      preferences: Map<String, Object?>.from(preferences),
+      labels: labels,
+    );
 }
 
 Receipt _parseReceipt(Map<String, Object?> row, int index) {
@@ -717,6 +736,31 @@ String _prefString(
 ) {
   final value = preferences[camelCase] ?? preferences[snakeCase];
   return value?.toString() ?? '';
+}
+
+UserLabels? _labelsFromData(Object? value) {
+  if (value is! Map) return null;
+  final map = <String, String>{};
+  for (final entry in value.entries) {
+    if (entry.key is! String || entry.value is! String) return null;
+    map[entry.key as String] = entry.value as String;
+  }
+  final pump = _labelValue(map, 'label_pump', 'labelPump');
+  final operator = _labelValue(map, 'label_operator', 'labelOperator');
+  final vehicle = _labelValue(map, 'label_vehicle', 'labelVehicle');
+  if (pump == null && operator == null && vehicle == null) return null;
+  return UserLabels(
+    pump: pump ?? UserLabels.pumpDefault,
+    operator: operator ?? UserLabels.operatorDefault,
+    vehicle: vehicle ?? UserLabels.vehicleDefault,
+  );
+}
+
+String? _labelValue(Map<String, String> map, String snake, String camel) {
+  final value = map[snake] ?? map[camel];
+  if (value == null) return null;
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
 }
 
 String _message(Object error) {

@@ -10,11 +10,20 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/data/database_helper.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/models/receipt_template.dart';
+import 'package:struk_bensin_eceran/models/user_labels.dart';
 import 'package:struk_bensin_eceran/services/database_backup_service.dart';
 import 'package:struk_bensin_eceran/services/receipt_item_repository.dart';
 import 'package:struk_bensin_eceran/services/receipt_template_repository.dart';
 import 'package:struk_bensin_eceran/services/receipt_renderer.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
+
+const _customLabels = UserLabels(
+  pump: 'Pompa Mewah',
+  operator: 'Kasir Umum',
+  vehicle: 'BPKB ABC 123',
+);
+
+Future<void> _ignoreLabels(UserLabels labels) async {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -34,8 +43,9 @@ void main() {
       filePath: zipPath,
       appVersion: '1.0.0',
       buildNumber: '2',
-      appDocumentsPath: backupDocs.path,
-    );
+            appDocumentsPath: backupDocs.path,
+            labels: _customLabels,
+          );
     expect(written.path, zipPath);
 
     final zipBytes = await written.readAsBytes();
@@ -58,22 +68,29 @@ void main() {
       'products': 3,
     });
     expect((manifest['images'] as List).contains('logo.png'), isTrue);
-    expect((manifest['missingImages'] as List), isEmpty);
+    expect(manifest['missingImages'] as List, isEmpty);
+        expect(data['labels'], _customLabels.toMap());
 
-    final restoreDocs = await _tempDirectory('restore_docs_');
-    final emptyDb = await _openTestDatabase();
-    final summary = await service.restoreBackup(
-      db: emptyDb,
-      zipPath: zipPath,
-      appDocumentsPath: restoreDocs.path,
-    );
+        final restoreDocs = await _tempDirectory('restore_docs_');
+        final emptyDb = await _openTestDatabase();
+        UserLabels? restoredLabels;
+        final summary = await service.restoreBackup(
+          db: emptyDb,
+          zipPath: zipPath,
+          appDocumentsPath: restoreDocs.path,
+          applyLabels: (labels) async {
+            restoredLabels = labels;
+          },
+        );
 
-    expect(summary.receipts, 2);
-    expect(summary.receiptItems, 3);
-    expect(summary.receiptTemplates, 2);
-    expect(summary.products, 3);
-    expect(summary.imagesRestored, 1);
-    expect(summary.imagesMissing, 0);
+        expect(summary.receipts, 2);
+        expect(summary.receiptItems, 3);
+        expect(summary.receiptTemplates, 2);
+        expect(summary.products, 3);
+        expect(summary.imagesRestored, 1);
+        expect(summary.imagesMissing, 0);
+        expect(summary.labelsRestored, isTrue);
+        expect(restoredLabels, _customLabels);
 
     expect(
       await _rows(emptyDb, 'receipts'),
@@ -141,8 +158,9 @@ void main() {
       filePath: zipPath,
       appVersion: '1.0.0',
       buildNumber: '2',
-      appDocumentsPath: docs.path,
-    );
+            appDocumentsPath: docs.path,
+            labels: const UserLabels(),
+          );
 
     final manifest = _readJson(
       await File(zipPath).readAsBytes(),
@@ -181,11 +199,12 @@ void main() {
 
     await expectLater(
       const DatabaseBackupService().restoreBytes(
-        db: db,
-        zipBytes: zip,
-        appDocumentsPath: docs.path,
-      ),
-      throwsFormatException,
+              db: db,
+              zipBytes: zip,
+              appDocumentsPath: docs.path,
+              applyLabels: _ignoreLabels,
+            ),
+            throwsFormatException,
     );
     expect(await _rowCount(db, 'receipts'), 0);
   });
@@ -211,10 +230,11 @@ void main() {
     });
 
     final summary = await const DatabaseBackupService().restoreBytes(
-      db: db,
-      zipBytes: zip,
-      appDocumentsPath: docs.path,
-    );
+          db: db,
+          zipBytes: zip,
+          appDocumentsPath: docs.path,
+          applyLabels: _ignoreLabels,
+        );
 
     expect(summary.receipts, 1);
     expect(summary.receiptItems, 1);
@@ -227,6 +247,44 @@ void main() {
     expect(items.single['unit'], 'L');
   });
 
+  test('restore backup tanpa label memakai label saat ini dan tidak crash',
+      () async {
+    final db = await _openTestDatabase();
+    final docs = await _tempDirectory('old_labels_docs_');
+    final zip = _zipEntries({
+      'manifest.json': utf8.encode(jsonEncode({
+        'backupFormat': 1,
+        'schemaVersion': 5,
+        'createdAt': DateTime.utc(2026, 1, 3).toIso8601String(),
+        'counts': {
+          'receipts': 1,
+          'receipt_items': 0,
+          'receipt_templates': 0,
+          'products': 0,
+        },
+      })),
+      'data.json': utf8.encode(jsonEncode(_minimalData())),
+    });
+
+    var applied = false;
+    UserLabels? restoredLabels;
+    final summary = await const DatabaseBackupService().restoreBytes(
+      db: db,
+      zipBytes: zip,
+      appDocumentsPath: docs.path,
+      applyLabels: (labels) async {
+        applied = true;
+        restoredLabels = labels;
+      },
+    );
+
+    expect(applied, isFalse);
+    expect(restoredLabels, isNull);
+    expect(summary.labelsRestored, isFalse);
+    expect(summary.receipts, 1);
+    expect(await _rowCount(db, 'receipts'), 1);
+  });
+
   test('restore menolak ZIP rusak, manifest hilang, dan data tidak valid',
       () async {
     final db = await _openTestDatabase();
@@ -237,7 +295,8 @@ void main() {
       service.restoreBytes(
         db: db,
         zipBytes: Uint8List.fromList(utf8.encode('bukan zip')),
-        appDocumentsPath: docs.path,
+                appDocumentsPath: docs.path,
+                applyLabels: _ignoreLabels,
       ),
       throwsFormatException,
     );
@@ -249,7 +308,8 @@ void main() {
       service.restoreBytes(
         db: db,
         zipBytes: noManifest,
-        appDocumentsPath: docs.path,
+                appDocumentsPath: docs.path,
+                applyLabels: _ignoreLabels,
       ),
       throwsFormatException,
     );
@@ -272,7 +332,8 @@ void main() {
       service.restoreBytes(
         db: db,
         zipBytes: invalidData,
-        appDocumentsPath: docs.path,
+                appDocumentsPath: docs.path,
+                applyLabels: _ignoreLabels,
       ),
       throwsFormatException,
     );
