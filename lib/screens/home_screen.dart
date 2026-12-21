@@ -18,12 +18,14 @@ import '../services/thermal_printer.dart';
 import '../services/user_labels_store.dart';
 import '../utils/format.dart';
 import '../utils/receipt_no.dart';
+import '../utils/today_summary.dart';
 import '../widgets/cart_entry_form.dart';
+import '../widgets/today_summary_cards.dart';
 import '../widgets/cart_view.dart';
 import '../widgets/checkout_actions.dart';
 import 'history_screen.dart';
+import 'settings_hub_screen.dart';
 import 'preview_screen.dart';
-import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -59,7 +61,12 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isCustomGrade = false;
   String? _selectedGrade = 'PERTALITE';
   List<Product> _products = const <Product>[];
-  final ReceiptCart _cart = ReceiptCart();
+    TodaySummary _todaySummary = const TodaySummary(
+      salesTotal: 0,
+      transactionCount: 0,
+      totalDebt: 0,
+    );
+    final ReceiptCart _cart = ReceiptCart();
   int _cartFormResetKey = 0;
   Timer? _ticker;
 
@@ -90,19 +97,21 @@ class _HomeScreenState extends State<HomeScreen> {
     final settings = await _db.readSettings();
         final labels = await const UserLabelsStore().load();
         final last = await _db.lastReceiptNumber();
-        final products = await ProductRepository(db).getActiveProducts();
-        if (!mounted) return;
+                final products = await ProductRepository(db).getActiveProducts();
+                final receipts = await db.fetchReceipts();
+                if (!mounted) return;
 
-        setState(() {
-          _settings = settings;
-          _labels = labels;
-          _storeNameController.text = settings.storeName;
+                setState(() {
+                  _settings = settings;
+                  _labels = labels;
+                  _storeNameController.text = settings.storeName;
       _storeAddressController.text = settings.storeAddress;
       _storePhoneController.text = settings.storePhone;
       _lastReceiptNo = last;
       _receiptNoController.text = nextReceiptNumber(last);
       _products = products;
-      _selectedDateTime = DateTime.now();
+            _todaySummary = computeTodaySummary(receipts, DateTime.now());
+            _selectedDateTime = DateTime.now();
       _now = DateTime.now();
       _ready = true;
     });
@@ -111,29 +120,36 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _refreshFromSettings() async {
-    final settings = await _db.readSettings();
-        final labels = await const UserLabelsStore().load();
-        final last = await _db.lastReceiptNumber();
-        if (!mounted) return;
+      final settings = await _db.readSettings();
+      final labels = await const UserLabelsStore().load();
+      final last = await _db.lastReceiptNumber();
+      if (!mounted) return;
 
-        setState(() {
-          _settings = settings;
-          _labels = labels;
-          _storeNameController.text = settings.storeName;
-      _storeAddressController.text = settings.storeAddress;
-      _storePhoneController.text = settings.storePhone;
-      _lastReceiptNo = last;
-      _receiptNoController.text = nextReceiptNumber(last);
-    });
-  }
+      setState(() {
+        _settings = settings;
+        _labels = labels;
+        _storeNameController.text = settings.storeName;
+        _storeAddressController.text = settings.storeAddress;
+        _storePhoneController.text = settings.storePhone;
+        _lastReceiptNo = last;
+        _receiptNoController.text = nextReceiptNumber(last);
+      });
+    }
 
-  void _startTicker() {
-    _ticker?.cancel();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || !_useCurrentTime) return;
-      setState(() => _now = DateTime.now());
-    });
-  }
+    Future<void> _refreshSummary() async {
+      final db = await _db.database;
+      final receipts = await db.fetchReceipts();
+      if (!mounted) return;
+      setState(() => _todaySummary = computeTodaySummary(receipts, DateTime.now()));
+    }
+
+    void _startTicker() {
+      _ticker?.cancel();
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted || !_useCurrentTime) return;
+        setState(() => _now = DateTime.now());
+      });
+    }
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -354,9 +370,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 _customerNameController.clear();
                 _amountPaidController.clear();
                 _paymentStatus = PaymentStatus.paid;
-                _saving = false;
-      });
-      _showMessage(message, error: hasError);
+                                _saving = false;
+                      });
+                      await _refreshSummary();
+                      _showMessage(message, error: hasError);
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -372,16 +389,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openSettings() async {
-    final changed = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute<bool>(builder: (_) => const SettingsScreen()),
-    );
-    if (changed == true && mounted) {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const SettingsHubScreen()),
+      );
+      if (!mounted) return;
       await _refreshFromSettings();
+      await _refreshSummary();
     }
-  }
 
-  void _showMessage(String message, {bool error = false}) {
+    void _showMessage(String message, {bool error = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -614,8 +631,15 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             _section(
-              title: 'Tanggal & Jam',
-              icon: Icons.schedule,
+                          title: 'Ringkasan Hari Ini',
+                          icon: Icons.today,
+                          children: [
+                            TodaySummaryCards(summary: _todaySummary),
+                          ],
+                        ),
+                        _section(
+                          title: 'Tanggal & Jam',
+                          icon: Icons.schedule,
               children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
