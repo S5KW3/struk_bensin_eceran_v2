@@ -45,7 +45,7 @@ class ProductSettingsScreen extends StatelessWidget {
           return ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: products.length,
-            separatorBuilder: (_, _) => const Divider(),
+            separatorBuilder: (_, __) => const Divider(),
             itemBuilder: (context, index) {
               final product = products[index];
               return ListTile(
