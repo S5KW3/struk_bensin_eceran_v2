@@ -1,7 +1,7 @@
 name: struk_bensin_eceran
 description: Aplikasi cetak struk bensin eceran dengan riwayat SQLite dan ulangi cetak (reprint).
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
