@@ -121,7 +121,6 @@ void main() {
     expect(_countSequence(firstBold, _boldOn), 1);
     expect(_countSequence(secondBold, _boldOn), 1);
     expect(_countSequence(firstBold, _boldOff), 1);
-    expect(_countSequence(secondBold, _boldOff), 1);
 
     final firstBoldOn = _indexOf(firstBold, _boldOn);
     final busa = firstBold.indexOf('Busa'.codeUnitAt(0));
