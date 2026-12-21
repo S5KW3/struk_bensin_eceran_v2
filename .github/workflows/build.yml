@@ -51,6 +51,24 @@ jobs:
       - name: Test
         run: flutter test
 
+      - name: Prepare Android signing
+        run: |
+          set -euo pipefail
+          if [ -z "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "ANDROID_KEYSTORE_BASE64 kosong; fallback ke debug signing."
+            exit 0
+          fi
+          : "${{ secrets.ANDROID_STORE_PASSWORD }}"
+          : "${{ secrets.ANDROID_KEY_PASSWORD }}"
+          printf '%s' "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/keystore.jks"
+          umask 077
+          {
+            printf 'storeFile=%s\n' "$RUNNER_TEMP/keystore.jks"
+            printf 'storePassword=%s\n' "${{ secrets.ANDROID_STORE_PASSWORD }}"
+            printf 'keyAlias=%s\n' "${{ secrets.ANDROID_KEY_ALIAS }}"
+            printf 'keyPassword=%s\n' "${{ secrets.ANDROID_KEY_PASSWORD }}"
+          } > android/key.properties
+
       - name: Build APK (split per ABI)
         run: |
           flutter build apk --release --split-per-abi \
@@ -83,6 +101,47 @@ jobs:
             test "$MIN_SDK" = "22" || { echo "Expected minSdk 22, got '$MIN_SDK'"; exit 1; }
           done
           test -f build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+
+      - name: Verify release signing certificates
+        run: |
+          set -euo pipefail
+          APKS=(
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            build/app/outputs/flutter-apk/app-x86_64-release.apk
+          )
+          test "$(find build/app/outputs/flutter-apk -maxdepth 1 -name '*.apk' | wc -l)" -eq 3
+          for apk in "${APKS[@]}"; do
+            test -f "$apk"
+          done
+
+          APKSIGNER="$(command -v apksigner || true)"
+          if [ -z "$APKSIGNER" ]; then
+            APKSIGNER="$(find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          fi
+          test -n "$APKSIGNER"
+
+          EXPECTED_FINGERPRINT=""
+          for apk in "${APKS[@]}"; do
+            echo "== $apk =="
+            "$APKSIGNER" verify --print-certs "$apk" | tee "/tmp/$(basename "$apk").txt"
+            FP="$("$APKSIGNER" verify --print-certs "$apk" | sed -n 's/.*SHA-256 digest:[[:space:]]*//p' | head -1)"
+            test -n "$FP"
+            if [ -z "$EXPECTED_FINGERPRINT" ]; then
+              EXPECTED_FINGERPRINT="$FP"
+            elif [ "$FP" != "$EXPECTED_FINGERPRINT" ]; then
+              echo "Fingerprint berbeda antar APK:"
+              echo "expected: $EXPECTED_FINGERPRINT"
+              echo "actual:   $FP"
+              exit 1
+            fi
+          done
+          echo "SHA-256 certificate: $EXPECTED_FINGERPRINT"
+
+      - name: Clean signing files
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/keystore.jks" android/key.properties
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
