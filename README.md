@@ -92,14 +92,16 @@ Operator/Kasir, dan Nopol/Pembeli. Label ini tidak mengubah header CSV.
 - Placeholder template tetap `{{pump}}`, `{{operator}}`, dan `{{vehicle}}`.
   Alias berikut juga diparse dan menunjuk ke field yang sama:
   `{{table}}` → `{{pump}}`, `{{cashier}}` → `{{operator}}`, dan
-  `{{customer}}` → `{{vehicle}}`. Placeholder lama tetap berfungsi.
+  `{{customer}}` → `{{vehicle}}` untuk template lama. Setelah fitur utang,
+  `{{customer}}` juga memakai `customerName` bila nilainya sudah terisi;
+  lihat bagian **Utang Pelanggan (MVP)**. Placeholder lama tetap berfungsi.
 - Ekspor/impor CSV tetap memakai header kanonik `Pompa`, `Operator`,
   dan `Kendaraan`, sehingga laporan konsisten meski label yang ditampilkan
   berubah.
 
 ### Utang Pelanggan (MVP)
 
-Skema database naik ke v6. Migrasi v5→v6 hanya menambah kolom pada `receipts`
+Skema database naik ke v6 (`databaseVersion = 6`). Migrasi v5→v6 hanya menambah kolom pada `receipts`
 dan mem-backfill transaksi lama sebagai lunas:
 
 ```sql
@@ -122,10 +124,19 @@ amountDue INTEGER NOT NULL DEFAULT 0
   lalu menulis `paid`, `amountPaid = total`, `amountDue = 0`.
 - CSV menambah 4 kolom di akhir: `Pelanggan`, `Status Pembayaran`,
   `Dibayar`, `Sisa Utang`. Status memakai label Indonesia; header tetap kanonik
-  untuk kolom lama. Placeholder template: `{{customerName}}`,
-  `{{paymentStatus}}`, `{{amountPaid|currency}}`, `{{amountDue|currency}}`.
-  `{{customer}}` memakai `customerName` bila ada, lalu fallback ke `vehicle`
-  untuk template lama.
+  untuk kolom lama.
+- Placeholder template: `{{customerName}}` membaca nama pelanggan utang dari
+  `receipts.customerName`; `{{paymentStatus}}` memunculkan label Indonesia
+  (`Lunas`/`Bayar Sebagian`/`Bayar Nanti`); `{{amountPaid|currency}}` dan
+  `{{amountDue|currency}}` memformat rupiah.
+- Perbedaan penting: `{{customerName}}` adalah nama pelanggan utang.
+  `{{customer}}` adalah placeholder legacy/alias; pada template lama nilainya
+  berasal dari `{{vehicle}}`, sedangkan bila `customerName` sudah terisi resolver
+  juga menampilkan nama itu. Gunakan `{{vehicle}}` bila ingin memaksa nomor
+  kendaraan.
+- `PlaceholderPicker` memiliki grup **Utang / Pembayaran** dengan keempat chip
+  di atas; grup ini muncul di editor 1 kolom dan 2/3 kolom, dan tap menyisipkan
+  token ke kolom yang aktif.
 - Backup schema 5 yang belum memakai kolom baru dipulihkan di v6 dengan
   `paid`, `amountPaid = total`, `amountDue = 0`, dan `customerName = NULL`.
   Manifest backup v6 memakai `schemaVersion: 6`.
@@ -175,9 +186,12 @@ perubahan ke template yang sedang dibuka.
 ### Baris 2/3 kolom
 
 Elemen `row` memakai JSON `"columns"` dengan 2 atau 3 kolom. Setiap kolom memiliki
-`text`, `align`, dan `weight` (default 1). Parser menerjemahkannya ke `RowOp`;
-renderer memetakan ke `generator.row()` dengan `PosColumn`. Lebar kolom
-dinormalkan ke 12 unit ESC/POS dan bobot dihitung proporsional. Tipe alias
+`text`, `align`, dan `weight` (default 1), plus properti opsional `bold`
+(default `false`). Parser menerjemahkannya ke `RowOp`; renderer memetakan ke
+`generator.row()` dengan `PosColumn` dan menerapkan bold per kolom. Lebar kolom
+dinormalkan ke 12 unit ESC/POS dan bobot dihitung proporsional. Editor 2/3 kolom
+memiliki toggle **Tebal** per kolom; nilai tersimpan ke JSON. Template lama
+tanpa `bold` tetap valid dan dicetak normal. Tipe alias
 `"multiColumn"` masih diterima untuk kompatibilitas.
 
 ## Menjalankan
