@@ -104,10 +104,11 @@ class TemplateParser {
                     final columns = [
                       for (final column in element.columns)
                         RowColumn(
-                          _resolvePlaceholders(column.text, effectiveData),
-                          align: column.align,
-                          weight: column.weight,
-                        ),
+                                                  _resolvePlaceholders(column.text, effectiveData),
+                                                  align: column.align,
+                                                  weight: column.weight,
+                                                  bold: column.bold,
+                                                ),
                     ];
                     if (columns.every((column) => column.text.trim().isEmpty)) {
                       continue;
@@ -179,11 +180,11 @@ class TemplateParser {
                 ops.add(RowOp(
                   [
                     for (final column in element.columns)
-                      RowColumn(
-                        column.headerLabel,
-                        align: column.align,
-                        weight: column.weight,
-                      ),
+                                          RowColumn(
+                                            column.headerLabel,
+                                            align: column.align,
+                                            weight: column.weight,
+                                          ),
                   ],
                   bold: true,
                   size: element.size,

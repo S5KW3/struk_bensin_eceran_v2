@@ -61,10 +61,13 @@ class ReceiptRenderer {
     final posColumns = [
       for (var index = 0; index < columns.length; index++)
         PosColumn(
-                  text: sanitizePrintText(columns[index].text),
-                  width: widths[index],
-                  styles: styles.copyWith(align: _posAlign(columns[index].align)),
-                ),
+                          text: sanitizePrintText(columns[index].text),
+                          width: widths[index],
+                          styles: styles.copyWith(
+                            align: _posAlign(columns[index].align),
+                            bold: columns[index].bold || bold,
+                          ),
+                        ),
     ];
     return generator.row(posColumns);
   }

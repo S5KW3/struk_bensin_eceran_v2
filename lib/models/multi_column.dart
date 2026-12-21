@@ -3,22 +3,27 @@ import 'receipt_template.dart';
 /// Satu kolom pada baris multi-kolom.
 class RowColumn {
   const RowColumn(
-    this.text, {
-    this.align = ReceiptAlign.left,
-    this.weight = 1,
-  });
+      this.text, {
+      this.align = ReceiptAlign.left,
+      this.weight = 1,
+      this.bold = false,
+    });
 
-  final String text;
-  final ReceiptAlign align;
+    final String text;
+    final ReceiptAlign align;
 
-  /// Proporsi lebar kolom; total lebar kolom selalu dinormalkan ke 12 unit.
-  final double weight;
+    /// Proporsi lebar kolom; total lebar kolom selalu dinormalkan ke 12 unit.
+    final double weight;
 
-  Map<String, dynamic> toJson() => {
-        'text': text,
-        'align': align.name,
-        'weight': weight,
-      };
+    /// Jika true, kolom dicetak bold saat ditampilkan.
+    final bool bold;
+
+    Map<String, dynamic> toJson() => {
+          'text': text,
+          'align': align.name,
+          'weight': weight,
+          'bold': bold,
+        };
 
   factory RowColumn.fromJson(Map<String, dynamic> json) {
     final text = json['text'];
@@ -35,10 +40,11 @@ class RowColumn {
     }
 
     return RowColumn(
-      text,
-      align: _parseAlign(json['align']),
-      weight: weight,
-    );
+          text,
+          align: _parseAlign(json['align']),
+          weight: weight,
+          bold: _parseBool(json['bold'], false),
+        );
   }
 }
 

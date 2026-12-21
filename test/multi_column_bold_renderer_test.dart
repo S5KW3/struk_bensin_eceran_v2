@@ -1,6 +1,7 @@
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:struk_bensin_eceran/models/multi_column.dart';
+import 'package:struk_bensin_eceran/models/receipt_template.dart';
 import 'package:struk_bensin_eceran/services/receipt_renderer.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
 
@@ -67,12 +68,12 @@ void main() {
     expect(
       normal,
       await _expectedRow([
-        const PosColumn(
+        PosColumn(
           text: 'Busa',
           width: 6,
           styles: PosStyles(align: PosAlign.left),
         ),
-        const PosColumn(
+        PosColumn(
           text: '10.000',
           width: 6,
           styles: PosStyles(align: PosAlign.right),
@@ -82,12 +83,12 @@ void main() {
     expect(
       firstBold,
       await _expectedRow([
-        const PosColumn(
+        PosColumn(
           text: 'Busa',
           width: 6,
           styles: PosStyles(align: PosAlign.left, bold: true),
         ),
-        const PosColumn(
+        PosColumn(
           text: '10.000',
           width: 6,
           styles: PosStyles(align: PosAlign.right),
@@ -97,12 +98,12 @@ void main() {
     expect(
       secondBold,
       await _expectedRow([
-        const PosColumn(
+        PosColumn(
           text: 'Busa',
           width: 6,
           styles: PosStyles(align: PosAlign.left),
         ),
-        const PosColumn(
+        PosColumn(
           text: '10.000',
           width: 6,
           styles: PosStyles(align: PosAlign.right, bold: true),

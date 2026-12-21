@@ -212,10 +212,10 @@ class _PreviewRow extends StatelessWidget {
                     columns[index].text,
                     style: PreviewScreen._textStyle(
                       ReceiptLine(
-                        columns[index].text,
-                        bold: bold,
-                        center: columns[index].align == ReceiptAlign.center,
-                      ),
+                                              columns[index].text,
+                                              bold: columns[index].bold || bold,
+                                              center: columns[index].align == ReceiptAlign.center,
+                                            ),
                       size,
                     ),
                     maxLines: 1,

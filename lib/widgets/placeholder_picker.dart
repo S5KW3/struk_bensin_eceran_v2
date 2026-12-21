@@ -42,6 +42,15 @@ class PlaceholderPicker extends StatelessWidget {
       '{{customer}}',
     ];
 
+    static const List<String> debtPlaceholders = [
+      '{{customerName}}',
+      '{{paymentStatus}}',
+      '{{amountPaid|currency}}',
+      '{{amountDue|currency}}',
+    ];
+
+    static const String debtGroupLabel = 'Utang / Pembayaran';
+
   Future<void> _onPressed(BuildContext context, String placeholder) async {
     final key = placeholder.substring(2, placeholder.length - 2);
 
@@ -127,48 +136,67 @@ class PlaceholderPicker extends StatelessWidget {
       : '{{$key|$format}}';
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 4),
-        Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    for (final placeholder in placeholders)
-                      ActionChip(
-                        label: Text(placeholder),
-                        onPressed: () => _onPressed(context, placeholder),
-                      ),
-                  ],
+    Widget build(BuildContext context) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final placeholder in placeholders)
+                ActionChip(
+                  label: Text(placeholder),
+                  onPressed: () => _onPressed(context, placeholder),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  'Alias',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Alias',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final placeholder in aliasPlaceholders)
+                ActionChip(
+                  label: Text(placeholder),
+                  onPressed: () => _onPressed(context, placeholder),
                 ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    for (final placeholder in aliasPlaceholders)
-                      ActionChip(
-                        label: Text(placeholder),
-                        onPressed: () => _onPressed(context, placeholder),
-                      ),
-                  ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            debtGroupLabel,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final placeholder in debtPlaceholders)
+                ActionChip(
+                  label: Text(placeholder),
+                  onPressed: () => _onPressed(context, placeholder),
                 ),
-                const SizedBox(height: 8),
-                Text(helperText, style: Theme.of(context).textTheme.bodySmall),
-      ],
-    );
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(helperText, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      );
+    }
   }
-}
 
 class _FormatChoice {
   const _FormatChoice(this.format, this.label);

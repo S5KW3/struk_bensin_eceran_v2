@@ -4,7 +4,7 @@ import 'package:struk_bensin_eceran/models/multi_column.dart';
 import 'package:struk_bensin_eceran/widgets/multi_column_editor_sheet.dart';
 
 void main() {
-  Future<List<RowColumn>> _saveColumns(
+  Future<List<RowColumn>> saveColumns(
     WidgetTester tester,
     int columnCount,
     List<bool> boldFlags,
@@ -50,7 +50,7 @@ void main() {
 
   testWidgets('toggle Tebal tersimpan per kolom untuk editor 2 kolom',
       (tester) async {
-    final columns = await _saveColumns(tester, 2, [true, false]);
+    final columns = await saveColumns(tester, 2, [true, false]);
 
     expect(columns, hasLength(2));
     expect(columns[0].bold, isTrue);
@@ -59,7 +59,7 @@ void main() {
 
   testWidgets('toggle Tebal tersimpan per kolom untuk editor 3 kolom',
       (tester) async {
-    final columns = await _saveColumns(tester, 3, [false, true, false]);
+    final columns = await saveColumns(tester, 3, [false, true, false]);
 
     expect(columns, hasLength(3));
     expect(columns[0].bold, isFalse);
