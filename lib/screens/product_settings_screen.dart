@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../data/database_helper.dart';
 import '../models/product.dart';
-import '../services/database_helper.dart';
 import '../services/product_repository.dart';
 import '../utils/format.dart';
 

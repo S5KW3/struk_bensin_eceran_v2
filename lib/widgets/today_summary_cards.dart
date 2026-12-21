@@ -11,30 +11,36 @@ class TodaySummaryCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 3,
-      mainAxisExtent: 92,
+    return GridView.builder(
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisExtent: 92,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+      ),
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
-      children: [
-        _SummaryCard(
-          label: 'Penjualan',
-          value: formatRupiah(summary.salesTotal),
-          icon: Icons.attach_money,
-        ),
-        _SummaryCard(
-          label: 'Transaksi',
-          value: '${summary.transactionCount}',
-          icon: Icons.receipt_long,
-        ),
-        _SummaryCard(
-          label: 'Total Utang',
-          value: formatRupiah(summary.totalDebt),
-          icon: Icons.account_balance_wallet,
-        ),
-      ],
+      itemCount: 3,
+      itemBuilder: (context, index) {
+        final cards = <Widget>[
+          _SummaryCard(
+            label: 'Penjualan',
+            value: formatRupiah(summary.salesTotal),
+            icon: Icons.attach_money,
+          ),
+          _SummaryCard(
+            label: 'Transaksi',
+            value: '${summary.transactionCount}',
+            icon: Icons.receipt_long,
+          ),
+          _SummaryCard(
+            label: 'Total Utang',
+            value: formatRupiah(summary.totalDebt),
+            icon: Icons.account_balance_wallet,
+          ),
+        ];
+        return cards[index];
+      },
     );
   }
 }

@@ -98,7 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final labels = await const UserLabelsStore().load();
         final last = await _db.lastReceiptNumber();
                 final products = await ProductRepository(db).getActiveProducts();
-                final receipts = await db.fetchReceipts();
+                        final receipts = await _db.fetchReceipts();
                 if (!mounted) return;
 
                 setState(() {
@@ -137,8 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     Future<void> _refreshSummary() async {
-      final db = await _db.database;
-      final receipts = await db.fetchReceipts();
+        final receipts = await _db.fetchReceipts();
       if (!mounted) return;
       setState(() => _todaySummary = computeTodaySummary(receipts, DateTime.now()));
     }

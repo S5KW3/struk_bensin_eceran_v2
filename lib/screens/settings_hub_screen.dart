@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/database_helper.dart';
 import '../services/debt_repository.dart';
-import '../services/database_helper.dart';
 import 'about_settings_screen.dart';
 import 'database_settings_screen.dart';
 import 'debt_list_screen.dart';
@@ -96,63 +96,69 @@ class SettingsHubScreen extends StatelessWidget {
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: GridView.count(
-          crossAxisCount: 2,
-          mainAxisExtent: 148,
+        child: GridView.builder(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisExtent: 148,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+          ),
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          children: [
-            _HubCard(
-              label: 'Produk',
-              icon: Icons.local_offer_outlined,
-              description: 'Produk aktif',
-              onTap: () => _tap(context, SettingsHubTarget.product),
-            ),
-            _HubCard(
-              label: 'Toko',
-              icon: Icons.store,
-              description: 'Header dan label struk',
-              onTap: () => _tap(context, SettingsHubTarget.store),
-            ),
-            _HubCard(
-              label: 'Printer',
-              icon: Icons.print,
-              description: 'Printer Bluetooth',
-              onTap: () => _tap(context, SettingsHubTarget.printer),
-            ),
-            _HubCard(
-              label: 'Template Struk',
-              icon: Icons.receipt_long,
-              description: 'Kelola, ekspor/impor, cetak contoh',
-              onTap: () => _tap(context, SettingsHubTarget.templates),
-            ),
-            _HubCard(
-              label: 'Database',
-              icon: Icons.backup,
-              description: 'Backup/restore ZIP dan CSV',
-              onTap: () => _tap(context, SettingsHubTarget.database),
-            ),
-            _HubCard(
-              label: 'Daftar Utang',
-              icon: Icons.account_balance_wallet,
-              description: 'Transaksi belum lunas',
-              onTap: () => _tap(context, SettingsHubTarget.debts),
-            ),
-            _HubCard(
-              label: 'Nomor Resi',
-              icon: Icons.sort,
-              description: 'Nomor urut terakhir',
-              onTap: () => _tap(context, SettingsHubTarget.receiptNumber),
-            ),
-            _HubCard(
-              label: 'Setelan',
-              icon: Icons.settings,
-              description: 'Info build dan preferensi',
-              onTap: () => _tap(context, SettingsHubTarget.settings),
-            ),
-          ],
+          itemCount: 8,
+          itemBuilder: (context, index) {
+            final cards = <Widget>[
+              _HubCard(
+                label: 'Produk',
+                icon: Icons.local_offer_outlined,
+                description: 'Produk aktif',
+                onTap: () => _tap(context, SettingsHubTarget.product),
+              ),
+              _HubCard(
+                label: 'Toko',
+                icon: Icons.store,
+                description: 'Header dan label struk',
+                onTap: () => _tap(context, SettingsHubTarget.store),
+              ),
+              _HubCard(
+                label: 'Printer',
+                icon: Icons.print,
+                description: 'Printer Bluetooth',
+                onTap: () => _tap(context, SettingsHubTarget.printer),
+              ),
+              _HubCard(
+                label: 'Template Struk',
+                icon: Icons.receipt_long,
+                description: 'Kelola, ekspor/impor, cetak contoh',
+                onTap: () => _tap(context, SettingsHubTarget.templates),
+              ),
+              _HubCard(
+                label: 'Database',
+                icon: Icons.backup,
+                description: 'Backup/restore ZIP dan CSV',
+                onTap: () => _tap(context, SettingsHubTarget.database),
+              ),
+              _HubCard(
+                label: 'Daftar Utang',
+                icon: Icons.account_balance_wallet,
+                description: 'Transaksi belum lunas',
+                onTap: () => _tap(context, SettingsHubTarget.debts),
+              ),
+              _HubCard(
+                label: 'Nomor Resi',
+                icon: Icons.sort,
+                description: 'Nomor urut terakhir',
+                onTap: () => _tap(context, SettingsHubTarget.receiptNumber),
+              ),
+              _HubCard(
+                label: 'Setelan',
+                icon: Icons.settings,
+                description: 'Info build dan preferensi',
+                onTap: () => _tap(context, SettingsHubTarget.settings),
+              ),
+            ];
+            return cards[index];
+          },
         ),
       ),
     );
