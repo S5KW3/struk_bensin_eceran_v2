@@ -65,7 +65,7 @@ Beberapa printer thermal memakai nol bergaris (slashed zero) di font bawaan. Ini
 
 ### Batasan terpasang: label struk tidak ikut Backup/Restore
 
-Label struk (`label_pump`, `label_operator`, dan `label_vehicle`) disimpan di `SharedPreferences`, sedangkan Backup/Restore saat ini belum memindahkan preferensi tersebut. Setelah restore ke perangkat/data aplikasi baru, label kustom bisa hilang dan kembali ke default. Ini **known limitation sementara** (issue #31), bukan bug aplikasi. Saat ini: sertakan label paket backup, tulis ulangnya saat restore bila ada, dan pakai default bila backup lama. Siklus kerja berikutnya harus mencakup test backup dengan label kustom dan restore.
+Label struk (`label_pump`, `label_operator`, dan `label_vehicle`) disimpan di `SharedPreferences`, sedangkan Backup/Restore saat ini belum memindahkan preferensi tersebut. Setelah restore ke perangkat/data aplikasi baru, label kustom bisa hilang dan kembali ke default. Ini **known limitation sementara** (issue #31), bukan bug aplikasi. Solusi yang diusulkan (belum dikerjakan) adalah menyertakan label dalam paket backup dan menuliskannya kembali saat restore; backup lama akan memakai default bila label tidak tersedia.
 
 ### Ekspor Transaksi CSV
 
