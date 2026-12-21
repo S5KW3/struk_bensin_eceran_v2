@@ -16,22 +16,30 @@ class Receipt {
     required this.unitPrice,
     required this.amount,
     required this.vehicleNo,
-    this.operator = '',
-  });
+        this.operator = '',
+            this.customerName,
+            this.paymentStatus = 'paid',
+            this.amountPaid = 0,
+            this.amountDue = 0,
+          });
 
-  final int? id;
-  final String receiptNo;
-  final String storeName;
-  final String storeAddress;
-  final String storePhone;
-  final DateTime createdAt;
-  final String pumpNo;
-  final String grade;
-  final double volume;
-  final int unitPrice;
-  final int amount;
-  final String vehicleNo;
-  final String operator;
+          final int? id;
+          final String receiptNo;
+          final String storeName;
+          final String storeAddress;
+          final String storePhone;
+          final DateTime createdAt;
+          final String pumpNo;
+          final String grade;
+          final double volume;
+          final int unitPrice;
+          final int amount;
+          final String vehicleNo;
+          final String operator;
+          final String? customerName;
+          final String paymentStatus;
+          final int amountPaid;
+          final int amountDue;
 
   String get vehicleDisplay {
     final trimmed = vehicleNo.trim();
@@ -55,9 +63,13 @@ class Receipt {
         'unit_price': unitPrice,
         'amount': amount,
         'vehicle_no': vehicleNo,
-      };
-      if (operator.isNotEmpty) map['operator'] = operator;
-      return map;
+        'customerName': customerName,
+              'paymentStatus': paymentStatus,
+              'amountPaid': amountPaid,
+              'amountDue': amountDue,
+              'operator': operator,
+            };
+            return map;
     }
 
   factory Receipt.fromMap(Map<String, Object?> map) {
@@ -73,8 +85,12 @@ class Receipt {
       volume: (map['volume'] as num?)?.toDouble() ?? 0,
       unitPrice: map['unit_price'] as int? ?? 0,
       amount: map['amount'] as int? ?? 0,
-      vehicleNo: map['vehicle_no'] as String? ?? '',
-      operator: map['operator'] as String? ?? '',
-    );
+            vehicleNo: map['vehicle_no'] as String? ?? '',
+            operator: map['operator'] as String? ?? '',
+            customerName: map['customerName'] as String?,
+            paymentStatus: map['paymentStatus'] as String? ?? 'paid',
+            amountPaid: map['amountPaid'] as int? ?? (map['amount'] as int? ?? 0),
+            amountDue: map['amountDue'] as int? ?? 0,
+          );
   }
 }

@@ -1,0 +1,147 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:struk_bensin_eceran/models/receipt.dart';
+import 'package:struk_bensin_eceran/models/receipt_template.dart';
+import 'package:struk_bensin_eceran/services/default_receipt_template.dart';
+import 'package:struk_bensin_eceran/services/template_parser.dart';
+import 'package:struk_bensin_eceran/utils/placeholder_formatter.dart';
+
+void main() {
+  group('PlaceholderFormatter pembayaran', () {
+    test('{{customerName}} memakai customerName', () {
+      expect(
+        PlaceholderFormatter.resolve(
+          key: 'customerName',
+          data: {'customerName': 'Budi', 'vehicle': 'B 1234 XY'},
+        ),
+        'Budi',
+      );
+    });
+
+    test('{{customer}} memakai customerName bila tersedia', () {
+      expect(
+        PlaceholderFormatter.resolve(
+          key: 'customer',
+          data: {'customerName': 'Budi', 'vehicle': 'B 1234 XY'},
+        ),
+        'Budi',
+      );
+    });
+
+    test('{{customer}} fallback ke vehicle untuk template lama', () {
+      expect(
+        PlaceholderFormatter.resolve(
+          key: 'customer',
+          data: {'vehicle': 'B 1234 XY'},
+        ),
+        'B 1234 XY',
+      );
+    });
+
+    test('{{paymentStatus}} menghasilkan label Indonesia', () {
+      expect(
+        PlaceholderFormatter.resolve(
+          key: 'paymentStatus',
+          data: {'paymentStatus': 'partial'},
+        ),
+        'Bayar Sebagian',
+      );
+      expect(
+        PlaceholderFormatter.resolve(
+          key: 'paymentStatus',
+          data: {'paymentStatus': 'unpaid'},
+        ),
+        'Bayar Nanti',
+      );
+      expect(
+        PlaceholderFormatter.resolve(
+          key: 'paymentStatus',
+          data: {'paymentStatus': 'paid'},
+        ),
+        'Lunas',
+      );
+    });
+
+    test('{{amountPaid|currency}} dan {{amountDue|currency}} format Rupiah',
+        () {
+      expect(
+        PlaceholderFormatter.resolve(
+          key: 'amountPaid',
+          format: 'currency',
+          data: {'amountPaid': '40000'},
+        ),
+        'Rp 40.000',
+      );
+      expect(
+        PlaceholderFormatter.resolve(
+          key: 'amountDue',
+          format: 'currency',
+          data: {'amountDue': '60000'},
+        ),
+        'Rp 60.000',
+      );
+    });
+  });
+
+  test('parser memrender placeholder pembayaran dari receipt', () {
+    const parser = TemplateParser();
+    final receipt = Receipt(
+      receiptNo: '000001',
+      storeName: 'Toko Test',
+      storeAddress: 'Jl. Test 1',
+      storePhone: '081234567890',
+      createdAt: DateTime(2026, 12, 20, 10, 0),
+      pumpNo: '01',
+      grade: 'PERTALITE',
+      volume: 2,
+      unitPrice: 10000,
+      amount: 100000,
+      vehicleNo: 'B 1234 XY',
+      customerName: 'Budi',
+      paymentStatus: 'partial',
+      amountPaid: 40000,
+      amountDue: 60000,
+    );
+
+    final ops = parser.parse(
+      const ReceiptTemplate(
+        elements: [
+          TextElement(
+            '{{customerName}}|{{paymentStatus}}|{{amountPaid|currency}}|'
+            '{{amountDue|currency}}|{{customer}}',
+          ),
+        ],
+      ),
+      receiptData(receipt),
+    );
+
+    expect((ops.single as TextOp).line.text,
+        'Budi|Bayar Sebagian|Rp 40.000|Rp 60.000|Budi');
+  });
+
+  test('{{customer}} di template lama fallback ke vehicle', () {
+    const parser = TemplateParser();
+    final receipt = Receipt(
+      receiptNo: '000001',
+      storeName: 'Toko Test',
+      storeAddress: 'Jl. Test 1',
+      storePhone: '081234567890',
+      createdAt: DateTime(2026, 12, 20, 10, 0),
+      pumpNo: '01',
+      grade: 'PERTALITE',
+      volume: 2,
+      unitPrice: 10000,
+      amount: 100000,
+      vehicleNo: 'B 1234 XY',
+    );
+
+    final ops = parser.parse(
+      const ReceiptTemplate(
+        elements: [TextElement('{{customer}}|{{paymentStatus}}|{{amountDue|currency}}')],
+      ),
+      receiptData(receipt),
+    );
+
+    expect((ops.single as TextOp).line.text,
+        'B 1234 XY|Lunas|Rp 0');
+  });
+}

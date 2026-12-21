@@ -22,8 +22,9 @@ class MultiColumnEditorSheet extends StatefulWidget {
 
 class _MultiColumnEditorSheetState extends State<MultiColumnEditorSheet> {
   late final List<TextEditingController> _controllers;
-  late final List<ReceiptAlign> _aligns;
-  String? _error;
+    late final List<ReceiptAlign> _aligns;
+    late final List<bool> _bolds;
+    String? _error;
 
   @override
   void initState() {
@@ -33,8 +34,11 @@ class _MultiColumnEditorSheetState extends State<MultiColumnEditorSheet> {
       return TextEditingController(text: initial?[index].text ?? '');
     });
     _aligns = initial != null
-        ? initial.map((column) => column.align).toList()
-        : List<ReceiptAlign>.filled(widget.columnCount, ReceiptAlign.left);
+            ? initial.map((column) => column.align).toList()
+            : List<ReceiptAlign>.filled(widget.columnCount, ReceiptAlign.left);
+        _bolds = initial != null
+            ? initial.map((column) => column.bold).toList()
+            : List<bool>.filled(widget.columnCount, false);
   }
 
   @override
@@ -46,8 +50,12 @@ class _MultiColumnEditorSheetState extends State<MultiColumnEditorSheet> {
   }
 
   void _setAlign(int index, ReceiptAlign align) {
-    setState(() => _aligns[index] = align);
-  }
+      setState(() => _aligns[index] = align);
+    }
+
+    void _setBold(int index, bool value) {
+      setState(() => _bolds[index] = value);
+    }
 
   void _submit() {
     final texts = _controllers.map((controller) => controller.text.trim()).toList();
@@ -58,7 +66,7 @@ class _MultiColumnEditorSheetState extends State<MultiColumnEditorSheet> {
 
     widget.onSaved([
       for (var index = 0; index < texts.length; index++)
-        RowColumn(texts[index], align: _aligns[index]),
+        RowColumn(texts[index], align: _aligns[index], bold: _bolds[index]),
     ]);
     Navigator.of(context).pop();
   }
@@ -113,11 +121,19 @@ class _MultiColumnEditorSheetState extends State<MultiColumnEditorSheet> {
                               onSelected: (_) => _setAlign(index, align),
                             ),
                         ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              SwitchListTile(
+                                                key: ValueKey('bold-toggle-$index'),
+                                                contentPadding: EdgeInsets.zero,
+                                                value: _bolds[index],
+                                                onChanged: (value) => _setBold(index, value),
+                                                title: const Text('Tebal'),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(

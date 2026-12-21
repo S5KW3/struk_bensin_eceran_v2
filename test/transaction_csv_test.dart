@@ -20,8 +20,12 @@ Receipt _receipt({
   int unitPrice = 10000,
   int amount = 100000,
   String vehicleNo = '',
-  String operator = '',
-}) {
+    String operator = '',
+    String customerName = '',
+    String paymentStatus = 'paid',
+    int amountPaid = 0,
+    int amountDue = 0,
+  }) {
   return Receipt(
     id: id,
     receiptNo: receiptNo,
@@ -35,8 +39,12 @@ Receipt _receipt({
     unitPrice: unitPrice,
     amount: amount,
     vehicleNo: vehicleNo,
-    operator: operator,
-  );
+        operator: operator,
+        customerName: customerName.isEmpty ? null : customerName,
+        paymentStatus: paymentStatus,
+        amountPaid: amountPaid,
+        amountDue: amountDue,
+      );
 }
 
 ReceiptItem _item({
@@ -145,6 +153,63 @@ void main() {
     expect(lines[4], contains('15000'));
     expect(lines[4], contains('130000'));
   });
+
+  test('CSV memuat kolom pembayaran di akhir', () {
+    final partial = _receipt(
+      id: 1,
+      receiptNo: '000001',
+      amount: 100000,
+      customerName: 'Budi',
+      paymentStatus: 'partial',
+      amountPaid: 40000,
+      amountDue: 60000,
+      createdAt: DateTime(2026, 1, 2, 9, 0),
+    );
+    final unpaid = _receipt(
+          id: 2,
+          receiptNo: '000002',
+          amount: 70000,
+          customerName: 'Ani',
+          paymentStatus: 'unpaid',
+          amountPaid: 0,
+          amountDue: 70000,
+          createdAt: DateTime(2026, 1, 2, 10, 0),
+        );
+        final paid = _receipt(
+          id: 3,
+          receiptNo: '000003',
+          amount: 150000,
+          customerName: 'Citra',
+          paymentStatus: 'paid',
+          amountPaid: 150000,
+          amountDue: 0,
+          createdAt: DateTime(2026, 1, 2, 11, 0),
+        );
+
+        final csv = TransactionCsv.build([partial, unpaid, paid], [
+          _item(id: 1, receiptId: 1, product: 'PERTALITE', subtotal: 100000),
+          _item(id: 2, receiptId: 2, product: 'PERTAMAX', subtotal: 70000),
+          _item(id: 3, receiptId: 3, product: 'DEX', subtotal: 150000),
+        ]);
+        final lines = _rows(csv);
+
+        expect(
+          lines.first.split(',').sublist(15),
+          ['Pelanggan', 'Status Pembayaran', 'Dibayar', 'Sisa Utang'],
+        );
+        expect(lines[1], contains('Budi'));
+        expect(lines[1], contains('Bayar Sebagian'));
+        expect(lines[1], contains('40000'));
+        expect(lines[1], contains('60000'));
+        expect(lines[2], contains('Ani'));
+        expect(lines[2], contains('Bayar Nanti'));
+        expect(lines[2], contains('0'));
+        expect(lines[2], contains('70000'));
+        expect(lines[3], contains('Citra'));
+        expect(lines[3], contains('Lunas'));
+        expect(lines[3], contains('150000'));
+        expect(lines[3], contains('0'));
+      });
 
   test('CSV diawali UTF-8 BOM', () {
     final withBom = TransactionCsv.withBom([_receipt(id: 1)], []);

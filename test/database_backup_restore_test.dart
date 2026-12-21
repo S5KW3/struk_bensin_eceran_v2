@@ -50,7 +50,7 @@ void main() {
     final data = _readJson(zipBytes, 'data.json');
 
     expect(manifest['backupFormat'], 1);
-    expect(manifest['schemaVersion'], 4);
+    expect(manifest['schemaVersion'], 6);
     expect(manifest['counts'], {
       'receipts': 2,
       'receipt_items': 3,
@@ -162,13 +162,13 @@ void main() {
     expect((manifest['images'] as List), contains('logo.png'));
   });
 
-  test('restore menolak schemaVersion 5', () async {
-    final db = await _openTestDatabase();
-    final docs = await _tempDirectory('schema5_docs_');
-    final zip = _zipEntries({
-      'manifest.json': utf8.encode(jsonEncode({
-        'backupFormat': 1,
-        'schemaVersion': 5,
+  test('restore menolak schemaVersion di bawah 3', () async {
+      final db = await _openTestDatabase();
+      final docs = await _tempDirectory('schema2_docs_');
+      final zip = _zipEntries({
+        'manifest.json': utf8.encode(jsonEncode({
+          'backupFormat': 1,
+          'schemaVersion': 2,
         'counts': {
           'receipts': 1,
           'receipt_items': 0,
@@ -285,15 +285,15 @@ Future<Database> _openTestDatabase() async {
   final db = await databaseFactoryFfi.openDatabase(
     p.join(directory.path, 'test.db'),
     options: OpenDatabaseOptions(
-      version: 4,
-      onCreate: DatabaseHelper.createSchema,
-    ),
-  );
-  addTearDown(() => db.close());
-  return db;
-}
+      version: 6,
+            onCreate: DatabaseHelper.createSchema,
+          ),
+        );
+        addTearDown(() => db.close());
+        return db;
+      }
 
-Future<Directory> _tempDirectory(String prefix) async {
+      Future<Directory> _tempDirectory(String prefix) async {
   final directory = await Directory.systemTemp.createTemp(prefix);
   addTearDown(() => directory.delete(recursive: true));
   return directory;
@@ -370,7 +370,7 @@ Future<void> _seedDatabase(Database db, String documentsPath) async {
 }
 
 Map<String, Object?> _receiptRow(Receipt receipt) =>
-    {...receipt.toMap(), 'id': receipt.id};
+    {...receipt.toMap(), 'id': receipt.id, 'operator': null};
 
 Map<String, Object?> _item(
   int id,

@@ -15,23 +15,44 @@ class CheckoutForm {
     required this.pumpNo,
     required this.createdAt,
     required this.vehicleNo,
-    required this.operator,
-  });
+        required this.operator,
+        this.customerName,
+        this.paymentStatus = 'paid',
+        this.amountPaid,
+      });
 
-  final String receiptNo;
-  final String storeName;
-  final String storeAddress;
-  final String storePhone;
-  final String pumpNo;
-  final DateTime createdAt;
-  final String vehicleNo;
-  final String operator;
-}
+      final String receiptNo;
+      final String storeName;
+      final String storeAddress;
+      final String storePhone;
+      final String pumpNo;
+      final DateTime createdAt;
+      final String vehicleNo;
+      final String operator;
+      final String? customerName;
+      final String paymentStatus;
+      final int? amountPaid;
+    }
 
+/// Menyusun receipt dari form, termasuk status pembayaran.
+///
+/// [validatePayment] dipakai dulu oleh UI agar bisa menampilkan error;
+/// fungsi ini juga menolak payload partial/unpaid yang tidak valid sehingga
+/// jalur simpan tidak bisa melewati validasi lewat call lain.
 Receipt receiptFromCheckoutForm({
   required CheckoutForm form,
   required ReceiptCart cart,
 }) {
+  final validation = validatePayment(form: form, total: cart.total);
+  if (validation != null) throw FormatException(validation);
+
+  final total = cart.total;
+  final paid = form.paymentStatus == 'paid'
+      ? total
+      : form.paymentStatus == 'unpaid'
+          ? 0
+          : form.amountPaid ?? 0;
+  final due = total - paid;
   final first = cart.items.first;
   return Receipt(
     receiptNo: form.receiptNo,
@@ -43,10 +64,61 @@ Receipt receiptFromCheckoutForm({
     grade: first.productName,
     volume: first.quantity,
     unitPrice: first.unitPrice,
-    amount: cart.total,
+    amount: total,
     vehicleNo: form.vehicleNo,
     operator: form.operator,
+    customerName: form.customerName,
+    paymentStatus: form.paymentStatus,
+    amountPaid: paid,
+    amountDue: due,
   );
+}
+
+/// Validasi pembayaran sebelum simpan/cetak.
+///
+/// Lunas selalu menulis amountPaid = total dan amountDue = 0. Partial harus
+/// 0 < amountPaid < total dan nama pelanggan wajib. Unpaid wajib nama
+/// pelanggan dan sisa seluruh total.
+String? validatePayment({
+  required CheckoutForm form,
+  required int total,
+}) {
+  return validatePaymentValues(
+    status: form.paymentStatus,
+    customerName: form.customerName,
+    amountPaid: form.amountPaid,
+    total: total,
+  );
+}
+
+/// Validasi nilai pembayaran tanpa membangun [CheckoutForm].
+String? validatePaymentValues({
+  required String status,
+  required String? customerName,
+  required int? amountPaid,
+  required int total,
+}) {
+  if (total <= 0) return 'Total transaksi tidak valid';
+
+  final customer = customerName?.trim() ?? '';
+  switch (status) {
+    case 'paid':
+      return null;
+    case 'partial':
+      if (amountPaid == null || amountPaid <= 0) {
+        return 'Jumlah dibayar harus lebih dari 0';
+      }
+      if (amountPaid >= total) {
+        return 'Jumlah dibayar harus kurang dari total';
+      }
+      if (customer.isEmpty) return 'Nama pelanggan wajib diisi';
+      return null;
+    case 'unpaid':
+      if (customer.isEmpty) return 'Nama pelanggan wajib diisi';
+      return null;
+    default:
+      return 'Status pembayaran tidak valid';
+  }
 }
 
 /// Menyimpan seluruh keranjang sebagai satu receipt + itemnya.

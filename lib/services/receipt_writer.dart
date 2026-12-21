@@ -3,6 +3,24 @@ import 'package:sqflite/sqflite.dart';
 import '../models/receipt.dart';
 import '../models/receipt_item.dart';
 
+/// Memasukkan kolom yang tersedia pada skema tabel saat ini.
+///
+/// Aplikasi v5 belum punya kolom pembayaran; memakai map penuh di skema
+/// lama akan membuat insert gagal. Skema v6 memakai map penuh.
+Future<Map<String, Object?>> receiptValuesForSchema(
+  DatabaseExecutor db,
+  Receipt receipt,
+) async {
+  final columns = await db.rawQuery('PRAGMA table_info(receipts)');
+  final available = <String>{
+    for (final column in columns) column['name'] as String,
+  };
+  return {
+    for (final entry in receipt.toMap().entries)
+      if (available.contains(entry.key)) entry.key: entry.value,
+  };
+}
+
 /// Menyimpan receipt dan semua itemnya dalam satu transaksi SQLite.
 ///
 /// Jika salah satu item gagal, transaksi dibatalkan dan receipt tidak
@@ -14,10 +32,10 @@ Future<int> insertReceiptWithItems(
 ) async {
   return db.transaction((txn) async {
     final receiptId = await txn.insert(
-      'receipts',
-      receipt.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.abort,
-    );
+          'receipts',
+          await receiptValuesForSchema(txn, receipt),
+          conflictAlgorithm: ConflictAlgorithm.abort,
+        );
     await txn.insert(
       'settings',
       {'key': 'last_receipt_no', 'value': receipt.receiptNo},

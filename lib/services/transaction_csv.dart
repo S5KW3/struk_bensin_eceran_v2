@@ -29,9 +29,13 @@ class TransactionCsv {
     'Satuan',
     'Qty',
     'Harga Satuan',
-    'Subtotal',
-    'Total Transaksi',
-  ];
+        'Subtotal',
+        'Total Transaksi',
+        'Pelanggan',
+        'Status Pembayaran',
+        'Dibayar',
+        'Sisa Utang',
+      ];
 
   static String build(List<Receipt> receipts, List<ReceiptItem> items) {
     final sorted = [...receipts]..sort(_compareReceipts);
@@ -70,8 +74,12 @@ class TransactionCsv {
             item.quantity.toStringAsFixed(2),
             item.unitPrice,
             item.subtotal,
-            receipt.amount,
-          ].map(_escape).join(','),
+                        receipt.amount,
+                        receipt.customerName ?? '',
+                        _paymentLabel(receipt.paymentStatus),
+                        receipt.amountPaid,
+                        receipt.amountDue,
+                      ].map(_escape).join(','),
         );
       }
     }
@@ -115,7 +123,16 @@ class TransactionCsv {
       '${_two(value.day)}/${_two(value.month)}/${value.year}';
 
   static String _formatTime(DateTime value) =>
-      '${_two(value.hour)}:${_two(value.minute)}';
+        '${_two(value.hour)}:${_two(value.minute)}';
+
+    static String _paymentLabel(String status) {
+      return switch (status) {
+        'paid' => 'Lunas',
+        'partial' => 'Bayar Sebagian',
+        'unpaid' => 'Bayar Nanti',
+        _ => status,
+      };
+    }
 
   static String _two(int value) => value.toString().padLeft(2, '0');
 }

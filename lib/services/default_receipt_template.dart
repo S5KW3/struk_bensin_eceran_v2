@@ -25,6 +25,10 @@ Map<String, String> receiptData(Receipt receipt, {DateTime? printedAt}) {
     'amount': '${receipt.amount}',
     'vehicle': receipt.vehicleDisplay,
     'operator': receipt.operator,
+    'customerName': receipt.customerName ?? '',
+    'paymentStatus': receipt.paymentStatus,
+    'amountPaid': '${receipt.amountPaid}',
+    'amountDue': '${receipt.amountDue}',
   };
 }
 

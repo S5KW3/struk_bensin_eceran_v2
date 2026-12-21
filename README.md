@@ -81,8 +81,7 @@ Halaman Pengaturan memiliki tombol **Ekspor Transaksi (CSV)**. Semua transaksi d
 ### Label Struk (kasir umum)
 
 Pola kertas bensin (pompa) dapat dipakai sebagai kasir umum: Pompa/Meja,
-Operator/Kasir, dan Nopol/Pembeli. Label ini tidak mengubah skema database
-(tetap v5) dan tidak mengubah header CSV.
+Operator/Kasir, dan Nopol/Pembeli. Label ini tidak mengubah header CSV.
 
 - Halaman **Pengaturan → Label Struk** memakai 3 field teks dan tombol
   **Simpan Pengaturan**. Nilai disimpan di `SharedPreferences`:
@@ -97,6 +96,44 @@ Operator/Kasir, dan Nopol/Pembeli. Label ini tidak mengubah skema database
 - Ekspor/impor CSV tetap memakai header kanonik `Pompa`, `Operator`,
   dan `Kendaraan`, sehingga laporan konsisten meski label yang ditampilkan
   berubah.
+
+### Utang Pelanggan (MVP)
+
+Skema database naik ke v6. Migrasi v5→v6 hanya menambah kolom pada `receipts`
+dan mem-backfill transaksi lama sebagai lunas:
+
+```sql
+customerName TEXT NULL
+paymentStatus TEXT NOT NULL DEFAULT 'paid'
+amountPaid INTEGER NOT NULL DEFAULT 0
+amountDue INTEGER NOT NULL DEFAULT 0
+```
+
+- Status valid: `paid` (Lunas), `partial` (Bayar Sebagian), `unpaid`
+  (Bayar Nanti). Form halaman utama memilih status; status non-lunas menampilkan
+  Nama Pelanggan wajib. Partial menampilkan Jumlah Dibayar dan sisa live;
+  amountPaid harus `0 < amountPaid < total`. Unpaid menyimpan `amountPaid = 0`
+  dan `amountDue = total`.
+- Transaksi lama otomatis menjadi `paid`, `amountPaid = total`, `amountDue = 0`,
+  dan `customerName = NULL`. Migrasi idempotent dan tidak menambah baris.
+- **Pengaturan → Daftar Utang** menampilkan transaksi `unpaid`/`partial`
+  (terbaru dulu), ringkasan sisa, dan tombol **Tandai Lunas**. Tombol itu
+  menghitung ulang total dari `receipt_items` (fallback `receipts.amount`),
+  lalu menulis `paid`, `amountPaid = total`, `amountDue = 0`.
+- CSV menambah 4 kolom di akhir: `Pelanggan`, `Status Pembayaran`,
+  `Dibayar`, `Sisa Utang`. Status memakai label Indonesia; header tetap kanonik
+  untuk kolom lama. Placeholder template: `{{customerName}}`,
+  `{{paymentStatus}}`, `{{amountPaid|currency}}`, `{{amountDue|currency}}`.
+  `{{customer}}` memakai `customerName` bila ada, lalu fallback ke `vehicle`
+  untuk template lama.
+- Backup schema 5 yang belum memakai kolom baru dipulihkan di v6 dengan
+  `paid`, `amountPaid = total`, `amountDue = 0`, dan `customerName = NULL`.
+  Manifest backup v6 memakai `schemaVersion: 6`.
+- Known limitation: cicilan bertahap belum ada (hanya Tandai Lunas);
+  placeholder `{{paymentNote}}` belum diterapkan; template default belum
+  memuat placeholder pembayaran baru (template kustom bisa memakainya);
+  field Nama Pelanggan hanya muncul saat status bukan Lunas; label struk masih
+  tidak ikut Backup/Restore (issue #31).
 
 ## Parser template struk
 

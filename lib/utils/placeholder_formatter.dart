@@ -8,37 +8,59 @@ class PlaceholderFormatter {
   const PlaceholderFormatter();
 
   static const Map<String, String> _aliases = {
-    'table': 'pump',
-    'cashier': 'operator',
-    'customer': 'vehicle',
-  };
+      'table': 'pump',
+      'cashier': 'operator',
+      'customer': 'customerName',
+    };
 
-  static String? resolve({
-    required String key,
-    String? format,
-    required Map<String, String> data,
-  }) {
-    final formatText = format?.trim();
-    final effectiveKey = _aliases[key.trim()] ?? key.trim();
+    static String? resolve({
+      required String key,
+      String? format,
+      required Map<String, String> data,
+    }) {
+      final formatText = format?.trim();
+      final effectiveKey = _aliases[key.trim()] ?? key.trim();
 
-    // Tanpa format: perilaku tetap seperti sebelumnya.
-    if (formatText == null || formatText.isEmpty) return data[effectiveKey];
+      if (effectiveKey == 'customerName') {
+        final customer = data['customerName'];
+        if (customer != null && customer.trim().isNotEmpty) return customer;
+        return data['vehicle'];
+      }
 
-    switch (effectiveKey) {
-      case 'dateTime':
-        final raw = data['dateTimeIso'];
-        final parsed = raw == null ? null : DateTime.tryParse(raw);
-        if (parsed == null) return data[key];
-        return _formatDate(parsed, formatText);
-      case 'amount':
-      case 'unitPrice':
-      case 'total':
-        final value = _parseMoney(data[key]);
-        if (value == null) return data[key];
-        return _formatRupiah(value);
+      if (effectiveKey == 'paymentStatus') {
+        return _paymentLabel(data[key]);
+      }
+
+      // Tanpa format: perilaku tetap seperti sebelumnya.
+      if (formatText == null || formatText.isEmpty) return data[effectiveKey];
+
+      switch (effectiveKey) {
+        case 'dateTime':
+          final raw = data['dateTimeIso'];
+          final parsed = raw == null ? null : DateTime.tryParse(raw);
+          if (parsed == null) return data[key];
+          return _formatDate(parsed, formatText);
+        case 'amount':
+        case 'unitPrice':
+        case 'total':
+        case 'amountPaid':
+        case 'amountDue':
+          final value = _parseMoney(data[key]);
+          if (value == null) return data[key];
+          return _formatRupiah(value);
       default:
         return data[key];
     }
+  }
+
+  static String? _paymentLabel(String? raw) {
+    final value = raw?.trim().toLowerCase();
+    return switch (value) {
+      'paid' => 'Lunas',
+      'partial' => 'Bayar Sebagian',
+      'unpaid' => 'Bayar Nanti',
+      _ => raw,
+    };
   }
 
   static String _formatDate(DateTime value, String format) {

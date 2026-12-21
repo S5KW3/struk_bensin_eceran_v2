@@ -15,7 +15,7 @@ import 'receipt_template_repository.dart';
 
 const int _backupFormat = 1;
 const int _minSchemaVersion = 3;
-const int _maxSchemaVersion = 4;
+const int _maxSchemaVersion = 6;
 
 class BackupCounts {
   const BackupCounts({
@@ -98,7 +98,7 @@ class BackupManifest {
     if (schemaVersion < _minSchemaVersion || schemaVersion > _maxSchemaVersion) {
       throw FormatException(
         'Backup dibuat dengan schemaVersion $schemaVersion; aplikasi ini '
-        'hanya mendukung 3 atau 4. Perbarui aplikasi terlebih dahulu.',
+                'hanya mendukung 3 sampai 6. Perbarui aplikasi terlebih dahulu.',
       );
     }
 
@@ -284,7 +284,7 @@ class DatabaseBackupService {
       backupFormat: _backupFormat,
       appVersion: appVersion,
       buildNumber: buildNumber,
-      schemaVersion: 4,
+      schemaVersion: 6,
       createdAt: DateTime.now(),
       counts: BackupCounts(
         receipts: receipts.length,
