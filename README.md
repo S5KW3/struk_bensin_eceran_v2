@@ -15,8 +15,8 @@ beserta riwayat transaksi di SQLite dan fitur cetak ulang (reprint).
 - Plugin Android: `sqflite 2.4.2`, `path_provider 2.1.5`,
   `image_picker 1.1.2` + `image_picker_android 0.8.13+1`,
   `print_bluetooth_thermal 1.2.1`, `permission_handler 12.0.3`.
-- APK release saat ini ditandatangani debug key. Untuk distribusi production,
-  tambahkan konfigurasi signing release yang sesuai.
+- APK release CI ditandatangani keystore permanen (lihat **Signing Release**);
+  lokal fallback ke debug bila `android/key.properties` belum ada.
 
 ## Fitur
 
@@ -260,6 +260,55 @@ dengan:
 ```bash
 flutter create --platforms=android --project-name strukbensin --org com.s5kw3 .
 ```
+
+## Signing Release
+
+### Lokal
+
+1. Letakkan keystore permanen, misalnya `android/strukbbm.jks`.
+2. Buat `android/key.properties` (jangan di-commit):
+
+```properties
+storeFile=../strukbbm.jks
+storePassword=GANTI_INI
+keyAlias=strukbbm
+keyPassword=GANTI_INI
+```
+
+`storeFile` dibaca relatif terhadap `android/app/`. Gunakan path absolut bila
+keystore di luar folder tersebut.
+3. Build:
+
+```bash
+flutter build apk --release --split-per-abi
+```
+
+Bila `android/key.properties` tidak ada, Gradle otomatis fallback ke
+`signingConfigs.debug` agar build lokal tetap berjalan. Bila file ada tetapi
+keys/kunci keystore tidak lengkap, build gagal secara eksplisit alih-alih
+diam-diam memakai debug.
+
+### CI
+
+Workflow membaca empat secret berikut:
+
+- `ANDROID_KEYSTORE_BASE64` — isi base64 dari file keystore
+  (`base64 -w0 strukbbm.jks` pada Linux/macOS).
+- `ANDROID_STORE_PASSWORD`
+- `ANDROID_KEY_ALIAS` — `strukbbm`
+- `ANDROID_KEY_PASSWORD`
+
+Workflow mendekode keystore ke `$RUNNER_TEMP/keystore.jks`, membuat
+`android/key.properties` sementara, build APK split per ABI, lalu membuktikan
+tiga APK release ditandatangani sertifikat yang sama dan `minSdkVersion=22`.
+Fingerprint SHA-256 certificate dicetak di log CI. Setelah build/verifikasi,
+`keystore.jks` dan `key.properties` dihapus; keduanya juga tidak di-commit
+(`.gitignore`).
+
+> Catatan transisi: jika aplikasi lama di HP dipasang dari APK debug, Android
+> biasanya menolak update dari APK release karena sertifikat berbeda. Untuk
+> transisi pertama, uninstall dengan backup data atau pasang di perangkat
+> bersih; setelah keystore permanen aktif, update in-place akan aman.
 
 ## Struktur
 
