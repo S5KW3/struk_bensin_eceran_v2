@@ -13,7 +13,7 @@ void main() {
           body: Padding(
             padding: EdgeInsets.all(16),
             child: TodaySummaryCards(
-              summary: const TodaySummary(
+              summary: TodaySummary(
                 salesTotal: 70000,
                 transactionCount: 2,
                 totalDebt: 100000,
