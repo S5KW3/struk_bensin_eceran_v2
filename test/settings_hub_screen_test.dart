@@ -41,8 +41,9 @@ void main() {
         SettingsHubTarget.receiptNumber => 'Nomor Resi',
         SettingsHubTarget.settings => 'Setelan',
       };
-      await tester.tap(find.text(label));
-      await tester.pump();
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label), warnIfMissed: false);
+      await tester.pumpAndSettle();
     }
 
     expect(
