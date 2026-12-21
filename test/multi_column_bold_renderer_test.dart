@@ -71,12 +71,12 @@ void main() {
         PosColumn(
           text: 'Busa',
           width: 6,
-          styles: PosStyles(align: PosAlign.left),
+          styles: const PosStyles(align: PosAlign.left),
         ),
         PosColumn(
           text: '10.000',
           width: 6,
-          styles: PosStyles(align: PosAlign.right),
+          styles: const PosStyles(align: PosAlign.right),
         ),
       ]),
     );
@@ -86,12 +86,12 @@ void main() {
         PosColumn(
           text: 'Busa',
           width: 6,
-          styles: PosStyles(align: PosAlign.left, bold: true),
+          styles: const PosStyles(align: PosAlign.left, bold: true),
         ),
         PosColumn(
           text: '10.000',
           width: 6,
-          styles: PosStyles(align: PosAlign.right),
+          styles: const PosStyles(align: PosAlign.right),
         ),
       ]),
     );
@@ -101,12 +101,12 @@ void main() {
         PosColumn(
           text: 'Busa',
           width: 6,
-          styles: PosStyles(align: PosAlign.left),
+          styles: const PosStyles(align: PosAlign.left),
         ),
         PosColumn(
           text: '10.000',
           width: 6,
-          styles: PosStyles(align: PosAlign.right, bold: true),
+          styles: const PosStyles(align: PosAlign.right, bold: true),
         ),
       ]),
     );
