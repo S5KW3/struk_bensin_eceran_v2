@@ -18,20 +18,22 @@ class CheckoutForm {
         required this.operator,
         this.customerName,
         this.paymentStatus = 'paid',
-        this.amountPaid,
-      });
+                this.amountPaid,
+                this.cashReceived,
+              });
 
-      final String receiptNo;
-      final String storeName;
-      final String storeAddress;
-      final String storePhone;
-      final String pumpNo;
-      final DateTime createdAt;
-      final String vehicleNo;
-      final String operator;
-      final String? customerName;
-      final String paymentStatus;
-      final int? amountPaid;
+              final String receiptNo;
+              final String storeName;
+              final String storeAddress;
+              final String storePhone;
+              final String pumpNo;
+              final DateTime createdAt;
+              final String vehicleNo;
+              final String operator;
+              final String? customerName;
+              final String paymentStatus;
+              final int? amountPaid;
+              final int? cashReceived;
     }
 
 /// Menyusun receipt dari form, termasuk status pembayaran.
@@ -53,32 +55,37 @@ Receipt receiptFromCheckoutForm({
           ? 0
           : form.amountPaid ?? 0;
   final due = total - paid;
-  final first = cart.items.first;
-  return Receipt(
-    receiptNo: form.receiptNo,
-    storeName: form.storeName,
-    storeAddress: form.storeAddress,
-    storePhone: form.storePhone,
-    createdAt: form.createdAt,
-    pumpNo: form.pumpNo,
-    grade: first.productName,
-    volume: first.quantity,
-    unitPrice: first.unitPrice,
-    amount: total,
-    vehicleNo: form.vehicleNo,
-    operator: form.operator,
-    customerName: form.customerName,
-    paymentStatus: form.paymentStatus,
-    amountPaid: paid,
-    amountDue: due,
-  );
-}
+    final cashReceived = form.paymentStatus == 'paid'
+        ? form.cashReceived ?? 0
+        : 0;
+    final first = cart.items.first;
+    return Receipt(
+      receiptNo: form.receiptNo,
+      storeName: form.storeName,
+      storeAddress: form.storeAddress,
+      storePhone: form.storePhone,
+      createdAt: form.createdAt,
+      pumpNo: form.pumpNo,
+      grade: first.productName,
+      volume: first.quantity,
+      unitPrice: first.unitPrice,
+      amount: total,
+      vehicleNo: form.vehicleNo,
+      operator: form.operator,
+      customerName: form.customerName,
+      paymentStatus: form.paymentStatus,
+      amountPaid: paid,
+      amountDue: due,
+      cashReceived: cashReceived,
+    );
+  }
 
 /// Validasi pembayaran sebelum simpan/cetak.
 ///
-/// Lunas selalu menulis amountPaid = total dan amountDue = 0. Partial harus
-/// 0 < amountPaid < total dan nama pelanggan wajib. Unpaid wajib nama
-/// pelanggan dan sisa seluruh total.
+/// Lunas selalu menulis amountPaid = total dan amountDue = 0. Jika uang
+/// diterima diisi, harus >= total; kosong dianggap tepat total. Partial
+/// harus 0 < amountPaid < total dan nama pelanggan wajib. Unpaid wajib
+/// nama pelanggan dan sisa seluruh total.
 String? validatePayment({
   required CheckoutForm form,
   required int total,
@@ -87,6 +94,7 @@ String? validatePayment({
     status: form.paymentStatus,
     customerName: form.customerName,
     amountPaid: form.amountPaid,
+    cashReceived: form.cashReceived,
     total: total,
   );
 }
@@ -94,15 +102,19 @@ String? validatePayment({
 /// Validasi nilai pembayaran tanpa membangun [CheckoutForm].
 String? validatePaymentValues({
   required String status,
-  required String? customerName,
-  required int? amountPaid,
-  required int total,
+    required String? customerName,
+    required int? amountPaid,
+    int? cashReceived,
+    required int total,
 }) {
   if (total <= 0) return 'Total transaksi tidak valid';
 
   final customer = customerName?.trim() ?? '';
   switch (status) {
     case 'paid':
+      if (cashReceived != null && cashReceived < total) {
+        return 'Uang diterima kurang dari total';
+      }
       return null;
     case 'partial':
       if (amountPaid == null || amountPaid <= 0) {

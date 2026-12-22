@@ -21,6 +21,7 @@ class Receipt {
             this.paymentStatus = 'paid',
             this.amountPaid = 0,
             this.amountDue = 0,
+            this.cashReceived = 0,
           });
 
           final int? id;
@@ -41,16 +42,32 @@ class Receipt {
           final int amountPaid;
           final int amountDue;
 
-  String get vehicleDisplay {
-    final trimmed = vehicleNo.trim();
-    return trimmed.isEmpty ? 'Not Entered' : trimmed;
-  }
+          /// Uang yang diterima dari pembeli pada transaksi Lunas.
+          ///
+          /// Nilai ini hanya untuk preview/print transaksi aktif. Tidak dimasukkan
+          /// ke [toMap] karena Opsi 1 tidak menambah kolom DB dan reprint dari
+          /// riwayat memang tidak menampilkan kembalian.
+          final int cashReceived;
 
-  String get formattedVolume => formatVolume(volume);
+          String get vehicleDisplay {
+            final trimmed = vehicleNo.trim();
+            return trimmed.isEmpty ? 'Not Entered' : trimmed;
+          }
 
-  String get formattedCreatedAt => DateFormat('dd/MM/yyyy HH:mm').format(createdAt);
+          String get formattedVolume => formatVolume(volume);
+
+          String get formattedCreatedAt =>
+              DateFormat('dd/MM/yyyy HH:mm').format(createdAt);
+
+          /// Kembalian untuk struk Lunas; bukan data yang disimpan ke DB.
+          int get change =>
+              paymentStatus == 'paid' && cashReceived > amount
+                  ? cashReceived - amount
+                  : 0;
 
   Map<String, Object?> toMap() {
+      // cashReceived sengaja tidak disertakan: tidak ada kolom DB dan tidak
+      // ikut backup. Rebuild dari riwayat memakai 0 sesuai Opsi 1.
       final map = <String, Object?>{
         'receipt_no': receiptNo,
         'store_name': storeName,
