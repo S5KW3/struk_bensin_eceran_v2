@@ -553,27 +553,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             const SizedBox(height: 12),
                             DatabaseBackupRestoreSection(
                               backup: () async {
-                                final bytes = await const DatabaseBackupService()
-                                    .buildBackupBytes(
-                                  db: await _db.database,
-                                  appVersion: _buildInfo.version,
-                                  buildNumber: _buildInfo.buildNumber,
-                                  appDocumentsPath:
-                                      (await getApplicationDocumentsDirectory()).path,
-                                );
-                                return DatabaseBackupWriter.writeToDownloads(
-                                  bytes,
-                                  databaseBackupFileName(),
-                                );
-                              },
-                              restore: (zipPath) async {
-                                return const DatabaseBackupService().restoreBackup(
-                                  db: await _db.database,
-                                  zipPath: zipPath,
-                                  appDocumentsPath:
-                                      (await getApplicationDocumentsDirectory()).path,
-                                );
-                              },
+                                                              final labels = await const UserLabelsStore().load();
+                                                              final bytes = await const DatabaseBackupService()
+                                                                  .buildBackupBytes(
+                                                                db: await _db.database,
+                                                                appVersion: _buildInfo.version,
+                                                                buildNumber: _buildInfo.buildNumber,
+                                                                appDocumentsPath:
+                                                                    (await getApplicationDocumentsDirectory()).path,
+                                                                labels: labels,
+                                                              );
+                                                              return DatabaseBackupWriter.writeToDownloads(
+                                                                bytes,
+                                                                databaseBackupFileName(),
+                                                              );
+                                                            },
+                                                            restore: (zipPath) async {
+                                                              return const DatabaseBackupService().restoreBackup(
+                                                                db: await _db.database,
+                                                                zipPath: zipPath,
+                                                                appDocumentsPath:
+                                                                    (await getApplicationDocumentsDirectory()).path,
+                                                                applyLabels: (labels) =>
+                                                                    const UserLabelsStore().save(labels),
+                                                              );
+                                                            },
                               pickArchive: () async {
                                 final file = await openFile();
                                 return file?.path;

@@ -10,6 +10,7 @@ import '../services/database_backup_service.dart';
 import '../services/database_backup_writer.dart';
 import '../services/transaction_csv_exporter.dart';
 import '../services/transaction_csv_writer.dart';
+import '../services/user_labels_store.dart';
 import '../services/build_info.dart';
 import '../widgets/database_backup_restore_section.dart';
 import '../widgets/transaction_csv_export_section.dart';
@@ -43,25 +44,28 @@ class _DatabaseSettingsScreenState extends State<DatabaseSettingsScreen> {
   }
 
   Future<File> _backup() async {
-    final bytes = await const DatabaseBackupService().buildBackupBytes(
-      db: await _db.database,
-      appVersion: _buildInfo.version,
-      buildNumber: _buildInfo.buildNumber,
-      appDocumentsPath: (await getApplicationDocumentsDirectory()).path,
-    );
-    return DatabaseBackupWriter.writeToDownloads(
-      bytes,
-      databaseBackupFileName(),
-    );
-  }
+      final labels = await const UserLabelsStore().load();
+      final bytes = await const DatabaseBackupService().buildBackupBytes(
+        db: await _db.database,
+        appVersion: _buildInfo.version,
+        buildNumber: _buildInfo.buildNumber,
+        appDocumentsPath: (await getApplicationDocumentsDirectory()).path,
+        labels: labels,
+      );
+      return DatabaseBackupWriter.writeToDownloads(
+        bytes,
+        databaseBackupFileName(),
+      );
+    }
 
-  Future<BackupRestoreSummary> _restore(String zipPath) async {
-    return const DatabaseBackupService().restoreBackup(
-      db: await _db.database,
-      zipPath: zipPath,
-      appDocumentsPath: (await getApplicationDocumentsDirectory()).path,
-    );
-  }
+    Future<BackupRestoreSummary> _restore(String zipPath) async {
+      return const DatabaseBackupService().restoreBackup(
+        db: await _db.database,
+        zipPath: zipPath,
+        appDocumentsPath: (await getApplicationDocumentsDirectory()).path,
+        applyLabels: (labels) => const UserLabelsStore().save(labels),
+      );
+    }
 
   Future<String?> _pickArchive() async {
     final file = await openFile();

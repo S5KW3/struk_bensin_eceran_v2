@@ -9,6 +9,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/data/database_helper.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/models/receipt_item.dart';
+import 'package:struk_bensin_eceran/models/user_labels.dart';
 import 'package:struk_bensin_eceran/services/database_backup_service.dart';
 import 'package:struk_bensin_eceran/services/receipt_writer.dart';
 
@@ -54,8 +55,9 @@ void main() {
       filePath: zipPath,
       appVersion: '1.0.0',
       buildNumber: '2',
-      appDocumentsPath: docsDir.path,
-    );
+            appDocumentsPath: docsDir.path,
+            labels: const UserLabels(),
+          );
 
     final restoreDb = await _openV6(restoreDir.path);
     addTearDown(() => restoreDb.close());
@@ -63,6 +65,7 @@ void main() {
       db: restoreDb,
       zipPath: zipPath,
       appDocumentsPath: docsDir.path,
+      applyLabels: (labels) async {},
     );
 
     final rows = await restoreDb.query('receipts', orderBy: 'id ASC');
@@ -161,6 +164,7 @@ void main() {
       db: restoreDb,
       zipBytes: zip,
       appDocumentsPath: docsDir.path,
+      applyLabels: (labels) async {},
     );
 
     final row = (await restoreDb.query('receipts')).single;
