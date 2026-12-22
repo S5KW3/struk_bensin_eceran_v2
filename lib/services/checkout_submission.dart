@@ -102,10 +102,10 @@ String? validatePayment({
 /// Validasi nilai pembayaran tanpa membangun [CheckoutForm].
 String? validatePaymentValues({
   required String status,
-  required String? customerName,
-  required int? amountPaid,
-  required int? cashReceived,
-  required int total,
+    required String? customerName,
+    required int? amountPaid,
+    int? cashReceived,
+    required int total,
 }) {
   if (total <= 0) return 'Total transaksi tidak valid';
 
