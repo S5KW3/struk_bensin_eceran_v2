@@ -168,34 +168,34 @@ void main() {
       return const ReceiptRenderer().render(ops, paperWidth: 32);
     }
 
-    testWidgets('paid dengan paymentNote menghasilkan bytes sama tanpa note',
-        (tester) async {
-      final data = receiptData(_receipt(customerName: 'Budi'));
-      final withoutNote = await render('Total {{total|currency}}', data);
-      final withNote = await render(
-        'Total {{total|currency}}\n{{paymentNote}}',
-        data,
-      );
+    test('paid dengan paymentNote menghasilkan bytes sama tanpa note',
+            () async {
+          final data = receiptData(_receipt(customerName: 'Budi'));
+          final withoutNote = await render('Total {{total|currency}}', data);
+          final withNote = await render(
+            'Total {{total|currency}}\n{{paymentNote}}',
+            data,
+          );
 
-      expect(withNote, equals(withoutNote));
-    });
+          expect(withNote, equals(withoutNote));
+        });
 
-    testWidgets('partial dengan paymentNote menghasilkan bytes berbeda',
-        (tester) async {
-      final data = receiptData(_receipt(
-        paymentStatus: 'partial',
-        customerName: 'Budi',
-        amountPaid: 40000,
-        amountDue: 60000,
-      ));
-      final withoutNote = await render('Total {{total|currency}}', data);
-      final withNote = await render(
-        'Total {{total|currency}}\n{{paymentNote}}',
-        data,
-      );
+        test('partial dengan paymentNote menghasilkan bytes berbeda',
+            () async {
+          final data = receiptData(_receipt(
+            paymentStatus: 'partial',
+            customerName: 'Budi',
+            amountPaid: 40000,
+            amountDue: 60000,
+          ));
+          final withoutNote = await render('Total {{total|currency}}', data);
+          final withNote = await render(
+            'Total {{total|currency}}\n{{paymentNote}}',
+            data,
+          );
 
-      expect(withNote, isNot(equals(withoutNote)));
-    });
+          expect(withNote, isNot(equals(withoutNote)));
+        });
   });
 
   group('PlaceholderPicker paymentNote', () {
@@ -226,8 +226,14 @@ void main() {
         );
       }
 
-      await tester.tap(find.widgetWithText(ActionChip, '{{paymentNote}}'));
-      await tester.pump();
+      await tester.ensureVisible(
+              find.widgetWithText(ActionChip, '{{paymentNote}}'),
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(
+              find.widgetWithText(ActionChip, '{{paymentNote}}'),
+            );
+            await tester.pump();
 
       final field = tester.widget<TextField>(find.byType(TextField).first);
       expect(field.controller?.text, contains('{{paymentNote}}'));
