@@ -82,7 +82,94 @@ void main() {
     });
   });
 
-  test('parser memrender placeholder pembayaran dari receipt', () {
+  test('{{cashReceived|currency}} dan {{change|currency}} format Rupiah',
+      () {
+      final receipt = Receipt(
+        receiptNo: '000001',
+        storeName: 'Toko Test',
+        storeAddress: 'Jl. Test 1',
+        storePhone: '081234567890',
+        createdAt: DateTime(2026, 12, 20, 10, 0),
+        pumpNo: '01',
+        grade: 'PERTALITE',
+        volume: 2,
+        unitPrice: 10000,
+        amount: 100000,
+        vehicleNo: 'B 1234 XY',
+        paymentStatus: 'paid',
+        amountPaid: 100000,
+        amountDue: 0,
+        cashReceived: 150000,
+      );
+
+      final ops = const TemplateParser().parse(
+        const ReceiptTemplate(
+          elements: [
+            TextElement('{{cashReceived|currency}}|{{change|currency}}'),
+          ],
+        ),
+        receiptData(receipt),
+      );
+
+      expect((ops.single as TextOp).line.text, 'Rp 150.000|Rp 50.000');
+    });
+
+    test('placeholder kembalian nol untuk partial dan uang diterima kosong',
+        () {
+      final partial = Receipt(
+        receiptNo: '000001',
+        storeName: 'Toko Test',
+        storeAddress: 'Jl. Test 1',
+        storePhone: '081234567890',
+        createdAt: DateTime(2026, 12, 20, 10, 0),
+        pumpNo: '01',
+        grade: 'PERTALITE',
+        volume: 2,
+        unitPrice: 10000,
+        amount: 100000,
+        vehicleNo: 'B 1234 XY',
+        paymentStatus: 'partial',
+        amountPaid: 40000,
+        amountDue: 60000,
+      );
+      final emptyPaid = Receipt(
+        receiptNo: '000002',
+        storeName: 'Toko Test',
+        storeAddress: 'Jl. Test 1',
+        storePhone: '081234567890',
+        createdAt: DateTime(2026, 12, 20, 10, 0),
+        pumpNo: '01',
+        grade: 'PERTALITE',
+        volume: 2,
+        unitPrice: 10000,
+        amount: 100000,
+        vehicleNo: 'B 1234 XY',
+        paymentStatus: 'paid',
+        amountPaid: 100000,
+        amountDue: 0,
+      );
+
+      final partialOps = const TemplateParser().parse(
+        const ReceiptTemplate(
+          elements: [
+            TextElement('{{cashReceived|currency}}|{{change|currency}}'),
+          ],
+        ),
+        receiptData(partial),
+      );
+      expect((partialOps.single as TextOp).line.text, 'Rp 0|Rp 0');
+      final emptyOps = const TemplateParser().parse(
+        const ReceiptTemplate(
+          elements: [
+            TextElement('{{cashReceived|currency}}|{{change|currency}}'),
+          ],
+        ),
+        receiptData(emptyPaid),
+      );
+      expect((emptyOps.single as TextOp).line.text, 'Rp 0|Rp 0');
+    });
+
+    test('parser memrender placeholder pembayaran dari receipt', () {
     const parser = TemplateParser();
     final receipt = Receipt(
       receiptNo: '000001',

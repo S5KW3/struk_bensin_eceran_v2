@@ -41,10 +41,12 @@ class PlaceholderFormatter {
           if (parsed == null) return data[key];
           return _formatDate(parsed, formatText);
         case 'amount':
-        case 'unitPrice':
-        case 'total':
-        case 'amountPaid':
-        case 'amountDue':
+                case 'unitPrice':
+                case 'total':
+                case 'amountPaid':
+                case 'amountDue':
+                case 'cashReceived':
+                case 'change':
           final value = _parseMoney(data[key]);
           if (value == null) return data[key];
           return _formatRupiah(value);

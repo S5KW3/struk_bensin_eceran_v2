@@ -48,7 +48,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final TextEditingController _customGradeController = TextEditingController();
   final TextEditingController _customerNameController = TextEditingController();
   final TextEditingController _amountPaidController = TextEditingController();
-  PaymentStatus _paymentStatus = PaymentStatus.paid;
+    final TextEditingController _cashReceivedController = TextEditingController();
+    PaymentStatus _paymentStatus = PaymentStatus.paid;
 
       AppSettings _settings = const AppSettings();
       UserLabels _labels = const UserLabels();
@@ -88,7 +89,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _operatorController.dispose();
                 _customGradeController.dispose();
                 _customerNameController.dispose();
-                _amountPaidController.dispose();
+                                _amountPaidController.dispose();
+                                _cashReceivedController.dispose();
     super.dispose();
   }
 
@@ -200,6 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _operatorController.clear();
               _customerNameController.clear();
               _amountPaidController.clear();
+              _cashReceivedController.clear();
               _paymentStatus = PaymentStatus.paid;
               _cart.clear();
               _cartFormResetKey++;
@@ -224,6 +227,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   _operatorController.clear();
                   _customerNameController.clear();
                   _amountPaidController.clear();
+              _cashReceivedController.clear();
                   _paymentStatus = PaymentStatus.paid;
                   _cart.clear();
             _cartFormResetKey++;
@@ -252,24 +256,31 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ? null
                                 : _customerNameController.text.trim(),
                             paymentStatus: _paymentStatus.value,
-                            amountPaid: _paymentStatus == PaymentStatus.partial
-                                ? _amountPaidValue
-                                : null,
-                          );
-                        }
+                                                        amountPaid: _paymentStatus == PaymentStatus.partial
+                                                            ? _amountPaidValue
+                                                            : null,
+                                                        cashReceived: _paymentStatus == PaymentStatus.paid
+                                                            ? _cashReceivedValue
+                                                            : null,
+                                                      );
+                                                    }
 
-                int? get _amountPaidValue =>
-                    int.tryParse(_amountPaidController.text.trim());
+                                            int? get _amountPaidValue =>
+                                                int.tryParse(_amountPaidController.text.trim());
 
-                String? _paymentError(int total) {
-                    if (_cart.isEmpty) return null;
-                    return validatePaymentValues(
-                      status: _paymentStatus.value,
-                      customerName: _customerNameController.text,
-                      amountPaid: _amountPaidValue,
-                      total: total,
-                    );
-                  }
+                                            int? get _cashReceivedValue =>
+                                                int.tryParse(_cashReceivedController.text.trim());
+
+                                            String? _paymentError(int total) {
+                                                if (_cart.isEmpty) return null;
+                                                return validatePaymentValues(
+                                                  status: _paymentStatus.value,
+                                                  customerName: _customerNameController.text,
+                                                  amountPaid: _amountPaidValue,
+                                                  cashReceived: _cashReceivedValue,
+                                                  total: total,
+                                                );
+                                              }
 
   Future<void> _addToCart(CartItem item) async {
     if (_saving) return;
@@ -366,9 +377,10 @@ class _HomeScreenState extends State<HomeScreen> {
         _lastReceiptNo = receipt.receiptNo;
         _receiptNoController.text = nextReceiptNumber(receipt.receiptNo);
                 _cartFormResetKey++;
-                _customerNameController.clear();
-                _amountPaidController.clear();
-                _paymentStatus = PaymentStatus.paid;
+                                _customerNameController.clear();
+                                                                _amountPaidController.clear();
+                                                                _cashReceivedController.clear();
+                                                                _paymentStatus = PaymentStatus.paid;
                                 _saving = false;
                       });
                       await _refreshSummary();
@@ -461,11 +473,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _paymentCard(int total) {
     final error = _paymentError(total);
-    final paid = _paymentStatus == PaymentStatus.paid
-        ? total
-        : (_amountPaidValue ?? 0);
-    final remaining = (total - paid).clamp(0, total);
-    final disabled = _saving || _cart.isEmpty;
+        final paid = _paymentStatus == PaymentStatus.paid
+            ? total
+            : (_amountPaidValue ?? 0);
+        final remaining = (total - paid).clamp(0, total);
+        final cashReceived =
+            _paymentStatus == PaymentStatus.paid ? _cashReceivedValue : null;
+        final disabled = _saving || _cart.isEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -489,11 +503,16 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
           selected: {_paymentStatus},
           onSelectionChanged: disabled
-              ? null
-              : (values) {
-                  if (values.isEmpty) return;
-                  setState(() => _paymentStatus = values.first);
-                },
+                        ? null
+                        : (values) {
+                            if (values.isEmpty) return;
+                            setState(() {
+                              _paymentStatus = values.first;
+                              if (values.first != PaymentStatus.paid) {
+                                _cashReceivedController.clear();
+                              }
+                            });
+                          },
         ),
         const SizedBox(height: 12),
         if (_paymentStatus != PaymentStatus.paid) ...[
@@ -511,25 +530,47 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 12),
         ],
         if (_paymentStatus == PaymentStatus.partial) ...[
-          TextFormField(
-            controller: _amountPaidController,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(
-              labelText: 'Jumlah Dibayar',
-              prefixText: 'Rp ',
-              border: OutlineInputBorder(),
-            ),
-            onChanged: (_) {
-              if (mounted) setState(() {});
-            },
-          ),
-          const SizedBox(height: 8),
-        ],
-        Text(
-          _paymentStatus == PaymentStatus.paid
-              ? 'Status: Lunas — sisa Rp 0'
-              : 'Sisa: ${formatRupiah(remaining)}',
+                  TextFormField(
+                    controller: _amountPaidController,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'Jumlah Dibayar',
+                      prefixText: 'Rp ',
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (_) {
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (_paymentStatus == PaymentStatus.paid) ...[
+                  TextFormField(
+                    controller: _cashReceivedController,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'Uang Diterima (Rp)',
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (_) {
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  if (cashReceived != null && cashReceived > total)
+                    Text(
+                      'Kembalian: ${formatRupiah(cashReceived - total)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  if (cashReceived != null && cashReceived > 0 && cashReceived <= total)
+                    const Text('Kembalian: Rp 0'),
+                ],
+                Text(
+                  _paymentStatus == PaymentStatus.paid
+                      ? 'Status: Lunas — sisa Rp 0'
+                      : 'Sisa: ${formatRupiah(remaining)}',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         if (error != null) ...[

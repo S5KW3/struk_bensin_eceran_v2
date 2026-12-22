@@ -27,9 +27,11 @@ Map<String, String> receiptData(Receipt receipt, {DateTime? printedAt}) {
     'operator': receipt.operator,
     'customerName': receipt.customerName ?? '',
     'paymentStatus': receipt.paymentStatus,
-    'amountPaid': '${receipt.amountPaid}',
-    'amountDue': '${receipt.amountDue}',
-  };
+        'amountPaid': '${receipt.amountPaid}',
+        'amountDue': '${receipt.amountDue}',
+        'cashReceived': '${receipt.cashReceived}',
+        'change': '${receipt.change}',
+      };
 }
 
 ReceiptTemplate defaultReceiptTemplate(Map<String, String> data) {

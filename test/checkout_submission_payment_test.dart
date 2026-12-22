@@ -42,24 +42,26 @@ void main() {
   }
 
   CheckoutForm form({
-    String? customerName,
-    String paymentStatus = 'paid',
-    int? amountPaid,
-  }) {
-    return CheckoutForm(
-      receiptNo: '000100',
-      storeName: 'Toko Test',
-      storeAddress: 'Jl. Test 1',
-      storePhone: '081234567890',
-      pumpNo: '01',
-      createdAt: DateTime(2026, 12, 20, 10, 0),
-      vehicleNo: 'B 1234 XY',
-      operator: 'ARYA',
-      customerName: customerName,
-      paymentStatus: paymentStatus,
-      amountPaid: amountPaid,
-    );
-  }
+      String? customerName,
+      String paymentStatus = 'paid',
+      int? amountPaid,
+      int? cashReceived,
+    }) {
+      return CheckoutForm(
+        receiptNo: '000100',
+        storeName: 'Toko Test',
+        storeAddress: 'Jl. Test 1',
+        storePhone: '081234567890',
+        pumpNo: '01',
+        createdAt: DateTime(2026, 12, 20, 10, 0),
+        vehicleNo: 'B 1234 XY',
+        operator: 'ARYA',
+        customerName: customerName,
+        paymentStatus: paymentStatus,
+        amountPaid: amountPaid,
+        cashReceived: cashReceived,
+      );
+    }
 
   Future<Map<String, Object?>> savedRow(CheckoutForm form) async {
     final cart = ReceiptCart()..add(item());
@@ -67,6 +69,94 @@ void main() {
     final rows = await db.query('receipts', where: 'id = ?', whereArgs: [id]);
     return rows.single;
   }
+
+  test('lunas dengan uang diterima lebih dari total menghitung kembalian',
+      () async {
+    final receipt = receiptFromCheckoutForm(
+      form: form(cashReceived: 150000),
+      cart: ReceiptCart()..add(item()),
+    );
+
+    expect(receipt.cashReceived, 150000);
+    expect(receipt.amountPaid, 100000);
+    expect(receipt.amountDue, 0);
+    expect(receipt.change, 50000);
+  });
+
+  test('lunas uang diterima sama total menghasilkan kembalian nol', () {
+    final receipt = receiptFromCheckoutForm(
+      form: form(cashReceived: 100000),
+      cart: ReceiptCart()..add(item()),
+    );
+
+    expect(receipt.cashReceived, 100000);
+    expect(receipt.amountPaid, 100000);
+    expect(receipt.change, 0);
+  });
+
+  test('lunas kosong uang diterima nol dan kembalian nol', () {
+    final receipt = receiptFromCheckoutForm(
+      form: form(),
+      cart: ReceiptCart()..add(item()),
+    );
+
+    expect(receipt.cashReceived, 0);
+    expect(receipt.amountPaid, 100000);
+    expect(receipt.change, 0);
+  });
+
+  test('lunas uang diterima kurang dari total ditolak', () {
+    expect(
+      validatePayment(
+        form: form(cashReceived: 90000),
+        total: 100000,
+      ),
+      'Uang diterima kurang dari total',
+    );
+    expect(
+      () => receiptFromCheckoutForm(
+        form: form(cashReceived: 90000),
+        cart: ReceiptCart()..add(item()),
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test('partial/unpaid tidak memakai nilai uang diterima', () {
+    final partial = receiptFromCheckoutForm(
+      form: form(
+        customerName: 'Budi',
+        paymentStatus: 'partial',
+        amountPaid: 40000,
+        cashReceived: 150000,
+      ),
+      cart: ReceiptCart()..add(item()),
+    );
+    expect(partial.paymentStatus, 'partial');
+    expect(partial.cashReceived, 0);
+    expect(partial.change, 0);
+
+    final unpaid = receiptFromCheckoutForm(
+      form: form(
+        customerName: 'Ani',
+        paymentStatus: 'unpaid',
+        cashReceived: 150000,
+      ),
+      cart: ReceiptCart()..add(item()),
+    );
+    expect(unpaid.cashReceived, 0);
+    expect(unpaid.change, 0);
+  });
+
+  test('cashReceived tidak disimpan ke database atau riwayat', () async {
+    final row = await savedRow(form(cashReceived: 150000));
+    expect(row.containsKey('cashReceived'), isFalse);
+
+    final receipt = Receipt.fromMap(row);
+    expect(receipt.cashReceived, 0);
+    expect(receipt.change, 0);
+    expect(receipt.amountPaid, 100000);
+  });
 
   test('lunas menyimpan amountPaid total dan amountDue nol', () async {
     final row = await savedRow(form());
