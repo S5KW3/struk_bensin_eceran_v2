@@ -2,6 +2,7 @@ import '../models/app_settings.dart';
 import '../models/receipt.dart';
 import '../models/receipt_line.dart';
 import '../models/receipt_template.dart';
+import '../utils/format.dart';
 
 Map<String, String> receiptData(Receipt receipt, {DateTime? printedAt}) {
   final now = printedAt ?? receipt.createdAt;
@@ -30,8 +31,10 @@ Map<String, String> receiptData(Receipt receipt, {DateTime? printedAt}) {
         'amountPaid': '${receipt.amountPaid}',
         'amountDue': '${receipt.amountDue}',
         'cashReceived': '${receipt.cashReceived}',
-        'change': '${receipt.change}',
-      };
+                'change': '${receipt.change}',
+                'paymentNote': _paymentNote(receipt),
+                'paymentNoteShort': _paymentNoteShort(receipt),
+              };
 }
 
 ReceiptTemplate defaultReceiptTemplate(Map<String, String> data) {
@@ -183,3 +186,21 @@ ReceiptTemplate _legacyDefaultTemplateForPhone(String phone) {
 }
 
 String _two(int value) => value.toString().padLeft(2, '0');
+
+String _paymentNote(Receipt receipt) {
+  if (receipt.paymentStatus == 'paid') return '';
+  final customer = _cleanNote(receipt.customerName ?? '');
+  final due = formatRupiah(receipt.amountDue);
+  final prefix = customer.isEmpty ? '' : 'Pelanggan: $customer, ';
+  return '$prefix Sisa: $due';
+}
+
+String _paymentNoteShort(Receipt receipt) {
+  if (receipt.paymentStatus == 'paid') return '';
+  return 'Sisa: ${formatRupiah(receipt.amountDue)}';
+}
+
+String _cleanNote(String value) => value
+    .replaceAll(RegExp(r'\r\n|\r|\n'), ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
