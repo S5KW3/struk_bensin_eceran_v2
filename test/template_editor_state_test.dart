@@ -63,6 +63,8 @@ void main() {
         final expectedType =
             type == TemplateElementType.row2 || type == TemplateElementType.row3
                 ? 'row'
+                : type == TemplateElementType.signatureLine
+                ? 'signature_line'
                 : type.name;
         expect(state.elements.single.type, expectedType);
       }

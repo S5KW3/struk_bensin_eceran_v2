@@ -7,6 +7,8 @@ import 'package:struk_bensin_eceran/services/template_parser.dart';
 import 'package:struk_bensin_eceran/utils/print_sanitizer.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   const parser = TemplateParser();
   const renderer = ReceiptRenderer();
 
