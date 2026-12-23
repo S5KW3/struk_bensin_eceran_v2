@@ -392,15 +392,15 @@ class ItemsTableElement extends ReceiptElement {
 /// [showOnlyWhenUnpaid] true dan transaksi berstatus `paid`, elemen ini
 /// dilewati seluruhnya.
 class SignatureLineElement extends ReceiptElement {
-  const SignatureLineElement(
-    String label, {
-    this.subtitle,
-    this.showOnlyWhenUnpaid = false,
-    this.width = 24,
-    super.align = ReceiptAlign.left,
-    super.bold = false,
-    super.size = TextSize.normal,
-  }) : super(content: label) {
+  SignatureLineElement(
+      String label, {
+      this.subtitle,
+      this.showOnlyWhenUnpaid = false,
+      this.width = 24,
+      super.align = ReceiptAlign.left,
+      super.bold = false,
+      super.size = TextSize.normal,
+    }) : super(content: label) {
     if (label.trim().isEmpty) {
       throw const FormatException(
         'Elemen signature_line memerlukan label tidak kosong.',
@@ -435,7 +435,7 @@ class SignatureLineElement extends ReceiptElement {
       };
 
   factory SignatureLineElement.fromJson(Map<String, dynamic> json) {
-    final label = _requireContent(json, 'signature_line');
+    final label = ReceiptElement._requireContent(json, 'signature_line');
     if (label.trim().isEmpty) {
       throw const FormatException(
         'Elemen signature_line memerlukan label tidak kosong.',

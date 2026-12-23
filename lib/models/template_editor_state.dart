@@ -109,7 +109,7 @@ class TemplateEditorState {
         case TemplateElementType.image:
                   return const ImageElement('');
                 case TemplateElementType.signatureLine:
-                  return const SignatureLineElement('Tanda Tangan');
+                          return SignatureLineElement('Tanda Tangan');
                 case TemplateElementType.row2:
           return const MultiColumnElement([
             RowColumn(''),

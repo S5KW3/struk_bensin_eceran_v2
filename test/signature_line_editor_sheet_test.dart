@@ -12,8 +12,8 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SignatureLineEditorSheet(
-            element: const SignatureLineElement('Tanda Tangan'),
-            onSaved: (element) => saved = element,
+            element: SignatureLineElement('Tanda Tangan'),
+            onSaved: (element) => saved = element as SignatureLineElement,
           ),
         ),
       ),
@@ -55,8 +55,8 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SignatureLineEditorSheet(
-            element: const SignatureLineElement('Tanda Tangan'),
-            onSaved: (element) => saved = element,
+            element: SignatureLineElement('Tanda Tangan'),
+            onSaved: (element) => saved = element as SignatureLineElement,
           ),
         ),
       ),
