@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/models/receipt_template.dart';
-import 'package:struk_bensin_eceran/services/defaultreceipt_template.dart';
+import 'package:struk_bensin_eceran/services/default_receipt_template.dart';
 import 'package:struk_bensin_eceran/services/receipt_renderer.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
 import 'package:struk_bensin_eceran/utils/print_sanitizer.dart';
@@ -121,7 +121,7 @@ void main() {
     );
 
     final actual = await render(ReceiptTemplate(elements: [element]), data);
-    final expected = await render(
+    final expectedBytes = await render(
       expected(
         SignatureLineElement(
           sanitizePrintText('Tanda × Tangan — Pelanggan'),
@@ -132,6 +132,6 @@ void main() {
       data,
     );
 
-    expect(actual, equals(expected));
+    expect(actual, equals(expectedBytes));
   });
 }
