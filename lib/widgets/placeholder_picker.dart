@@ -43,11 +43,15 @@ class PlaceholderPicker extends StatelessWidget {
     ];
 
     static const List<String> debtPlaceholders = [
-      '{{customerName}}',
-      '{{paymentStatus}}',
-      '{{amountPaid|currency}}',
-      '{{amountDue|currency}}',
-    ];
+          '{{customerName}}',
+          '{{paymentStatus}}',
+          '{{amountPaid|currency}}',
+          '{{amountDue|currency}}',
+          '{{cashReceived|currency}}',
+          '{{change|currency}}',
+          '{{paymentNote}}',
+          '{{paymentNoteShort}}',
+        ];
 
     static const String debtGroupLabel = 'Utang / Pembayaran';
 
