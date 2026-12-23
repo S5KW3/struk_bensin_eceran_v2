@@ -9,6 +9,7 @@ import '../models/cart.dart';
 import '../models/product.dart';
 import '../models/receipt.dart';
 import '../models/payment_status.dart';
+import '../models/receipt_reset_settings.dart';
 import '../models/user_labels.dart';
 import '../services/product_repository.dart';
 import '../services/receipt_builder.dart';
@@ -16,6 +17,7 @@ import '../services/receipt_template_resolver.dart';
 import '../services/checkout_submission.dart';
 import '../services/thermal_printer.dart';
 import '../services/user_labels_store.dart';
+import '../services/receipt_number_reset_store.dart';
 import '../utils/format.dart';
 import '../utils/receipt_no.dart';
 import '../utils/today_summary.dart';
@@ -56,7 +58,9 @@ class _HomeScreenState extends State<HomeScreen> {
   DateTime _now = DateTime.now();
   DateTime _selectedDateTime = DateTime.now();
   String _lastReceiptNo = '000000';
-  bool _ready = false;
+    ReceiptResetSettings _receiptResetSettings = ReceiptResetSettings.defaults;
+    final ReceiptNumberResetStore _resetStore = const ReceiptNumberResetStore();
+    bool _ready = false;
   bool _saving = false;
   bool _useCurrentTime = true;
   bool _isCustomGrade = false;
@@ -94,11 +98,50 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  String _nextReceiptNumberForForm() {
+    final result = nextReceiptNumberFor(
+      lastReceiptNo: _lastReceiptNo,
+      settings: _receiptResetSettings,
+      now: _now,
+    );
+    if (result.reset) {
+      _receiptResetSettings = result.settings;
+      _lastReceiptNo = previousReceiptNumber(result.settings.startNumber);
+    }
+    return result.number;
+  }
+
+  Future<String> _resolveNextReceiptNumber(
+    String last,
+    ReceiptResetSettings settings,
+  ) async {
+    final result = nextReceiptNumberFor(
+      lastReceiptNo: last,
+      settings: settings,
+      now: DateTime.now(),
+    );
+    if (result.reset) {
+      _receiptResetSettings = result.settings;
+      _lastReceiptNo = previousReceiptNumber(result.settings.startNumber);
+      await _resetStore.save(result.settings);
+      await _db.setLastReceiptNumber(_lastReceiptNo);
+    } else {
+      _receiptResetSettings = settings;
+      _lastReceiptNo = last;
+    }
+    return result.number;
+  }
+
   Future<void> _load() async {
     final db = await _db.database;
     final settings = await _db.readSettings();
         final labels = await const UserLabelsStore().load();
         final last = await _db.lastReceiptNumber();
+                final resetSettings = await _resetStore.load();
+                final nextReceiptNo = await _resolveNextReceiptNumber(
+                  last,
+                  resetSettings,
+                  );
                 final products = await ProductRepository(db).getActiveProducts();
                         final receipts = await _db.fetchReceipts();
                 if (!mounted) return;
@@ -109,9 +152,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   _storeNameController.text = settings.storeName;
       _storeAddressController.text = settings.storeAddress;
       _storePhoneController.text = settings.storePhone;
-      _lastReceiptNo = last;
-      _receiptNoController.text = nextReceiptNumber(last);
-      _products = products;
+                  _receiptNoController.text = nextReceiptNo;
+            _products = products;
             _todaySummary = computeTodaySummary(receipts, DateTime.now());
             _selectedDateTime = DateTime.now();
       _now = DateTime.now();
@@ -122,23 +164,44 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _refreshFromSettings() async {
-      final settings = await _db.readSettings();
-      final labels = await const UserLabelsStore().load();
-      final last = await _db.lastReceiptNumber();
-      if (!mounted) return;
+        final settings = await _db.readSettings();
+        final labels = await const UserLabelsStore().load();
+        final last = await _db.lastReceiptNumber();
+        if (!mounted) return;
 
-      setState(() {
-        _settings = settings;
-        _labels = labels;
-        _storeNameController.text = settings.storeName;
-        _storeAddressController.text = settings.storeAddress;
-        _storePhoneController.text = settings.storePhone;
-        _lastReceiptNo = last;
-        _receiptNoController.text = nextReceiptNumber(last);
-      });
-    }
+        final resetSettings = await _resetStore.load();
+        final nextReceiptNo = await _resolveNextReceiptNumber(
+          last,
+          resetSettings,
+        );
 
-    Future<void> _refreshSummary() async {
+        if (!mounted) return;
+        setState(() {
+          _settings = settings;
+          _labels = labels;
+          _storeNameController.text = settings.storeName;
+          _storeAddressController.text = settings.storeAddress;
+          _storePhoneController.text = settings.storePhone;
+          _receiptNoController.text = nextReceiptNo;
+        });
+      }
+
+    Future<void> _ensureReceiptReset(DateTime now) async {
+    final result = nextReceiptNumberFor(
+      lastReceiptNo: _lastReceiptNo,
+      settings: _receiptResetSettings,
+      now: now,
+    );
+    if (!result.reset) return;
+
+    _receiptResetSettings = result.settings;
+    _lastReceiptNo = previousReceiptNumber(result.settings.startNumber);
+    await _resetStore.save(result.settings);
+    await _db.setLastReceiptNumber(_lastReceiptNo);
+    _receiptNoController.text = result.number;
+  }
+
+  Future<void> _refreshSummary() async {
         final receipts = await _db.fetchReceipts();
       if (!mounted) return;
       setState(() => _todaySummary = computeTodaySummary(receipts, DateTime.now()));
@@ -193,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _resetForm() {
       setState(() {
-        _receiptNoController.text = nextReceiptNumber(_lastReceiptNo);
+        _receiptNoController.text = _nextReceiptNumberForForm();
         _pumpController.text = '01';
         _selectedGrade = 'PERTALITE';
         _isCustomGrade = false;
@@ -218,7 +281,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _storeNameController.text = _settings.storeName;
       _storeAddressController.text = _settings.storeAddress;
       _storePhoneController.text = _settings.storePhone;
-      _receiptNoController.text = nextReceiptNumber(_lastReceiptNo);
+      _receiptNoController.text = _nextReceiptNumberForForm();
       _pumpController.text = '01';
       _selectedGrade = 'PERTALITE';
       _isCustomGrade = false;
@@ -300,11 +363,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _preview() async {
       if (_saving || _cart.isEmpty) return;
       final paymentError = _paymentError(_cart.total);
-      if (paymentError != null) {
-        _showMessage(paymentError, error: true);
-        return;
-      }
-      final receipt = _buildReceipt();
+              if (paymentError != null) {
+                _showMessage(paymentError, error: true);
+                return;
+              }
+              await _ensureReceiptReset(_now);
+              final receipt = _buildReceipt();
     final db = await _db.database;
     final template = await resolveReceiptTemplate(db, receipt);
     final items = _cart.toReceiptItems(receiptId: receipt.id ?? 0);
@@ -326,12 +390,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_saving || _cart.isEmpty) return;
         if (!(_formKey.currentState?.validate() ?? false)) return;
         final paymentError = _paymentError(_cart.total);
-        if (paymentError != null) {
-          _showMessage(paymentError, error: true);
-          return;
-        }
+                if (paymentError != null) {
+                  _showMessage(paymentError, error: true);
+                  return;
+                }
+                await _ensureReceiptReset(_now);
 
-        final receipt = _buildReceipt();
+                final receipt = _buildReceipt();
         final settings = _settings.copyWith(
           storeName: receipt.storeName,
           storeAddress: receipt.storeAddress,

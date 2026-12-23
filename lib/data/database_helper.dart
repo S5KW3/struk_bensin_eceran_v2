@@ -404,16 +404,25 @@ class DatabaseHelper {
   }
 
   Future<String> lastReceiptNumber() async {
-    final db = await database;
-    final rows = await db.query(
-      _settingsTable,
-      where: 'key = ?',
-      whereArgs: ['last_receipt_no'],
-      limit: 1,
-    );
-    if (rows.isEmpty) return '000000';
-    return rows.first['value'] as String? ?? '000000';
-  }
+      final db = await database;
+      final rows = await db.query(
+        _settingsTable,
+        where: 'key = ?',
+        whereArgs: ['last_receipt_no'],
+        limit: 1,
+      );
+      if (rows.isEmpty) return '000000';
+      return rows.first['value'] as String? ?? '000000';
+    }
+
+    Future<void> setLastReceiptNumber(String receiptNo) async {
+      final db = await database;
+      await db.insert(
+        _settingsTable,
+        {'key': 'last_receipt_no', 'value': receiptNo},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
 
   Future<void> insertReceipt(Receipt receipt) async {
     final db = await database;

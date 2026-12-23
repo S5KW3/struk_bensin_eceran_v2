@@ -147,7 +147,7 @@ class SettingsHubScreen extends StatelessWidget {
               _HubCard(
                 label: 'Nomor Resi',
                 icon: Icons.sort,
-                description: 'Nomor urut terakhir',
+                description: 'Reset harian/bulanan nomor resi',
                 onTap: () => _tap(context, SettingsHubTarget.receiptNumber),
               ),
               _HubCard(
