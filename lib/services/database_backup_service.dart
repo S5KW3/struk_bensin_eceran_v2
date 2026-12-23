@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/app_settings.dart';
+import '../models/payment.dart';
 import '../models/product.dart';
 import '../models/receipt.dart';
 import '../models/receipt_item.dart';
@@ -16,7 +17,7 @@ import 'receipt_template_repository.dart';
 
 const int _backupFormat = 1;
 const int _minSchemaVersion = 3;
-const int _maxSchemaVersion = 6;
+const int _maxSchemaVersion = 7;
 
 class BackupCounts {
   const BackupCounts({
@@ -24,18 +25,21 @@ class BackupCounts {
     required this.receiptItems,
     required this.receiptTemplates,
     required this.products,
+    this.payments = 0,
   });
 
   final int receipts;
   final int receiptItems;
   final int receiptTemplates;
   final int products;
+  final int payments;
 
   Map<String, Object?> toJson() => {
         'receipts': receipts,
         'receipt_items': receiptItems,
         'receipt_templates': receiptTemplates,
         'products': products,
+        'payments': payments,
       };
 
   factory BackupCounts.fromJson(Map<String, Object?> json) {
@@ -47,6 +51,7 @@ class BackupCounts {
         'counts.receipt_templates',
       ),
       products: _count(json['products'], 'counts.products'),
+            payments: _count(json['payments'] ?? 0, 'counts.payments'),
     );
   }
 }
@@ -151,12 +156,14 @@ class BackupRestoreSummary {
     required this.imagesMissing,
     this.missingImages = const <String>[],
     this.labelsRestored = false,
+    this.payments = 0,
   });
 
   final int receipts;
   final int receiptItems;
   final int receiptTemplates;
   final int products;
+  final int payments;
   final int imagesRestored;
   final int imagesMissing;
   final List<String> missingImages;
@@ -168,7 +175,8 @@ class BackupRestoreSummary {
       '$receiptItems item\n'
       '$receiptTemplates template\n'
       '$products produk\n'
-            '$imagesRestored gambar terpulihkan';
+      '$payments payment\n'
+      '$imagesRestored gambar terpulihkan';
 
   String get detailedSummaryText => [
         'Restore selesai.',
@@ -176,6 +184,7 @@ class BackupRestoreSummary {
         '$receiptItems item',
         '$receiptTemplates template',
         '$products produk',
+        '$payments payment',
         '$imagesRestored gambar terpulihkan',
         if (labelsRestored) 'Label struk dipulihkan',
         if (imagesMissing > 0) '$imagesMissing gambar tidak ditemukan',
@@ -216,7 +225,8 @@ class DatabaseBackupService {
     final items = await _readReceiptItems(db);
     final templates = await ReceiptTemplateRepository(db).getAllTemplates();
     final products = await _readProducts(db);
-    final settingsRows = await db.query('settings');
+        final payments = await _readPayments(db);
+        final settingsRows = await db.query('settings');
     final settingsValues = <String, String>{
       for (final row in settingsRows) row['key'] as String: row['value'] as String,
     };
@@ -277,7 +287,8 @@ class DatabaseBackupService {
           },
       ],
       'products': products.map((product) => product.toMap()).toList(),
-            'preferences': {
+            'payments': payments.map((payment) => payment.toMap()).toList(),
+                  'preferences': {
               'storeName': settings.storeName,
               'storeAddress': settings.storeAddress,
               'storePhone': settings.storePhone,
@@ -292,14 +303,15 @@ class DatabaseBackupService {
       backupFormat: _backupFormat,
       appVersion: appVersion,
       buildNumber: buildNumber,
-      schemaVersion: 6,
-      createdAt: DateTime.now(),
-      counts: BackupCounts(
-        receipts: receipts.length,
-        receiptItems: items.length,
-        receiptTemplates: templates.length,
-        products: products.length,
-      ),
+      schemaVersion: 7,
+            createdAt: DateTime.now(),
+            counts: BackupCounts(
+              receipts: receipts.length,
+              receiptItems: items.length,
+              receiptTemplates: templates.length,
+              products: products.length,
+              payments: payments.length,
+            ),
       images: imageBackups.map((image) => image.filename).toList()
         ..sort(),
       missingImages: missingImages.toList()..sort(),
@@ -365,9 +377,12 @@ class DatabaseBackupService {
     }
 
     final manifest = BackupManifest.fromJson(
-      _decodeObject(_fileBytes(manifestEntry), 'manifest.json'),
-    );
-    final data = _parseData(_fileBytes(dataEntry), manifest);
+          _decodeObject(_fileBytes(manifestEntry), 'manifest.json'),
+        );
+        final data = _parseData(_fileBytes(dataEntry), manifest);
+        if (manifest.schemaVersion >= 7) {
+              await _ensurePaymentsTable(db);
+            }
 
     final restoredImages = <String>[];
     final missingImages = <String>{...manifest.missingImages};
@@ -405,6 +420,7 @@ class DatabaseBackupService {
     ];
     final itemRows = data.receiptItems.map((item) => item.toMap()).toList();
     final productRows = data.products.map((product) => product.toMap()).toList();
+    final paymentRows = data.payments.map((payment) => payment.toMap()).toList();
     final templateRows = [
       for (final template in data.templates)
         {
@@ -417,27 +433,37 @@ class DatabaseBackupService {
         },
     ];
 
-    await db.transaction((txn) async {
-      await txn.delete('receipt_items');
-      await txn.delete('receipts');
-      await txn.delete('receipt_templates');
-      await txn.delete('products');
-      await txn.delete('settings');
+    final hasPayments = manifest.schemaVersion >= 7;
 
-      for (final row in receiptRows) {
-        await txn.insert('receipts', row);
-      }
-      for (final row in productRows) {
-        await txn.insert('products', row);
-      }
-      for (final row in templateRows) {
-        await txn.insert('receipt_templates', row);
-      }
-      for (final row in itemRows) {
-        await txn.insert('receipt_items', row);
-      }
+        await db.transaction((txn) async {
+          await txn.delete('receipt_items');
+          await txn.delete('receipts');
+          await txn.delete('receipt_templates');
+          await txn.delete('products');
+          if (hasPayments) {
+            await txn.delete('payments');
+          }
+          await txn.delete('settings');
 
-      await _resetSequences(txn);
+          for (final row in receiptRows) {
+            await txn.insert('receipts', row);
+          }
+          for (final row in productRows) {
+            await txn.insert('products', row);
+          }
+          if (hasPayments) {
+            for (final row in paymentRows) {
+              await txn.insert('payments', row);
+            }
+          }
+          for (final row in templateRows) {
+            await txn.insert('receipt_templates', row);
+          }
+          for (final row in itemRows) {
+            await txn.insert('receipt_items', row);
+          }
+
+          await _resetSequences(txn);
 
       final settings = _settingsFromPreferences(data.preferences);
       final settingsMap = settings.toMap()
@@ -463,7 +489,8 @@ class DatabaseBackupService {
           receiptItems: data.receiptItems.length,
           receiptTemplates: data.templates.length,
           products: data.products.length,
-          imagesRestored: restoredImages.length,
+                    payments: data.payments.length,
+                    imagesRestored: restoredImages.length,
           imagesMissing: uniqueMissing.length,
           missingImages: uniqueMissing,
           labelsRestored: data.labels != null,
@@ -484,6 +511,7 @@ class _ParsedBackup {
     required this.receiptItems,
     required this.templates,
     required this.products,
+    required this.payments,
     required this.preferences,
     this.labels,
   });
@@ -492,6 +520,7 @@ class _ParsedBackup {
   final List<ReceiptItem> receiptItems;
   final List<_ParsedTemplate> templates;
   final List<Product> products;
+  final List<Payment> payments;
   final Map<String, Object?> preferences;
   final UserLabels? labels;
 }
@@ -536,11 +565,16 @@ _ParsedBackup _parseData(Uint8List bytes, BackupManifest manifest) {
     required: true,
   );
   final productsRaw = _stringListMap(
-    decoded['products'],
-    'products',
-    required: true,
-  );
-  final preferences = decoded['preferences'];
+      decoded['products'],
+      'products',
+      required: true,
+    );
+    final paymentsRaw = _stringListMap(
+      decoded['payments'],
+      'payments',
+      required: false,
+    );
+    final preferences = decoded['preferences'];
     if (preferences is! Map) {
       throw const FormatException('data.json harus memuat preferensi.');
     }
@@ -564,9 +598,13 @@ _ParsedBackup _parseData(Uint8List bytes, BackupManifest manifest) {
       _parseReceiptItem(itemsRaw[index], index),
   ];
   final products = <Product>[
-    for (var index = 0; index < productsRaw.length; index++)
-      _parseProduct(productsRaw[index], index),
-  ];
+      for (var index = 0; index < productsRaw.length; index++)
+        _parseProduct(productsRaw[index], index),
+    ];
+    final payments = <Payment>[
+      for (var index = 0; index < paymentsRaw.length; index++)
+        _parsePayment(paymentsRaw[index], index),
+    ];
   final templates = <_ParsedTemplate>[
     for (var index = 0; index < templatesRaw.length; index++)
       _parseTemplate(templatesRaw[index], index),
@@ -577,13 +615,14 @@ _ParsedBackup _parseData(Uint8List bytes, BackupManifest manifest) {
       : items;
 
   return _ParsedBackup(
-      receipts: receipts,
-      receiptItems: effectiveItems,
-      templates: templates,
-      products: products,
-      preferences: Map<String, Object?>.from(preferences),
-      labels: labels,
-    );
+        receipts: receipts,
+        receiptItems: effectiveItems,
+        templates: templates,
+        products: products,
+        payments: payments,
+        preferences: Map<String, Object?>.from(preferences),
+        labels: labels,
+      );
 }
 
 Receipt _parseReceipt(Map<String, Object?> row, int index) {
@@ -610,6 +649,16 @@ Product _parseProduct(Map<String, Object?> row, int index) {
   } catch (error) {
     throw FormatException(
       'Data products ke-$index tidak valid: ${_message(error)}',
+    );
+  }
+}
+
+Payment _parsePayment(Map<String, Object?> row, int index) {
+  try {
+    return Payment.fromMap(row);
+  } catch (error) {
+    throw FormatException(
+      'Data payments ke-$index tidak valid: ${_message(error)}',
     );
   }
 }
@@ -698,9 +747,15 @@ Future<void> _resetSequences(Transaction txn) async {
     'receipts',
     'receipt_items',
     'receipt_templates',
-    'products',
-  ]) {
-    final rows = await txn.rawQuery('SELECT COALESCE(MAX(id), 0) AS maxId FROM $table');
+        'products',
+        'payments',
+      ]) {
+          final exists = await txn.rawQuery(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+            [table],
+          );
+          if (exists.isEmpty) continue;
+          final rows = await txn.rawQuery('SELECT COALESCE(MAX(id), 0) AS maxId FROM $table');
     final maxId = rows.first['maxId'] as int? ?? 0;
     await txn.delete('sqlite_sequence', where: 'name = ?', whereArgs: [table]);
     await txn.insert('sqlite_sequence', {'name': table, 'seq': maxId});
@@ -883,3 +938,30 @@ Future<List<ReceiptItem>> _readReceiptItems(Database db) async => db
 Future<List<Product>> _readProducts(Database db) async => db
     .query('products', orderBy: 'id ASC')
     .then((rows) => rows.map(Product.fromMap).toList());
+
+Future<List<Payment>> _readPayments(Database db) async {
+    try {
+      final rows = await db.query('payments', orderBy: 'id ASC');
+      return rows.map(Payment.fromMap).toList();
+    } on DatabaseException {
+      return const <Payment>[];
+    }
+  }
+
+  Future<void> _ensurePaymentsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS payments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        receipt_id INTEGER NOT NULL,
+        amount INTEGER NOT NULL,
+        paid_at INTEGER NOT NULL,
+        note TEXT NULL,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY(receipt_id) REFERENCES receipts(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_payments_receipt '
+      'ON payments (receipt_id)',
+    );
+  }
