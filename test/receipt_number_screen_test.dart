@@ -63,8 +63,10 @@ void main() {
 
     expect(find.text('Nomor berikutnya: 000100'), findsOneWidget);
 
-    await tester.tap(find.text('Reset sekarang').first);
-    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Reset sekarang').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Reset sekarang').first);
+        await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Reset sekarang'));
     await tester.pumpAndSettle();
 
