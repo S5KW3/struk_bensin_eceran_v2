@@ -60,13 +60,14 @@ void main() {
     final data = _readJson(zipBytes, 'data.json');
 
     expect(manifest['backupFormat'], 1);
-    expect(manifest['schemaVersion'], 6);
-    expect(manifest['counts'], {
-      'receipts': 2,
-      'receipt_items': 3,
-      'receipt_templates': 2,
-      'products': 3,
-    });
+        expect(manifest['schemaVersion'], 7);
+        expect(manifest['counts'], {
+          'receipts': 2,
+          'receipt_items': 3,
+          'receipt_templates': 2,
+          'products': 3,
+          'payments': 0,
+        });
     expect((manifest['images'] as List).contains('logo.png'), isTrue);
     expect(manifest['missingImages'] as List, isEmpty);
         expect(data['labels'], _customLabels.toMap());
@@ -176,7 +177,8 @@ void main() {
       'receipt_items': (data['receipt_items'] as List).length,
       'receipt_templates': (data['receipt_templates'] as List).length,
       'products': (data['products'] as List).length,
-    });
+            'payments': (data['payments'] as List).length,
+          });
     expect((manifest['images'] as List), contains('logo.png'));
   });
 
@@ -346,9 +348,9 @@ Future<Database> _openTestDatabase() async {
   final db = await databaseFactoryFfi.openDatabase(
     p.join(directory.path, 'test.db'),
     options: OpenDatabaseOptions(
-      version: 6,
-            onCreate: DatabaseHelper.createSchema,
-          ),
+        version: 7,
+        onCreate: DatabaseHelper.createSchema,
+      ),
         );
         addTearDown(() => db.close());
         return db;

@@ -22,7 +22,7 @@ class DatabaseHelper {
   static const String _productsTable = 'products';
   static const String _receiptItemsTable = 'receipt_items';
 
-  static const int databaseVersion = 6;
+  static const int databaseVersion = 7;
 
   Database? _database;
 
@@ -88,9 +88,10 @@ class DatabaseHelper {
     );
 
     await _createReceiptTemplates(db);
-    await _createProducts(db);
-    if (version >= 4) await _createReceiptItems(db);
-  }
+        await _createProducts(db);
+        if (version >= 4) await _createReceiptItems(db);
+        if (version >= 7) await _createPayments(db);
+      }
 
   /// Migrasi menambahkan products untuk v2 -> v3. Untuk versi lebih tua,
   /// receipt_templates tetap dibuat bila belum ada. Tabel receipts tidak
@@ -144,6 +145,9 @@ class DatabaseHelper {
           );
         }
         await _backfillReceiptPayments(db);
+      }
+      if (newVersion >= 7) {
+        await _createPayments(db);
       }
     }
 
@@ -246,6 +250,25 @@ class DatabaseHelper {
       });
     }
     await batch.commit(noResult: true);
+  }
+
+  static Future<void> _createPayments(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS payments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        receipt_id INTEGER NOT NULL,
+        amount INTEGER NOT NULL,
+        paid_at INTEGER NOT NULL,
+        note TEXT NULL,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY(receipt_id) REFERENCES receipts(id) ON DELETE CASCADE
+      )
+    ''');
+
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_payments_receipt '
+      'ON payments (receipt_id)',
+    );
   }
 
   static Future<void> _createReceiptTemplates(Database db) async {

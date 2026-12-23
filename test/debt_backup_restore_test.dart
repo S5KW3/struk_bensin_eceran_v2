@@ -88,6 +88,65 @@ void main() {
     expect(items, hasLength(2));
   });
 
+  test('backup v7 memuat payments dan restore memulihkan cicilan', () async {
+    final sourceDir = await Directory.systemTemp.createTemp('debt_v7_src_');
+    addTearDown(() => sourceDir.delete(recursive: true));
+    final docsDir = await Directory.systemTemp.createTemp('debt_v7_docs_');
+    addTearDown(() => docsDir.delete(recursive: true));
+    final restoreDir = await Directory.systemTemp.createTemp('debt_v7_restore_');
+    addTearDown(() => restoreDir.delete(recursive: true));
+
+    final source = await _openV7(sourceDir.path);
+    addTearDown(() => source.close());
+    final receiptId = await _insertDebt(
+      source,
+      receiptNo: '000001',
+      amount: 100000,
+      customerName: 'Budi',
+      paymentStatus: 'partial',
+      amountPaid: 40000,
+      amountDue: 60000,
+      createdAt: DateTime(2026, 12, 20, 9, 0),
+      itemSubtotal: 100000,
+    );
+    await source.insert('payments', {
+      'receipt_id': receiptId,
+      'amount': 10000,
+      'paid_at': DateTime(2026, 12, 21, 10).millisecondsSinceEpoch,
+      'note': 'Cicilan minggu 1',
+      'created_at': DateTime(2026, 12, 21, 10).millisecondsSinceEpoch,
+    });
+
+    final zipPath = p.join(sourceDir.path, 'backup.zip');
+    await const DatabaseBackupService().writeBackup(
+      db: source,
+      filePath: zipPath,
+      appVersion: '1.0.0',
+      buildNumber: '2',
+      appDocumentsPath: docsDir.path,
+      labels: const UserLabels(),
+    );
+
+    final restoreDb = await _openV7(restoreDir.path);
+    addTearDown(() => restoreDb.close());
+    final summary = await const DatabaseBackupService().restoreBackup(
+      db: restoreDb,
+      zipPath: zipPath,
+      appDocumentsPath: docsDir.path,
+      applyLabels: (labels) async {},
+    );
+
+    expect(summary.payments, 1);
+    final payments = await restoreDb.query(
+      'payments',
+      where: 'receipt_id = ?',
+      whereArgs: [receiptId],
+    );
+    expect(payments, hasLength(1));
+    expect(payments.single['amount'], 10000);
+    expect(payments.single['note'], 'Cicilan minggu 1');
+  });
+
   test('restore backup schema 5 memakai default pembayaran dan total', () async {
     final sourceDir = await Directory.systemTemp.createTemp('debt_v5_src_');
     addTearDown(() => sourceDir.delete(recursive: true));
@@ -181,6 +240,16 @@ Future<Database> _openV6(String directoryPath) async {
     p.join(directoryPath, 'test.db'),
     options: OpenDatabaseOptions(
       version: 6,
+      onCreate: DatabaseHelper.createSchema,
+    ),
+  );
+}
+
+Future<Database> _openV7(String directoryPath) async {
+  return databaseFactoryFfi.openDatabase(
+    p.join(directoryPath, 'test.db'),
+    options: OpenDatabaseOptions(
+      version: 7,
       onCreate: DatabaseHelper.createSchema,
     ),
   );

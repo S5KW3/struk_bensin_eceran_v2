@@ -27,6 +27,7 @@ beserta riwayat transaksi di SQLite dan fitur cetak ulang (reprint).
   `showDatePicker` dan `showTimePicker` untuk input manual.
 - Receipt No otomatis nomor urut terakhir, dapat diubah manual.
 - Reset nomor resi berkala (harian/bulanan) dengan default "Tidak pernah" agar perilaku lama tetap berlaku.
+- Cicilan bertahap untuk transaksi utang: tombol **Cicil** dan **Riwayat** per transaksi, dengan tabel `payments` dan audit terpisah.
 - Grade dropdown PERTALITE/PERTAMAX/DEX atau pilihan "Lainnya..." untuk input manual.
 - Simpan transaksi beserta snapshot header toko saat itu ke SQLite.
 - Cetak ulang (reprint) dari riwayat dengan format dan data transaksi yang sama.
@@ -120,16 +121,24 @@ Preferensi reset **tidak ikut Backup/Restore**; hanya `last_receipt_no` yang
 masih ikut backup. Ini known limitation, bukan bug (lihat issue #36 dan
 masalah opsional untuk sertakan preferensi reset pada backup/restore).
 
-### Utang Pelanggan (MVP)
+### Utang Pelanggan & Cicilan Bertahap
 
-Skema database naik ke v6 (`databaseVersion = 6`). Migrasi v5→v6 hanya menambah kolom pada `receipts`
-dan mem-backfill transaksi lama sebagai lunas:
+Skema database naik ke v7 (`databaseVersion = 7`). Migrasi v5→v6 menambah kolom
+pada `receipts` dan mem-backfill transaksi lama sebagai lunas; migrasi v6→v7
+menambah tabel `payments` dan index `idx_payments_receipt`, tanpa mengubah
+struktur tabel yang ada:
 
 ```sql
-customerName TEXT NULL
-paymentStatus TEXT NOT NULL DEFAULT 'paid'
-amountPaid INTEGER NOT NULL DEFAULT 0
-amountDue INTEGER NOT NULL DEFAULT 0
+CREATE TABLE payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  receipt_id INTEGER NOT NULL,
+  amount INTEGER NOT NULL,
+  paid_at INTEGER NOT NULL,
+  note TEXT NULL,
+  created_at INTEGER NOT NULL,
+  FOREIGN KEY(receipt_id) REFERENCES receipts(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_payments_receipt ON payments(receipt_id);
 ```
 
 - Status valid: `paid` (Lunas), `partial` (Bayar Sebagian), `unpaid`
@@ -139,13 +148,25 @@ amountDue INTEGER NOT NULL DEFAULT 0
   dan `amountDue = total`.
 - Transaksi lama otomatis menjadi `paid`, `amountPaid = total`, `amountDue = 0`,
   dan `customerName = NULL`. Migrasi idempotent dan tidak menambah baris.
+  Transaksi lama tidak mendapat baris `payments`.
 - **Pengaturan → Daftar Utang** menampilkan transaksi `unpaid`/`partial`
-  (terbaru dulu), ringkasan sisa, dan tombol **Tandai Lunas**. Tombol itu
-  menghitung ulang total dari `receipt_items` (fallback `receipts.amount`),
-  lalu menulis `paid`, `amountPaid = total`, `amountDue = 0`.
+  (terbaru dulu), ringkasan sisa, tombol **Tandai Lunas**, dan untuk setiap
+  kartu tombol **Cicil** plus **Riwayat**.
+- **Cicil** membuka dialog *Catat Pembayaran Cicilan* dengan Jumlah (wajib,
+  `> 0` dan `<= sisa`), Tanggal (default hari ini) dan Catatan opsional.
+  Simpan melakukan insert `payments` dan update `receipts.amountPaid`/
+  `amountDue`/`paymentStatus` dalam satu transaksi atomik. Jika sisa habis,
+  status menjadi `paid`, `amountDue = 0`, dan kartu hilang dari daftar.
+  Jumlah melebihi sisa atau nol/negatif ditolak.
+- **Tandai Lunas** tetap perilaku lama: menghitung ulang total dari
+  `receipt_items` (fallback `receipts.amount`), lalu menulis `paid`,
+  `amountPaid = total`, `amountDue = 0`, tanpa menambah baris `payments`.
+- **Riwayat** menampilkan daftar pembayaran cicilan per transaksi (tanggal,
+  jumlah, catatan). Tombol hapus sengaja tidak disertakan di MVP.
 - CSV menambah 4 kolom di akhir: `Pelanggan`, `Status Pembayaran`,
   `Dibayar`, `Sisa Utang`. Status memakai label Indonesia; header tetap kanonik
-  untuk kolom lama.
+  untuk kolom lama. CSV tidak mencakup ringkasan cicilan (bisa jadi issue
+  opsional terpisah).
 - Placeholder template: `{{customerName}}` membaca nama pelanggan utang dari
   `receipts.customerName`; `{{paymentStatus}}` memunculkan label Indonesia
   (`Lunas`/`Bayar Sebagian`/`Bayar Nanti`); `{{amountPaid|currency}}` dan
@@ -158,16 +179,20 @@ amountDue INTEGER NOT NULL DEFAULT 0
 - `PlaceholderPicker` memiliki grup **Utang / Pembayaran** dengan keempat chip
   di atas; grup ini muncul di editor 1 kolom dan 2/3 kolom, dan tap menyisipkan
   token ke kolom yang aktif.
-- Backup schema 5 yang belum memakai kolom baru dipulihkan di v6 dengan
-  `paid`, `amountPaid = total`, `amountDue = 0`, dan `customerName = NULL`.
-  Manifest backup v6 memakai `schemaVersion: 6`.
-- Known limitation: cicilan bertahap belum ada (hanya Tandai Lunas);
-  placeholder `{{paymentNote}}` belum diterapkan; template default belum
-  memuat placeholder pembayaran baru (template kustom bisa memakainya);
-  field Nama Pelanggan hanya muncul saat status bukan Lunas; label struk masih
-    tidak ikut Backup/Restore (issue #31); preferensi reset nomor resi juga
-    tidak ikut Backup/Restore (issue #36), sedangkan `last_receipt_no` tetap
-    ikut backup.
+- Backup/Restore: manifest backup baru memakai `schemaVersion: 7` dan
+  menyertakan `payments` pada `data.json` serta `counts.payments`. Restore v7
+  memulihkan transaksi, status, `amountPaid`/`amountDue`, dan riwayat cicilan
+  secara atomik. Restore backup v6 (tanpa tabel `payments`) tetap kompatibel:
+  data transaksi/utang lama pulih, `payments` kosong, dan aplikasi tidak crash;
+  cicilan baru untuk transaksi lama tetap bisa dicatat setelah restore.
+- Known limitation: placeholder `{{paymentNote}}` belum diterapkan; template
+  default belum memuat placeholder pembayaran baru (template kustom bisa
+  memakainya); field Nama Pelanggan hanya muncul saat status bukan Lunas; label
+  struk masih tidak ikut Backup/Restore (issue #31); preferensi reset nomor
+  resi tidak ikut Backup/Restore (issue #36/#46), sedangkan `last_receipt_no`
+  tetap ikut backup. Opsional/telah direncanakan tetapi belum diimplementasi:
+  hapus payment untuk koreksi cicilan, Tandai Lunas sebagai payment row audit,
+  dan ringkasan cicilan di CSV.
 
 ## Parser template struk
 
