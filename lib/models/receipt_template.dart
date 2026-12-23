@@ -75,8 +75,10 @@ abstract class ReceiptElement {
                             case 'multiColumn':
                               return MultiColumnElement.fromJson(json);
                             case 'items_table':
-                              return ItemsTableElement.fromJson(json);
-                            case 'barcode':
+                                              return ItemsTableElement.fromJson(json);
+                                            case 'signature_line':
+                                              return SignatureLineElement.fromJson(json);
+                                            case 'barcode':
           final content = _requireContent(json, type);
           if (content.trim().isEmpty) {
             throw const FormatException('Elemen barcode memerlukan content (payload).');
@@ -382,6 +384,101 @@ class ItemsTableElement extends ReceiptElement {
       size: _parseSize(json['size']),
     );
   }
+}
+
+/// Elemen tanda tangan untuk struk utang/piutang.
+///
+/// Digambar sebagai baris kosong, garis underline, lalu label. Bila
+/// [showOnlyWhenUnpaid] true dan transaksi berstatus `paid`, elemen ini
+/// dilewati seluruhnya.
+class SignatureLineElement extends ReceiptElement {
+  SignatureLineElement(
+      String label, {
+      this.subtitle,
+      this.showOnlyWhenUnpaid = false,
+      this.width = 24,
+      super.align = ReceiptAlign.left,
+      super.bold = false,
+      super.size = TextSize.normal,
+    }) : super(content: label) {
+    if (label.trim().isEmpty) {
+      throw const FormatException(
+        'Elemen signature_line memerlukan label tidak kosong.',
+      );
+    }
+    if (width <= 0) {
+      throw const FormatException('Field width harus angka lebih dari 0.');
+    }
+  }
+
+  /// Tambahan informasi di bawah garis, mis. `Pelanggan`.
+  final String? subtitle;
+
+  /// Hanya tampil bila status pembayaran bukan `paid`.
+  final bool showOnlyWhenUnpaid;
+
+  /// Panjang garis tanda tangan dalam karakter.
+  final int width;
+
+  String get label => content;
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'type': type,
+        'content': content,
+        if (subtitle != null) 'subtitle': subtitle,
+        'showOnlyWhenUnpaid': showOnlyWhenUnpaid,
+        'width': width,
+        'align': align.name,
+        'bold': bold,
+        'size': size.name,
+      };
+
+  factory SignatureLineElement.fromJson(Map<String, dynamic> json) {
+    final label = ReceiptElement._requireContent(json, 'signature_line');
+    if (label.trim().isEmpty) {
+      throw const FormatException(
+        'Elemen signature_line memerlukan label tidak kosong.',
+      );
+    }
+
+    final rawSubtitle = json['subtitle'];
+    String? subtitle;
+    if (rawSubtitle != null) {
+      if (rawSubtitle is! String) {
+        throw const FormatException('Field subtitle harus string.');
+      }
+      subtitle = rawSubtitle;
+    }
+
+    final rawWidth = json['width'] ?? 24;
+    final int? width;
+    if (rawWidth is int) {
+      width = rawWidth;
+    } else if (rawWidth is num &&
+        rawWidth > 0 &&
+        rawWidth == rawWidth.roundToDouble()) {
+      width = rawWidth.toInt();
+    } else {
+      width = int.tryParse('$rawWidth');
+    }
+    if (width == null || width <= 0) {
+      throw const FormatException('Field width harus angka lebih dari 0.');
+    }
+
+    return SignatureLineElement(
+      label,
+      subtitle: subtitle,
+      showOnlyWhenUnpaid: _parseBool(json['showOnlyWhenUnpaid'], false),
+      width: width,
+      align: _parseAlign(json['align']),
+      bold: _parseBool(json['bold'], false),
+      size: _parseSize(json['size']),
+    );
+  }
+
+  @override
+  String get type => 'signature_line';
 }
 
 class ReceiptTemplate {

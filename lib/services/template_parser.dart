@@ -119,13 +119,51 @@ class TemplateParser {
                       size: element.size,
                     ));
                   case ItemsTableElement():
-                    ops.addAll(_parseItemsTable(
-                      element,
-                      effectiveItems,
-                      effectiveData,
-                      template.paperWidth,
-                    ));
-                  case BarcodeElement():
+                                      ops.addAll(_parseItemsTable(
+                                        element,
+                                        effectiveItems,
+                                        effectiveData,
+                                        template.paperWidth,
+                                      ));
+                                    case SignatureLineElement():
+                                      final paymentStatus = effectiveData['paymentStatus'];
+                                      if (element.showOnlyWhenUnpaid && paymentStatus == 'paid') {
+                                        continue;
+                                      }
+                                      final width = element.width.clamp(1, template.paperWidth);
+                                      final underline = '-' * width;
+                                      final subtitle = element.subtitle?.trim() ?? '';
+                                      final label = subtitle.isEmpty
+                                          ? element.label
+                                          : '(${element.label} $subtitle)';
+                                      final alignedUnderline = _align(
+                                        underline,
+                                        element.align,
+                                        template.paperWidth,
+                                      );
+                                      final alignedLabel = _align(
+                                        label,
+                                        element.align,
+                                        template.paperWidth,
+                                      );
+                                      ops.add(const SpacerOp(1));
+                                      ops.add(TextOp(
+                                        ReceiptLine(
+                                          alignedUnderline,
+                                          center: element.align == ReceiptAlign.center,
+                                          bold: element.bold,
+                                        ),
+                                        element.size,
+                                      ));
+                                      ops.add(TextOp(
+                                        ReceiptLine(
+                                          alignedLabel,
+                                          center: element.align == ReceiptAlign.center,
+                                          bold: element.bold,
+                                        ),
+                                        element.size,
+                                      ));
+                                    case BarcodeElement():
             throw UnsupportedElementException(element.type);
         }
       }

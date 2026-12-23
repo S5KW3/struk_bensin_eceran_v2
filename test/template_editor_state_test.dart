@@ -63,20 +63,35 @@ void main() {
         final expectedType =
             type == TemplateElementType.row2 || type == TemplateElementType.row3
                 ? 'row'
+                : type == TemplateElementType.signatureLine
+                ? 'signature_line'
                 : type.name;
         expect(state.elements.single.type, expectedType);
       }
     });
 
     test('addElement spacer dan qrcode memakai default yang aman', () {
-      final spacer = newState(const <ReceiptElement>[]);
-      expect(spacer.addElement(TemplateElementType.spacer), isTrue);
-      expect((spacer.elements.single as SpacerElement).content, '1');
+          final spacer = newState(const <ReceiptElement>[]);
+          expect(spacer.addElement(TemplateElementType.spacer), isTrue);
+          expect((spacer.elements.single as SpacerElement).content, '1');
 
-      final qrcode = newState(const <ReceiptElement>[]);
-      expect(qrcode.addElement(TemplateElementType.qrcode), isTrue);
-      expect((qrcode.elements.single as QrCodeElement).content, '');
-    });
+          final qrcode = newState(const <ReceiptElement>[]);
+          expect(qrcode.addElement(TemplateElementType.qrcode), isTrue);
+          expect((qrcode.elements.single as QrCodeElement).content, '');
+        });
+
+        test('addElement signature_line memakai default yang aman', () {
+          final state = newState(const <ReceiptElement>[]);
+
+          expect(state.addElement(TemplateElementType.signatureLine), isTrue);
+          final element = state.elements.single;
+          expect(element, isA<SignatureLineElement>());
+          expect((element as SignatureLineElement).label, 'Tanda Tangan');
+          expect(element.subtitle, isNull);
+          expect(element.showOnlyWhenUnpaid, isFalse);
+          expect(element.width, 24);
+          expect(element.align, ReceiptAlign.left);
+        });
 
     test('menambahkan elemen hingga 50 lalu menolak elemen ke-51', () {
       final state = newState(

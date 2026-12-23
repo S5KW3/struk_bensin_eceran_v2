@@ -13,6 +13,7 @@ import '../services/logo_image_store.dart';
 import '../services/receipt_template_repository.dart';
 import '../widgets/image_element_editor_sheet.dart';
 import '../widgets/multi_column_editor_sheet.dart';
+import '../widgets/signature_line_editor_sheet.dart';
 import '../widgets/template_element_editor_sheet.dart';
 import 'preview_screen.dart';
 
@@ -225,9 +226,16 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
               if (element.columns.any((column) => column.text.trim().isEmpty)) {
                 return '$label (row) kolom tidak boleh kosong.';
               }
-            } else if (element is BarcodeElement) {
-              return 'Elemen barcode tidak didukung oleh editor.';
-            }
+            } else if (element is SignatureLineElement) {
+                          if (element.label.trim().isEmpty) {
+                            return '$label (signature) label tidak boleh kosong.';
+                          }
+                          if (element.width <= 0) {
+                            return '$label (signature) panjang garis harus lebih dari 0.';
+                          }
+                        } else if (element is BarcodeElement) {
+                          return 'Elemen barcode tidak didukung oleh editor.';
+                        }
           }
           return null;
         }
@@ -363,14 +371,20 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
                       action: () => _addElement(TemplateElementType.qrcode),
                     ),
                     (
-                      icon: Icons.image,
-                      title: 'Gambar / Logo',
-                      subtitle: 'Pilih dari galeri, disimpan otomatis',
-                      action: () => _addImageFromPicker(),
-                    ),
-                    (
-                      icon: Icons.view_column,
-                      title: 'Baris 2 kolom berdampingan',
+                                          icon: Icons.image,
+                                          title: 'Gambar / Logo',
+                                          subtitle: 'Pilih dari galeri, disimpan otomatis',
+                                          action: () => _addImageFromPicker(),
+                                        ),
+                                        (
+                                          icon: Icons.edit_note,
+                                          title: 'Tanda Tangan',
+                                          subtitle: 'Area tanda tangan utang/piutang',
+                                          action: () => _addElement(TemplateElementType.signatureLine),
+                                        ),
+                                        (
+                                          icon: Icons.view_column,
+                                          title: 'Baris 2 kolom berdampingan',
                       subtitle: 'Teks atau placeholder',
                       action: () =>
                           _openMultiColumnEditor(columnCount: 2),
@@ -457,7 +471,30 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     if (state == null) return;
     final element = state.elements[index];
 
-        if (element is MultiColumnElement) {
+            if (element is SignatureLineElement) {
+              showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                showDragHandle: true,
+                builder: (context) => SingleChildScrollView(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+                  ),
+                  child: SignatureLineEditorSheet(
+                    element: element,
+                    onSaved: (updated) {
+                      final current = _state;
+                      if (current == null) return;
+                      if (!current.updateElement(index, updated)) return;
+                      setState(() {});
+                    },
+                  ),
+                ),
+              );
+              return;
+            }
+
+            if (element is MultiColumnElement) {
           showModalBottomSheet<void>(
             context: context,
             isScrollControlled: true,
@@ -747,7 +784,8 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     if (element is SpacerElement) return Icons.drag_handle;
     if (element is QrCodeElement) return Icons.qr_code_2;
     if (element is ImageElement) return Icons.image;
-        if (element is MultiColumnElement) return Icons.view_column;
+        if (element is SignatureLineElement) return Icons.edit_note;
+            if (element is MultiColumnElement) return Icons.view_column;
         return Icons.qr_code_2;
   }
 
@@ -768,11 +806,16 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
           return 'QR: ${content.trim().isEmpty ? '(kosong)' : snippet}';
         }
         if (element is ImageElement) {
-                  final name = p.basename(element.path);
-                  final label = name.isEmpty ? element.path : name;
-                  return 'Gambar: ${_snippet(label)}';
-                }
-                if (element is MultiColumnElement) {
+                          final name = p.basename(element.path);
+                          final label = name.isEmpty ? element.path : name;
+                          return 'Gambar: ${_snippet(label)}';
+                        }
+                        if (element is SignatureLineElement) {
+                          final subtitle = element.subtitle?.trim();
+                          return 'Signature: ${element.label}'
+                              '${subtitle == null || subtitle.isEmpty ? '' : ' • $subtitle'}';
+                        }
+                        if (element is MultiColumnElement) {
                   final summary = element.columns
                       .map((column) => _snippet(column.text))
                       .join(' | ');
@@ -794,10 +837,17 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
         };
         final style = element.bold ? 'Tebal' : 'Normal';
         if (element is ImageElement) {
-                  final width = element.width == null ? 'auto' : '${element.width}px';
-                  return '$align • $style • Lebar $width';
-                }
-                if (element is MultiColumnElement) {
+                          final width = element.width == null ? 'auto' : '${element.width}px';
+                          return '$align • $style • Lebar $width';
+                        }
+                        if (element is SignatureLineElement) {
+                          final subtitle = element.subtitle?.trim();
+                          final mode =
+                              element.showOnlyWhenUnpaid ? 'Hanya belum lunas' : 'Selalu';
+                          return '$align • $mode • Lebar ${element.width}'
+                              '${subtitle == null || subtitle.isEmpty ? '' : ' • $subtitle'}';
+                        }
+                        if (element is MultiColumnElement) {
                   final columns = element.columns
                       .map((column) {
                         final columnAlign = switch (column.align) {
