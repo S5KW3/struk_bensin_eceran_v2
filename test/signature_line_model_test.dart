@@ -84,7 +84,7 @@ void main() {
   });
 
   test('signature_line menjadi bagian dari template dan round-trip', () {
-    const template = ReceiptTemplate(
+    final template = ReceiptTemplate(
       paperWidth: 32,
       elements: [
         TextElement('Total {{total|currency}}'),
