@@ -26,6 +26,7 @@ beserta riwayat transaksi di SQLite dan fitur cetak ulang (reprint).
 - Tanggal & jam: switch "Gunakan Waktu Saat Ini (Otomatis)"; bila dimatikan,
   `showDatePicker` dan `showTimePicker` untuk input manual.
 - Receipt No otomatis nomor urut terakhir, dapat diubah manual.
+- Reset nomor resi berkala (harian/bulanan) dengan default "Tidak pernah" agar perilaku lama tetap berlaku.
 - Grade dropdown PERTALITE/PERTAMAX/DEX atau pilihan "Lainnya..." untuk input manual.
 - Simpan transaksi beserta snapshot header toko saat itu ke SQLite.
 - Cetak ulang (reprint) dari riwayat dengan format dan data transaksi yang sama.
@@ -99,6 +100,26 @@ Operator/Kasir, dan Nopol/Pembeli. Label ini tidak mengubah header CSV.
   dan `Kendaraan`, sehingga laporan konsisten meski label yang ditampilkan
   berubah.
 
+### Reset Nomor Resi
+
+Halaman **Pengaturan → Nomor Resi** menambah mode reset berkala:
+
+- **Tidak pernah** (default): nomor naik terus, perilaku lama.
+- **Reset tiap hari** atau **Reset tiap bulan**: saat periode berubah, nomor
+  kembali ke nilai awal lalu bertambah normal setelah transaksi disimpan.
+- Nilai awal setelah reset default `000001` dan bisa diubah kustom (mis.
+  `000100`).
+- Tombol **Reset sekarang** mengembalikan nomor ke nilai awal sekarang dengan
+  konfirmasi.
+- Layar menampilkan nomor terakhir, nomor berikutnya, mode, nilai awal, dan
+  tanggal/bulan reset terakhir.
+
+Mode dan periode disimpan di `SharedPreferences`. Pengguna yang tidak
+mengaktifkan mode reset tidak mengalami perubahan perilaku nomor resi.
+Preferensi reset **tidak ikut Backup/Restore**; hanya `last_receipt_no` yang
+masih ikut backup. Ini known limitation, bukan bug (lihat issue #36 dan
+masalah opsional untuk sertakan preferensi reset pada backup/restore).
+
 ### Utang Pelanggan (MVP)
 
 Skema database naik ke v6 (`databaseVersion = 6`). Migrasi v5→v6 hanya menambah kolom pada `receipts`
@@ -144,7 +165,9 @@ amountDue INTEGER NOT NULL DEFAULT 0
   placeholder `{{paymentNote}}` belum diterapkan; template default belum
   memuat placeholder pembayaran baru (template kustom bisa memakainya);
   field Nama Pelanggan hanya muncul saat status bukan Lunas; label struk masih
-  tidak ikut Backup/Restore (issue #31).
+    tidak ikut Backup/Restore (issue #31); preferensi reset nomor resi juga
+    tidak ikut Backup/Restore (issue #36), sedangkan `last_receipt_no` tetap
+    ikut backup.
 
 ## Parser template struk
 
