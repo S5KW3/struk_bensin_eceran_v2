@@ -43,9 +43,7 @@ class _ReceiptNumberScreenState extends State<ReceiptNumberScreen> {
 
   String _lastReceiptNo = '000000';
   String _nextNumber = '000001';
-  bool _ready = false;
   bool _saving = false;
-  String? _error;
 
   @override
   void initState() {
@@ -101,14 +99,10 @@ class _ReceiptNumberScreenState extends State<ReceiptNumberScreen> {
           _mode = settings.mode;
           _startController.text = settings.startNumber;
           _nextNumber = result.number;
-          _ready = true;
-          _error = null;
         });
       } catch (error) {
         if (!mounted) return;
         setState(() {
-          _ready = true;
-          _error = 'Gagal membaca pengaturan nomor resi: $error';
         });
       }
     }
@@ -143,7 +137,6 @@ class _ReceiptNumberScreenState extends State<ReceiptNumberScreen> {
           _settings = draft;
           _nextNumber = result.number;
           _saving = false;
-          _error = null;
         });
         _showMessage('Pengaturan nomor resi disimpan.');
       } catch (error) {
