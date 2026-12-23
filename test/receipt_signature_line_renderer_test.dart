@@ -65,7 +65,7 @@ void main() {
   }
 
   test('golden bytes: paid dengan showOnlyWhenUnpaid sama tanpa elemen',
-      () {
+      () async {
     final data = receiptData(_receipt());
     final withSignature = ReceiptTemplate(
       elements: [
@@ -81,7 +81,7 @@ void main() {
   });
 
   test('golden bytes: paid tanpa showOnlyWhenUnpaid menghasilkan garis dan label',
-      () {
+      () async {
     final data = receiptData(_receipt());
     final element = SignatureLineElement(
       'Tanda Tangan',
@@ -95,7 +95,7 @@ void main() {
     );
   });
 
-  test('golden bytes: partial dan unpaid memunculkan signature', () {
+  test('golden bytes: partial dan unpaid memunculkan signature', () async {
     for (final status in ['partial', 'unpaid']) {
       final data = receiptData(_receipt(paymentStatus: status));
       final element = SignatureLineElement(
@@ -113,7 +113,7 @@ void main() {
     }
   });
 
-  test('sanitasi label Unicode aneh sebelum render', () {
+  test('sanitasi label Unicode aneh sebelum render', () async {
     final data = receiptData(_receipt());
     final element = SignatureLineElement(
       'Tanda × Tangan — Pelanggan',

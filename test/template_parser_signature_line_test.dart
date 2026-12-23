@@ -35,7 +35,7 @@ void main() {
   group('signature_line parser', () {
     test('showOnlyWhenUnpaid true dan status paid melewati elemen', () {
       final ops = parser.parse(
-        const ReceiptTemplate(
+        ReceiptTemplate(
           elements: [
             SignatureLineElement('Tanda Tangan', showOnlyWhenUnpaid: true),
           ],
@@ -49,7 +49,7 @@ void main() {
     test('showOnlyWhenUnpaid false dan status paid menampilkan spacer, garis, dan label',
         () {
       final ops = parser.parse(
-        const ReceiptTemplate(
+        ReceiptTemplate(
           elements: [
             SignatureLineElement(
               'Tanda Tangan',
@@ -71,7 +71,7 @@ void main() {
     test('partial dan unpaid menampilkan signature lengkap', () {
       for (final status in ['partial', 'unpaid']) {
         final ops = parser.parse(
-          const ReceiptTemplate(
+          ReceiptTemplate(
             elements: [
               SignatureLineElement(
                 'Tanda Tangan',
@@ -93,7 +93,7 @@ void main() {
 
     test('width melebihi lebar kertas dipotong ke lebar kertas', () {
       final ops = parser.parse(
-        const ReceiptTemplate(
+        ReceiptTemplate(
           paperWidth: 20,
           elements: [
             SignatureLineElement('Tanda Tangan', width: 80),
@@ -107,7 +107,7 @@ void main() {
 
     test('label tanpa subtitle memakai label apa adanya', () {
       final ops = parser.parse(
-        const ReceiptTemplate(
+        ReceiptTemplate(
           elements: [SignatureLineElement('Tanda Tangan Piutang')],
         ),
         receiptData(_receipt()),
