@@ -87,7 +87,7 @@ void main() {
     final template = ReceiptTemplate(
       paperWidth: 32,
       elements: [
-        TextElement('Total {{total|currency}}'),
+        const TextElement('Total {{total|currency}}'),
         SignatureLineElement(
           'Tanda Tangan',
           subtitle: 'Pelanggan',

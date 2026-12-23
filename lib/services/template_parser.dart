@@ -146,7 +146,7 @@ class TemplateParser {
                                         element.align,
                                         template.paperWidth,
                                       );
-                                      ops.add(SpacerOp(1));
+                                      ops.add(const SpacerOp(1));
                                       ops.add(TextOp(
                                         ReceiptLine(
                                           alignedUnderline,

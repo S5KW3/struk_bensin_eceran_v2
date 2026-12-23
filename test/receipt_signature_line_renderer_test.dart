@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:struk_bensin_eceran/models/receipt.dart';
 import 'package:struk_bensin_eceran/models/receipt_template.dart';
-import 'package:struk_bensin_eceran/services/default_receipt_template.dart';
+import 'package:struk_bensin_eceran/services/defaultreceipt_template.dart';
 import 'package:struk_bensin_eceran/services/receipt_renderer.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
 import 'package:struk_bensin_eceran/utils/print_sanitizer.dart';
@@ -10,7 +10,7 @@ void main() {
   const parser = TemplateParser();
   const renderer = ReceiptRenderer();
 
-  Receipt _receipt({
+  Receipt receipt({
     String paymentStatus = 'paid',
     String? customerName,
     int amountDue = 50000,
@@ -38,7 +38,7 @@ void main() {
   Future<List<int>> render(ReceiptTemplate template, Map<String, String> data) =>
       renderer.render(parser.parse(template, data));
 
-  ReceiptTemplate _expected(SignatureLineElement element, int paperWidth) {
+  ReceiptTemplate expected(SignatureLineElement element, int paperWidth) {
     final width = element.width.clamp(1, paperWidth);
     final subtitle = element.subtitle?.trim() ?? '';
     final label = subtitle.isEmpty
@@ -47,7 +47,7 @@ void main() {
     return ReceiptTemplate(
       paperWidth: paperWidth,
       elements: [
-        SpacerElement('1'),
+        const SpacerElement('1'),
         TextElement(
           '-' * width,
           align: element.align,
@@ -66,13 +66,13 @@ void main() {
 
   test('golden bytes: paid dengan showOnlyWhenUnpaid sama tanpa elemen',
       () async {
-    final data = receiptData(_receipt());
+    final data = receiptData(receipt());
     final withSignature = ReceiptTemplate(
       elements: [
         SignatureLineElement('Tanda Tangan', showOnlyWhenUnpaid: true),
       ],
     );
-    final withoutSignature = const ReceiptTemplate(elements: []);
+    const withoutSignature = ReceiptTemplate(elements: []);
 
     expect(
       await render(withSignature, data),
@@ -82,7 +82,7 @@ void main() {
 
   test('golden bytes: paid tanpa showOnlyWhenUnpaid menghasilkan garis dan label',
       () async {
-    final data = receiptData(_receipt());
+    final data = receiptData(receipt());
     final element = SignatureLineElement(
       'Tanda Tangan',
       subtitle: 'Pelanggan',
@@ -91,13 +91,13 @@ void main() {
 
     expect(
       await render(ReceiptTemplate(elements: [element]), data),
-      equals(await render(_expected(element, 32), data)),
+      equals(await render(expected(element, 32), data)),
     );
   });
 
   test('golden bytes: partial dan unpaid memunculkan signature', () async {
     for (final status in ['partial', 'unpaid']) {
-      final data = receiptData(_receipt(paymentStatus: status));
+      final data = receiptData(receipt(paymentStatus: status));
       final element = SignatureLineElement(
         'Tanda Tangan',
         subtitle: 'Pelanggan',
@@ -107,14 +107,14 @@ void main() {
 
       expect(
         await render(ReceiptTemplate(elements: [element]), data),
-        equals(await render(_expected(element, 32), data)),
+        equals(await render(expected(element, 32), data)),
         reason: status,
       );
     }
   });
 
   test('sanitasi label Unicode aneh sebelum render', () async {
-    final data = receiptData(_receipt());
+    final data = receiptData(receipt());
     final element = SignatureLineElement(
       'Tanda × Tangan — Pelanggan',
       width: 24,
@@ -122,7 +122,7 @@ void main() {
 
     final actual = await render(ReceiptTemplate(elements: [element]), data);
     final expected = await render(
-      _expected(
+      expected(
         SignatureLineElement(
           sanitizePrintText('Tanda × Tangan — Pelanggan'),
           width: 24,
