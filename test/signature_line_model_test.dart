@@ -4,7 +4,7 @@ import 'package:struk_bensin_eceran/models/receipt_template.dart';
 void main() {
   test('signature_line default memakai label, width, dan align yang aman',
       () {
-    const element = SignatureLineElement('Tanda Tangan');
+    element = SignatureLineElement('Tanda Tangan');
 
     expect(element.label, 'Tanda Tangan');
     expect(element.subtitle, isNull);
@@ -17,7 +17,7 @@ void main() {
   });
 
   test('signature_line JSON round-trip dengan properti override', () {
-    const element = SignatureLineElement(
+    element = SignatureLineElement(
       'Tanda Tangan Utang',
       subtitle: 'Pelanggan',
       showOnlyWhenUnpaid: true,
