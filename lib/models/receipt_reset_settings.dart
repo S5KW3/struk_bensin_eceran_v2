@@ -27,6 +27,18 @@ class ReceiptResetSettings {
 
   bool get isEnabled => mode != ReceiptResetMode.never;
 
+  @override
+  bool operator ==(Object other) {
+    return other is ReceiptResetSettings &&
+        other.mode == mode &&
+        other.startNumber == startNumber &&
+        other.lastResetDate == lastResetDate &&
+        other.lastResetMonth == lastResetMonth;
+  }
+
+  @override
+  int get hashCode => Object.hash(mode, startNumber, lastResetDate, lastResetMonth);
+
   bool needsReset(DateTime now) {
     if (!isEnabled) return false;
     if (mode == ReceiptResetMode.daily) {
