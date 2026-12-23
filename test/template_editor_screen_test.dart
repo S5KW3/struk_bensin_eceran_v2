@@ -280,6 +280,94 @@ void main() {
     timeout: const Timeout(Duration(seconds: 30)),
   );
 
+  testWidgets('menu tambah elemen memuat Tanda Tangan', (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TemplateEditorScreen(database: Future.value(testDatabase)),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tambah'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tanda Tangan'), findsOneWidget);
+  });
+
+  testWidgets('menambah dan mengedit tanda tangan', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final repository = ReceiptTemplateRepository(testDatabase);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TemplateEditorScreen(database: Future.value(testDatabase)),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tambah'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tanda Tangan'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Signature: Tanda Tangan'), findsOneWidget);
+
+    await tester.tap(find.textContaining('Signature: Tanda Tangan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Tanda Tangan'), findsOneWidget);
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Tanda Tangan Utang');
+    await tester.enterText(fields.at(1), 'Pelanggan');
+    await tester.tap(find.text('Hanya tampil belum lunas'));
+    await tester.pumpAndSettle();
+    await tester.enterText(fields.at(2), '20');
+
+    await tester.tap(find.text('Rata'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tengah'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Simpan'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Signature: Tanda Tangan Utang • Pelanggan'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byIcon(Icons.check));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
+    await tester.pumpAndSettle();
+
+    final records = await tester.runAsync(() => repository.getAllTemplates());
+    if (records == null) fail('Gagal membaca database test');
+    final active = records.firstWhere((record) => record.isActive);
+    final signature =
+        active.template.elements.whereType<SignatureLineElement>().last;
+    expect(signature.label, 'Tanda Tangan Utang');
+    expect(signature.subtitle, 'Pelanggan');
+    expect(signature.showOnlyWhenUnpaid, isTrue);
+    expect(signature.width, 20);
+    expect(signature.align, ReceiptAlign.center);
+  });
+
   testWidgets('PreviewScreen menampilkan teks dan placeholder QR', (tester) async {
     const template = ReceiptTemplate(
       elements: [
