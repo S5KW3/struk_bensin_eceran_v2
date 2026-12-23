@@ -14,7 +14,7 @@ void main() {
     });
 
     test('mode tidak pernah tidak mereset meski ganti hari/bulan', () {
-      final settings = const ReceiptResetSettings(
+      const settings = ReceiptResetSettings(
         mode: ReceiptResetMode.never,
         startNumber: '000100',
         lastResetDate: '2026-12-01',
@@ -33,7 +33,7 @@ void main() {
     });
 
     test('mode harian reset sekali di tanggal baru', () {
-      final settings = const ReceiptResetSettings(
+      const settings = ReceiptResetSettings(
         mode: ReceiptResetMode.daily,
         startNumber: '000100',
         lastResetDate: '2026-12-23',
@@ -59,7 +59,7 @@ void main() {
     });
 
     test('mode harian tidak mereset di hari yang sama', () {
-      final settings = const ReceiptResetSettings(
+      const settings = ReceiptResetSettings(
         mode: ReceiptResetMode.daily,
         startNumber: '000100',
         lastResetDate: '2026-12-24',
@@ -74,7 +74,7 @@ void main() {
     });
 
     test('mode bulanan reset saat berganti bulan', () {
-      final settings = const ReceiptResetSettings(
+      const settings = ReceiptResetSettings(
         mode: ReceiptResetMode.monthly,
         startNumber: '000100',
         lastResetMonth: '202612',
@@ -90,7 +90,7 @@ void main() {
     });
 
     test('mode bulanan tidak mereset di bulan yang sama', () {
-      final settings = const ReceiptResetSettings(
+      const settings = ReceiptResetSettings(
         mode: ReceiptResetMode.monthly,
         startNumber: '000100',
         lastResetMonth: '202612',
@@ -105,7 +105,7 @@ void main() {
     });
 
     test('nilai awal kustom dipakai setelah reset', () {
-      final settings = const ReceiptResetSettings(
+      const settings = ReceiptResetSettings(
         mode: ReceiptResetMode.daily,
         startNumber: '000100',
       );
@@ -119,7 +119,7 @@ void main() {
     });
 
     test('serialisasi dan normalisasi nilai awal', () {
-      final settings = const ReceiptResetSettings(
+      const settings = ReceiptResetSettings(
         mode: ReceiptResetMode.daily,
         startNumber: '100',
         lastResetDate: '2026-12-24',
