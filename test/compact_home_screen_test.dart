@@ -69,8 +69,8 @@ void main() {
       final center = box.localToGlobal(box.size.center(Offset.zero));
       if (center.dy >= 0 && center.dy <= viewport.height) return;
       final offset = center.dy > viewport.height
-          ? const Offset(0, 400)
-          : const Offset(0, -400);
+          ? const Offset(0, -400)
+          : const Offset(0, 400);
       await tester.drag(listView, offset);
       await tester.pump();
     }
