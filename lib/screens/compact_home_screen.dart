@@ -209,7 +209,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
     final rawDb = await db.database;
     debugPrint('REFRESH after helper database');
     debugPrint('REFRESH before raw query');
-    final rows = await rawDb.query(_receiptsTable, orderBy: 'id DESC');
+    final rows = await rawDb.query('receipts', orderBy: 'id DESC');
     debugPrint('REFRESH after raw query count=${rows.length}');
     final receipts = rows.map(Receipt.fromMap).toList();
     debugPrint('REFRESH after map count=${receipts.length}');
