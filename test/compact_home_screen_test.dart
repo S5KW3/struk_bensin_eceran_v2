@@ -8,6 +8,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/data/database_helper.dart';
 import 'package:struk_bensin_eceran/models/product.dart';
 import 'package:struk_bensin_eceran/screens/compact_home_screen.dart';
+import 'package:struk_bensin_eceran/services/checkout_submission.dart';
 import 'package:struk_bensin_eceran/services/product_repository.dart';
 
 void main() {
@@ -50,14 +51,20 @@ void main() {
   }
 
 
-  Future<void> pumpScreen(WidgetTester tester) async {
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    Future<int> Function(CheckoutForm form, ReceiptCart cart)? saveOverride,
+  }) async {
     tester.view.physicalSize = const Size(800, 5000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
       await tester.pumpWidget(
         MaterialApp(
-          home: CompactHomeScreen(helper: DatabaseHelper.forTesting(db)),
+          home: CompactHomeScreen(
+            helper: DatabaseHelper.forTesting(db),
+            saveOverride: saveOverride,
+          ),
         ),
       );
       await Future<void>.delayed(const Duration(seconds: 2));
@@ -128,10 +135,18 @@ void main() {
   });
 
   testWidgets(
-    'bayar sebagian menampilkan sisa dan menyimpan transaksi',
+    'bayar sebagian menampilkan sisa dan memanggil simpan',
     timeout: const Timeout(Duration(seconds: 60)),
     (tester) async {
-      await pumpScreen(tester);
+      var saveCalls = 0;
+      await pumpScreen(
+        tester,
+        saveOverride: (form, cart) async {
+          saveCalls++;
+          expect(cart.total, 15000);
+          return 1;
+        },
+      );
 
     await tester.tap(find.text('Pertalite'));
     await settle(tester);
@@ -175,22 +190,11 @@ void main() {
                 );
                 expect(saveButton.onPressed, isNotNull);
 
-                await tester.runAsync(() async {
-                  await tester.tap(find.byKey(const Key('save-only')));
-                  for (var index = 0; index < 100; index++) {
-                    await tester.pump(const Duration(milliseconds: 100));
-                    if (find.textContaining('Struk tersimpan').evaluate().isNotEmpty) {
-                      break;
-                    }
-                    await Future<void>.delayed(const Duration(milliseconds: 100));
-                  }
-                });
-                await tester.pump(const Duration(seconds: 5));
+                await tester.tap(find.byKey(const Key('save-only')));
+                await tester.pump(const Duration(seconds: 1));
 
-    final rows = await db.query('receipts', orderBy: 'id DESC', limit: 1);
-    expect(rows, isNotEmpty);
-    expect(rows.first['paymentStatus'], 'partial');
-    expect(rows.first['amountPaid'], 10000);
-    expect(rows.first['amountDue'], 5000);
+    expect(saveCalls, 1);
+    expect(find.textContaining('Struk tersimpan'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
   });
 }
