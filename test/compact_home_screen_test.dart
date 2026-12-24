@@ -161,6 +161,7 @@ void main() {
                 await settle(tester);
                 await tester.enterText(find.byKey(const Key('customer-name')), 'Budi');
                 await tester.enterText(find.byKey(const Key('amount-paid')), '10000');
+                await tester.enterText(find.byKey(const Key('meta-pump')), '1');
                 await settle(tester);
                 expect(find.textContaining('Sisa: Rp 5.000'), findsOneWidget);
 
