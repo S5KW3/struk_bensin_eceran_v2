@@ -41,13 +41,21 @@ void main() {
     await directory.delete(recursive: true);
   });
 
+  Future<void> settle(WidgetTester tester) async {
+    // Timer.periodic memunculkan frame terus-menerus, jadi pumpAndSettle
+    // tidak selesai. Cukup paksakan beberapa frame untuk memproses I/O dan animasi.
+    for (var index = 0; index < 80; index++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
   Future<void> pumpScreen(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: CompactHomeScreen(helper: DatabaseHelper.forTesting(db)),
       ),
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
   }
 
   testWidgets('beranda compact menampilkan produk, keranjang, dan aksi',
@@ -70,13 +78,13 @@ void main() {
     await pumpScreen(tester);
 
     await tester.tap(find.text('Pertalite'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
     await tester.tap(
       find.text('+ Tambah ke Keranjang'),
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.textContaining('Pertalite'), findsWidgets);
     expect(find.textContaining('Rp 15.000'), findsWidgets);
@@ -87,23 +95,23 @@ void main() {
     await pumpScreen(tester);
 
     await tester.tap(find.text('Pertalite'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
     await tester.tap(
       find.text('+ Tambah ke Keranjang'),
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     await tester.tap(find.text('Bayar Sebagian'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.enterText(find.byKey(const Key('customer-name')), 'Budi');
     await tester.enterText(find.byKey(const Key('amount-paid')), '10000');
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.textContaining('Sisa: Rp 5.000'), findsOneWidget);
 
     await tester.tap(find.text('Simpan'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.textContaining('Struk tersimpan'), findsOneWidget);
 
     final rows = await db.query('receipts', orderBy: 'id DESC', limit: 1);
