@@ -18,23 +18,43 @@ class ProductSettingsScreen extends StatefulWidget {
 }
 
 class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
-  late Future<List<Product>> _future;
-  bool _saving = false;
+  List<Product> _products = const <Product>[];
+    bool _loading = true;
+    String? _error;
+    bool _saving = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _future = _loadProducts();
-  }
+    @override
+    void initState() {
+      super.initState();
+      _load();
+    }
 
-  Future<List<Product>> _loadProducts() async {
-    final db = await (widget.database ?? DatabaseHelper.instance.database);
-    return ProductRepository(db).getAllProducts();
-  }
+    Future<void> _load() async {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
 
-  Future<void> _reload() async {
-    setState(() => _future = _loadProducts());
-  }
+      try {
+        final db = await (widget.database ?? DatabaseHelper.instance.database);
+        final products = await ProductRepository(db).getAllProducts();
+        if (!mounted) return;
+        setState(() {
+          _products = products;
+          _loading = false;
+        });
+      } catch (error) {
+        if (!mounted) return;
+        setState(() {
+          _loading = false;
+          _error = 'Gagal memuat produk: $error';
+        });
+      }
+    }
+
+    Future<void> _reload() async {
+      await _load();
+    }
 
   Future<void> _saveProduct(Product product, {required bool isEdit}) async {
     final db = await (widget.database ?? DatabaseHelper.instance.database);
@@ -140,54 +160,43 @@ class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Produk')),
-      body: FutureBuilder<List<Product>>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Gagal memuat produk: ${snapshot.error}',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: _reload,
-                      child: const Text('Coba Lagi'),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-          final products = snapshot.data ?? const <Product>[];
-          if (products.isEmpty) {
-            return const Center(child: Text('Belum ada produk'));
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
-            itemCount: products.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final product = products[index];
-              return _ProductTile(
-                product: product,
-                busy: _saving,
-                onEdit: () => _editProduct(product),
-                onDelete: () => _deleteProduct(product),
-                onToggleActive: (value) => _setActive(product, value),
-              );
-            },
-          );
-        },
-      ),
+      body: _loading
+                ? const Center(child: Text('Memuat produk...'))
+                : _error == null
+                    ? ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
+                        itemCount: _products.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final product = _products[index];
+                          return _ProductTile(
+                            product: product,
+                            busy: _saving,
+                            onEdit: () => _editProduct(product),
+                            onDelete: () => _deleteProduct(product),
+                            onToggleActive: (value) => _setActive(product, value),
+                          );
+                        },
+                      )
+                    : Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _error!,
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton(
+                                onPressed: _reload,
+                                child: const Text('Coba Lagi'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('add-product'),
         onPressed: _saving ? null : _addProduct,
@@ -392,7 +401,7 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
         ),
         FilledButton(
           onPressed: _submit,
-          child: Text(widget.product == null ? 'Tambah' : 'Simpan'),
+          child: const Text('Simpan'),
         ),
       ],
     );

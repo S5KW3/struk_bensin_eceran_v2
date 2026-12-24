@@ -152,8 +152,8 @@ void main() {
 
     final deleteButtons = find.byKey(const Key('delete-product'));
     expect(deleteButtons, findsNWidgets(2));
-    await tester.ensureVisible(deleteButtons.first);
-    await tester.tap(deleteButtons.first);
+    await tester.ensureVisible(deleteButtons.last);
+    await tester.tap(deleteButtons.last);
     await settle(tester);
 
     expect(find.text('Hapus Produk?'), findsOneWidget);
@@ -161,7 +161,7 @@ void main() {
     await settle(tester);
     expect(find.text('Solar'), findsOneWidget);
 
-    await tester.tap(deleteButtons.first);
+    await tester.tap(deleteButtons.last);
     await settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
     await settle(tester);
