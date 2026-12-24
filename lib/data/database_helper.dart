@@ -16,6 +16,13 @@ class DatabaseHelper {
 
   static final DatabaseHelper instance = DatabaseHelper._();
 
+  /// Membuat helper untuk test dengan database yang sudah terbuka.
+  factory DatabaseHelper.forTesting(Database database) {
+    final helper = DatabaseHelper._();
+    helper._database = database;
+    return helper;
+  }
+
   static const String _settingsTable = 'settings';
   static const String _receiptsTable = 'receipts';
   static const String _receiptTemplatesTable = 'receipt_templates';

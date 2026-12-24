@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:sqflite/sqflite.dart';
 
 import '../data/database_helper.dart';
 import '../models/app_settings.dart';
@@ -34,16 +33,16 @@ import 'store_settings_screen.dart';
 /// pembayaran, lalu preview/simpan/cetak. Header toko dan form lama dipindah
 /// ke layar Toko; grade sudah diwakili grid produk.
 class CompactHomeScreen extends StatefulWidget {
-  const CompactHomeScreen({super.key, this.database});
+  const CompactHomeScreen({super.key, this.helper});
 
-  final Future<Database>? database;
+  final DatabaseHelper? helper;
 
   @override
   State<CompactHomeScreen> createState() => _CompactHomeScreenState();
 }
 
 class _CompactHomeScreenState extends State<CompactHomeScreen> {
-  Future<Database> _db() => widget.database ?? DatabaseHelper.instance.database;
+  DatabaseHelper _db() => widget.helper ?? DatabaseHelper.instance;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   final TextEditingController _receiptNoController = TextEditingController();
@@ -111,7 +110,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
     String last,
     ReceiptResetSettings settings,
   ) async {
-    final db = await _db();
+    final db = _db();
     final result = nextReceiptNumberFor(
       lastReceiptNo: last,
       settings: settings,
@@ -130,7 +129,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Future<void> _load() async {
-    final db = await _db();
+    final db = _db();
     final settings = await db.readSettings();
     final labels = await const UserLabelsStore().load();
     final last = await db.lastReceiptNumber();
@@ -158,7 +157,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Future<void> _refreshFromSettings() async {
-    final db = await _db();
+    final db = _db();
     final settings = await db.readSettings();
     final labels = await const UserLabelsStore().load();
     final last = await db.lastReceiptNumber();
@@ -179,7 +178,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Future<void> _ensureReceiptReset(DateTime now) async {
-    final db = await _db();
+    final db = _db();
     final result = nextReceiptNumberFor(
       lastReceiptNo: _lastReceiptNo,
       settings: _receiptResetSettings,
@@ -195,7 +194,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Future<void> _refreshSummary() async {
-    final db = await _db();
+    final db = _db();
     final receipts = await db.fetchReceipts();
     if (!mounted) return;
     setState(
@@ -338,7 +337,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
     }
     await _ensureReceiptReset(_now);
     final receipt = _buildReceipt();
-    final db = await _db();
+    final db = _db();
     final template = await resolveReceiptTemplate(db, receipt);
     final items = _cart.toReceiptItems(receiptId: receipt.id ?? 0);
     if (!mounted) return;
@@ -371,7 +370,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
       storeAddress: receipt.storeAddress,
       storePhone: receipt.storePhone,
     );
-    final db = await _db();
+    final db = _db();
 
     setState(() => _saving = true);
 

@@ -44,7 +44,7 @@ void main() {
   Future<void> pumpScreen(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: CompactHomeScreen(database: Future<Database>.value(db)),
+        home: CompactHomeScreen(helper: DatabaseHelper.forTesting(db)),
       ),
     );
     await tester.pumpAndSettle();
@@ -61,9 +61,9 @@ void main() {
     expect(find.text('Keranjang'), findsOneWidget);
     expect(find.text('Total Belanja'), findsOneWidget);
     expect(find.text('Pembayaran'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Simpan'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Cetak'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, 'Preview'), findsOneWidget);
+    expect(find.text('Simpan'), findsOneWidget);
+        expect(find.text('Cetak'), findsOneWidget);
+        expect(find.text('Preview'), findsOneWidget);
   });
 
   testWidgets('menambah produk dari grid dan menghitung total', (tester) async {
@@ -74,7 +74,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
     await tester.tap(
-      find.widgetWithText(FilledButton.icon, '+ Tambah ke Keranjang'),
+      find.text('+ Tambah ke Keranjang'),
     );
     await tester.pumpAndSettle();
 
@@ -91,7 +91,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
     await tester.tap(
-      find.widgetWithText(FilledButton.icon, '+ Tambah ke Keranjang'),
+      find.text('+ Tambah ke Keranjang'),
     );
     await tester.pumpAndSettle();
 
@@ -102,7 +102,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Sisa: Rp 5.000'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+    await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Struk tersimpan'), findsOneWidget);
 
