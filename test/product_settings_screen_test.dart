@@ -95,7 +95,6 @@ void main() {
     }
 
   Future<void> pumpScreen(WidgetTester tester) async {
-    await tester.runAsync(() async {
       await tester.pumpWidget(
         MaterialApp(
           home: ProductSettingsScreen(
@@ -103,17 +102,15 @@ void main() {
           ),
         ),
       );
-      await Future<void>.delayed(const Duration(seconds: 2));
       var loaded = false;
-      for (var index = 0; index < 200; index++) {
+      for (var index = 0; index < 100; index++) {
         await tester.pump(const Duration(milliseconds: 100));
         if (find.byKey(const Key('edit-product')).evaluate().length >= 2) {
           loaded = true;
         }
       }
       if (!loaded) fail('Produk tidak termuat pada widget test');
-    });
-  }
+    }
 
   testWidgets('tombol CRUD muncul dan Edit membuka nilai produk',
       (tester) async {
