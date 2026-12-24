@@ -55,7 +55,11 @@ void main() {
         home: CompactHomeScreen(helper: DatabaseHelper.forTesting(db)),
       ),
     );
-    await settle(tester);
+    for (var index = 0; index < 300; index++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.text('Struk Bensin Eceran').evaluate().isNotEmpty) return;
+    }
+    fail('Beranda compact tidak termuat pada widget test');
   }
 
   testWidgets('beranda compact menampilkan produk, keranjang, dan aksi',
