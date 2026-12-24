@@ -129,17 +129,18 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Future<void> _load() async {
-    final db = _db();
-    final settings = await db.readSettings();
-    final labels = await const UserLabelsStore().load();
-    final last = await db.lastReceiptNumber();
-    final resetSettings = await _resetStore.load();
-    final nextReceiptNo = await _resolveNextReceiptNumber(
-      last,
-      resetSettings,
-    );
-    final products = await ProductRepository(db).getActiveProducts();
-    final receipts = await db.fetchReceipts();
+      final helper = _db();
+      final db = await helper.database;
+      final settings = await helper.readSettings();
+      final labels = await const UserLabelsStore().load();
+      final last = await helper.lastReceiptNumber();
+      final resetSettings = await _resetStore.load();
+      final nextReceiptNo = await _resolveNextReceiptNumber(
+        last,
+        resetSettings,
+      );
+      final products = await ProductRepository(db).getActiveProducts();
+      final receipts = await db.fetchReceipts();
     if (!mounted) return;
 
     setState(() {
@@ -336,9 +337,10 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
       return;
     }
     await _ensureReceiptReset(_now);
-    final receipt = _buildReceipt();
-    final db = _db();
-    final template = await resolveReceiptTemplate(db, receipt);
+        final receipt = _buildReceipt();
+        final helper = _db();
+        final db = await helper.database;
+        final template = await resolveReceiptTemplate(db, receipt);
     final items = _cart.toReceiptItems(receiptId: receipt.id ?? 0);
     if (!mounted) return;
 
@@ -365,17 +367,18 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
     await _ensureReceiptReset(_now);
 
     final receipt = _buildReceipt();
-    final settings = _settings.copyWith(
-      storeName: receipt.storeName,
-      storeAddress: receipt.storeAddress,
-      storePhone: receipt.storePhone,
-    );
-    final db = _db();
+        final settings = _settings.copyWith(
+          storeName: receipt.storeName,
+          storeAddress: receipt.storeAddress,
+          storePhone: receipt.storePhone,
+        );
+        final helper = _db();
+        final db = await helper.database;
 
-    setState(() => _saving = true);
+        setState(() => _saving = true);
 
-    try {
-      await db.writeSettings(settings);
+        try {
+          await helper.writeSettings(settings);
       final receiptId = await saveCheckout(
         db: db,
         form: _checkoutForm(),
@@ -499,11 +502,12 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
             _summaryCard(),
             const SizedBox(height: 12),
             _CompactCartEntryForm(
-              key: ValueKey(_cartFormResetKey),
-              products: _products,
-              onAdd: _addToCart,
-              enabled: !_saving,
-            ),
+                          key: ValueKey(_cartFormResetKey),
+                          products: _products,
+                          onAdd: _addToCart,
+                          enabled: !_saving,
+                          resetKey: _cartFormResetKey,
+                        ),
             const SizedBox(height: 12),
             CartView(
               cart: _cart,
