@@ -140,7 +140,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         resetSettings,
       );
       final products = await ProductRepository(db).getActiveProducts();
-      final receipts = await db.fetchReceipts();
+            final receipts = await helper.fetchReceipts();
     if (!mounted) return;
 
     setState(() {
