@@ -62,7 +62,6 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
     });
-    await tester.pump();
     for (var index = 0; index < 100; index++) {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.byKey(const Key('edit-product')).evaluate().length >= 2) return;
