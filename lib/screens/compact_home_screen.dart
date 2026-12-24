@@ -205,9 +205,14 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
 
   Future<void> _refreshSummary() async {
     final db = _db();
-    debugPrint('REFRESH before fetchReceipts');
-    final receipts = await db.fetchReceipts();
-    debugPrint('REFRESH after fetchReceipts count=${receipts.length}');
+    debugPrint('REFRESH before helper database');
+    final rawDb = await db.database;
+    debugPrint('REFRESH after helper database');
+    debugPrint('REFRESH before raw query');
+    final rows = await rawDb.query(_receiptsTable, orderBy: 'id DESC');
+    debugPrint('REFRESH after raw query count=${rows.length}');
+    final receipts = rows.map(Receipt.fromMap).toList();
+    debugPrint('REFRESH after map count=${receipts.length}');
     if (!mounted) return;
     debugPrint('REFRESH before compute');
     final summary = computeTodaySummary(receipts, DateTime.now());
