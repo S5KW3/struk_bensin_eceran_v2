@@ -83,11 +83,14 @@ void main() {
     expect(find.text('Pertalite'), findsOneWidget);
     expect(find.text('Solar'), findsOneWidget);
     expect(find.textContaining('Keranjang'), findsOneWidget);
+    await tester.ensureVisible(find.text('Total Belanja'));
     expect(find.text('Total Belanja'), findsOneWidget);
+    await tester.ensureVisible(find.text('Pembayaran'));
     expect(find.text('Pembayaran'), findsOneWidget);
+    await tester.ensureVisible(find.text('Simpan saja'));
     expect(find.text('Simpan saja'), findsOneWidget);
-        expect(find.text('Cetak'), findsOneWidget);
-        expect(find.text('Preview'), findsOneWidget);
+    expect(find.text('Cetak'), findsOneWidget);
+    expect(find.text('Preview'), findsOneWidget);
   });
 
   testWidgets('menambah produk dari grid dan menghitung total', (tester) async {
@@ -102,6 +105,10 @@ void main() {
       find.text('+ Tambah ke Keranjang'),
     );
     await settle(tester);
+    await tester.scrollUntilVisible(
+      find.textContaining('Rp 15.000'),
+      300,
+    );
 
     expect(find.textContaining('Pertalite'), findsWidgets);
     expect(find.textContaining('Rp 15.000'), findsWidgets);
@@ -126,8 +133,10 @@ void main() {
     await tester.enterText(find.byKey(const Key('customer-name')), 'Budi');
     await tester.enterText(find.byKey(const Key('amount-paid')), '10000');
     await settle(tester);
+    await tester.ensureVisible(find.textContaining('Sisa: Rp 5.000'));
     expect(find.textContaining('Sisa: Rp 5.000'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Simpan saja'));
     await tester.tap(find.text('Simpan saja'));
     await settle(tester);
     expect(find.textContaining('Struk tersimpan'), findsOneWidget);
