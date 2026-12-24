@@ -50,33 +50,6 @@ void main() {
   }
 
 
-  Future<void> scrollTo(WidgetTester tester, Finder target) async {
-    final listView = find.byType(ListView).first;
-    final viewport = tester.getSize(listView);
-    for (var index = 0; index < 100; index++) {
-      final widgets = target.evaluate();
-      if (widgets.isEmpty) {
-        await tester.drag(listView, const Offset(0, 400));
-        await tester.pump();
-        continue;
-      }
-      final box = widgets.first.renderObject as RenderBox?;
-      if (box == null) {
-        await tester.drag(listView, const Offset(0, 400));
-        await tester.pump();
-        continue;
-      }
-      final center = box.localToGlobal(box.size.center(Offset.zero));
-      if (center.dy >= 0 && center.dy <= viewport.height) return;
-      final offset = center.dy > viewport.height
-          ? const Offset(0, -400)
-          : const Offset(0, 400);
-      await tester.drag(listView, offset);
-      await tester.pump();
-    }
-    fail('Gagal menggulir ke target');
-  }
-
   Future<void> pumpScreen(WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 5000);
     tester.view.devicePixelRatio = 1.0;
