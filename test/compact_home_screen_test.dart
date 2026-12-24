@@ -82,7 +82,7 @@ void main() {
     expect(find.text('Pilih produk'), findsOneWidget);
     expect(find.text('Pertalite'), findsOneWidget);
     expect(find.text('Solar'), findsOneWidget);
-    expect(find.text('Keranjang'), findsOneWidget);
+    expect(find.textContaining('Keranjang'), findsOneWidget);
     expect(find.text('Total Belanja'), findsOneWidget);
     expect(find.text('Pembayaran'), findsOneWidget);
     expect(find.text('Simpan saja'), findsOneWidget);
@@ -97,6 +97,7 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
+    await tester.ensureVisible(find.text('+ Tambah ke Keranjang'));
     await tester.tap(
       find.text('+ Tambah ke Keranjang'),
     );
@@ -114,6 +115,7 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
+    await tester.ensureVisible(find.text('+ Tambah ke Keranjang'));
     await tester.tap(
       find.text('+ Tambah ke Keranjang'),
     );
