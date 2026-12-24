@@ -101,7 +101,11 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
-                await tester.tap(find.byKey(const Key('add-to-cart')));
+    final addButton = tester.widget<FilledButton>(
+      find.byKey(const Key('add-to-cart')),
+    );
+    expect(addButton.onPressed, isNotNull);
+    await tester.tap(find.byKey(const Key('add-to-cart')));
                 await settle(tester);
 
                 expect(find.textContaining('Pertalite'), findsWidgets);
@@ -116,7 +120,11 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
-                await tester.tap(find.byKey(const Key('add-to-cart')));
+    final addButton = tester.widget<FilledButton>(
+      find.byKey(const Key('add-to-cart')),
+    );
+    expect(addButton.onPressed, isNotNull);
+    await tester.tap(find.byKey(const Key('add-to-cart')));
                 await settle(tester);
 
                 await tester.tap(find.text('Bayar Sebagian'));
