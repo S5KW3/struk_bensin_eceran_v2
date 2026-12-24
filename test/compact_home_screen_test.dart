@@ -59,6 +59,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.text('Struk Bensin Eceran').evaluate().isNotEmpty) return;
     }
+    print(
+      'debug: progress=${find.byType(CircularProgressIndicator).evaluate().length} '
+      'appbars=${find.byType(AppBar).evaluate().length} '
+      'texts=${find.byType(Text).evaluate().length}',
+    );
     fail('Beranda compact tidak termuat pada widget test');
   }
 
