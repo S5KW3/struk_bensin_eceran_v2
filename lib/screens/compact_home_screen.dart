@@ -34,9 +34,13 @@ import 'store_settings_screen.dart';
 /// pembayaran, lalu preview/simpan/cetak. Header toko dan form lama dipindah
 /// ke layar Toko; grade sudah diwakili grid produk.
 class CompactHomeScreen extends StatefulWidget {
-  const CompactHomeScreen({super.key, this.helper});
+  const CompactHomeScreen({super.key, this.helper, this.saveOverride});
 
   final DatabaseHelper? helper;
+
+  /// Override untuk widget test: simulasi penyimpanan tanpa DB nyata.
+  /// Production memakai [saveCheckout] saat nilainya null.
+  final Future<int> Function(CheckoutForm form, ReceiptCart cart)? saveOverride;
 
   @override
   State<CompactHomeScreen> createState() => _CompactHomeScreenState();
@@ -391,11 +395,13 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
 
         try {
           await helper.writeSettings(settings);
-      final receiptId = await saveCheckout(
-        db: db,
-        form: _checkoutForm(),
-        cart: _cart,
-      );
+      final receiptId = widget.saveOverride != null
+          ? await widget.saveOverride!(_checkoutForm(), _cart)
+          : await saveCheckout(
+              db: db,
+              form: _checkoutForm(),
+              cart: _cart,
+            );
       final savedItems = _cart.toReceiptItems(receiptId: receiptId);
 
       var message = 'Struk tersimpan.';
