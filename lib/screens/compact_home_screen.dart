@@ -426,6 +426,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
       }
 
       if (!mounted) return;
+      debugPrint('SUBMIT after save setState');
       setState(() {
         _cart.clear();
         _lastReceiptNo = receipt.receiptNo;
@@ -437,8 +438,11 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         _paymentStatus = PaymentStatus.paid;
         _saving = false;
       });
+      debugPrint('SUBMIT refresh summary start');
       await _refreshSummary();
+      debugPrint('SUBMIT refresh summary done');
       _showMessage(message, error: hasError);
+      debugPrint('SUBMIT message done');
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);

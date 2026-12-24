@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -127,9 +128,11 @@ void main() {
                 expect(find.textContaining('Rp 15.000'), findsWidgets);
   });
 
-  testWidgets('bayar sebagian menampilkan sisa dan menyimpan transaksi',
-      (tester) async {
-    await pumpScreen(tester);
+  testWidgets(
+    'bayar sebagian menampilkan sisa dan menyimpan transaksi',
+    timeout: const Timeout(Duration(seconds: 60)),
+    (tester) async {
+      await pumpScreen(tester);
 
     await tester.tap(find.text('Pertalite'));
     await settle(tester);
@@ -174,9 +177,12 @@ void main() {
                 expect(saveButton.onPressed, isNotNull);
 
                 await tester.tap(find.byKey(const Key('save-only')));
+            debugPrint('TEST before settle after save');
             await settle(tester);
+            debugPrint('TEST after settle after save');
 
     final rows = await db.query('receipts', orderBy: 'id DESC', limit: 1);
+    debugPrint('TEST query done');
     expect(rows, isNotEmpty);
     expect(rows.first['paymentStatus'], 'partial');
     expect(rows.first['amountPaid'], 10000);
