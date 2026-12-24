@@ -207,10 +207,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
 
   Future<void> _refreshSummary() async {
     final helper = _db();
-    debugPrint(
-      'REFRESH helperNull=${helper == null} '
-      'savedDb=${_savedDb != null}',
-    );
+    debugPrint('REFRESH savedDb=${_savedDb != null}');
     final db = _savedDb ?? await helper.database;
     final rawDb = db;
     debugPrint('REFRESH after helper database');
