@@ -48,13 +48,6 @@ void main() {
     }
   }
 
-  Future<void> pressIcon(WidgetTester tester, Finder finder) async {
-    final button = tester.widget<IconButton>(finder);
-    expect(button.onPressed, isNotNull);
-    button.onPressed!();
-    await tester.pump();
-  }
-
   Future<void> pumpScreen(WidgetTester tester) async {
     await tester.runAsync(() async {
       await tester.pumpWidget(
@@ -65,13 +58,14 @@ void main() {
         ),
       );
       await Future<void>.delayed(const Duration(seconds: 2));
+      var loaded = false;
       for (var index = 0; index < 200; index++) {
         await tester.pump(const Duration(milliseconds: 100));
         if (find.byKey(const Key('edit-product')).evaluate().length >= 2) {
-          return;
+          loaded = true;
         }
       }
-      fail('Produk tidak termuat pada widget test');
+      if (!loaded) fail('Produk tidak termuat pada widget test');
     });
   }
 
@@ -87,7 +81,7 @@ void main() {
     expect(find.byKey(const Key('add-product')), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('edit-product')).first);
-    await pressIcon(tester, find.byKey(const Key('edit-product')).first);
+    await tester.tap(find.byKey(const Key('edit-product')).first);
     await settle(tester);
 
     expect(find.text('Edit Produk'), findsOneWidget);
@@ -111,7 +105,7 @@ void main() {
     await pumpScreen(tester);
 
     await tester.ensureVisible(find.byKey(const Key('add-product')));
-    await pressIcon(tester, find.byKey(const Key('add-product')));
+    await tester.tap(find.byKey(const Key('add-product')));
     await settle(tester);
 
     expect(find.text('Tambah Produk'), findsOneWidget);
@@ -147,7 +141,7 @@ void main() {
 
     await tester.ensureVisible(find.byKey(const Key('add-product')));
     await tester.ensureVisible(find.byKey(const Key('add-product')));
-    await pressIcon(tester, find.byKey(const Key('add-product')));
+    await tester.tap(find.byKey(const Key('add-product')));
     await settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
     await settle(tester);
@@ -163,7 +157,7 @@ void main() {
     final deleteButtons = find.byKey(const Key('delete-product'));
     expect(deleteButtons, findsNWidgets(2));
     await tester.ensureVisible(deleteButtons.last);
-    await pressIcon(tester, deleteButtons.last);
+    await tester.tap(deleteButtons.last);
     await settle(tester);
 
     expect(find.text('Hapus Produk?'), findsOneWidget);
