@@ -947,10 +947,19 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
   }
 
   bool get _canAdd {
-    if (!widget.enabled || _currentProduct == null) return false;
     final volume = _volumeValue;
     final total = _totalValue;
-    return (volume != null && volume > 0) || (total != null && total > 0);
+    final can = widget.enabled &&
+        _currentProduct != null &&
+        ((volume != null && volume > 0) || (total != null && total > 0));
+    if (!can) {
+      debugPrint(
+        'CAN_ADD_DISABLED enabled=${widget.enabled} '
+        'selected=${_selected?.name} current=${_currentProduct?.name} '
+        'volume=$volume total=$total',
+      );
+    }
+    return can;
   }
 
   static double? _parseVolume(String value) {
