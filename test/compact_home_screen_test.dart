@@ -168,8 +168,12 @@ void main() {
                 );
                 await settle(tester);
                 expect(find.textContaining('Sisa: Rp 5.000'), findsOneWidget);
+                final saveButton = tester.widget<OutlinedButton>(
+                  find.byKey(const Key('save-only')),
+                );
+                expect(saveButton.onPressed, isNotNull);
 
-                        await tester.tap(find.byKey(const Key('save-only')));
+                await tester.tap(find.byKey(const Key('save-only')));
             await settle(tester);
     expect(find.textContaining('Struk tersimpan'), findsOneWidget);
 
