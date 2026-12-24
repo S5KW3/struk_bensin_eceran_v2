@@ -174,7 +174,7 @@ void main() {
                 expect(saveButton.onPressed, isNotNull);
 
                 await tester.tap(find.byKey(const Key('save-only')));
-            await tester.pump(const Duration(seconds: 1));
+            await settle(tester);
 
     final rows = await db.query('receipts', orderBy: 'id DESC', limit: 1);
     expect(rows, isNotEmpty);
