@@ -43,10 +43,10 @@ void main() {
   }
 
   Future<void> settle(WidgetTester tester) async {
-      for (var index = 0; index < 80; index++) {
-        await tester.pump(const Duration(milliseconds: 100));
+        for (var index = 0; index < 30; index++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       }
-    }
 
     Future<void> pressIcon(WidgetTester tester, Finder finder) async {
       final button = tester.widget<IconButton>(finder);
@@ -84,7 +84,7 @@ void main() {
       WidgetTester tester,
       String text, {
       bool shouldExist = true,
-      int maxPumps = 200,
+      int maxPumps = 50,
     }) async {
       for (var index = 0; index < maxPumps; index++) {
         await tester.pump(const Duration(milliseconds: 100));
@@ -95,21 +95,23 @@ void main() {
     }
 
   Future<void> pumpScreen(WidgetTester tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ProductSettingsScreen(
-            database: Future<Database>.value(db),
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ProductSettingsScreen(
+              database: Future<Database>.value(db),
+            ),
           ),
-        ),
-      );
-      var loaded = false;
-      for (var index = 0; index < 100; index++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        if (find.byKey(const Key('edit-product')).evaluate().length >= 2) {
-          loaded = true;
+        );
+        var loaded = false;
+        for (var index = 0; index < 50; index++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          if (find.byKey(const Key('edit-product')).evaluate().length >= 2) {
+            loaded = true;
+          }
         }
-      }
-      if (!loaded) fail('Produk tidak termuat pada widget test');
+        if (!loaded) fail('Produk tidak termuat pada widget test');
+      });
     }
 
   testWidgets('tombol CRUD muncul dan Edit membuka nilai produk',
