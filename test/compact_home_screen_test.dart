@@ -83,12 +83,12 @@ void main() {
     expect(find.text('Pertalite'), findsOneWidget);
     expect(find.text('Solar'), findsOneWidget);
     expect(find.textContaining('Keranjang'), findsOneWidget);
-    await tester.ensureVisible(find.text('Total Belanja'));
-    expect(find.text('Total Belanja'), findsOneWidget);
-    await tester.ensureVisible(find.text('Pembayaran'));
-    expect(find.text('Pembayaran'), findsOneWidget);
-    await tester.ensureVisible(find.text('Simpan saja'));
-    expect(find.text('Simpan saja'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Total Belanja'), 100);
+        expect(find.text('Total Belanja'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Pembayaran'), 100);
+        expect(find.text('Pembayaran'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Simpan saja'), 100);
+        expect(find.text('Simpan saja'), findsOneWidget);
     expect(find.text('Cetak'), findsOneWidget);
     expect(find.text('Preview'), findsOneWidget);
   });
@@ -100,18 +100,19 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
-    await tester.ensureVisible(find.text('+ Tambah ke Keranjang'));
-    await tester.tap(
-      find.text('+ Tambah ke Keranjang'),
-    );
-    await settle(tester);
-    await tester.scrollUntilVisible(
-      find.textContaining('Rp 15.000'),
-      300,
-    );
+        await tester.scrollUntilVisible(
+          find.text('+ Tambah ke Keranjang'),
+          100,
+        );
+        await tester.tap(find.text('+ Tambah ke Keranjang'));
+        await settle(tester);
+        await tester.scrollUntilVisible(
+          find.text('Simpan saja'),
+          300,
+        );
 
-    expect(find.textContaining('Pertalite'), findsWidgets);
-    expect(find.textContaining('Rp 15.000'), findsWidgets);
+        expect(find.textContaining('Pertalite'), findsWidgets);
+        expect(find.textContaining('Rp 15.000'), findsWidgets);
   });
 
   testWidgets('bayar sebagian menampilkan sisa dan menyimpan transaksi',
@@ -122,22 +123,33 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
-    await tester.ensureVisible(find.text('+ Tambah ke Keranjang'));
-    await tester.tap(
-      find.text('+ Tambah ke Keranjang'),
-    );
-    await settle(tester);
+        await tester.scrollUntilVisible(
+          find.text('+ Tambah ke Keranjang'),
+          100,
+        );
+        await tester.tap(find.text('+ Tambah ke Keranjang'));
+        await settle(tester);
 
-    await tester.tap(find.text('Bayar Sebagian'));
-    await settle(tester);
-    await tester.enterText(find.byKey(const Key('customer-name')), 'Budi');
-    await tester.enterText(find.byKey(const Key('amount-paid')), '10000');
-    await settle(tester);
-    await tester.ensureVisible(find.textContaining('Sisa: Rp 5.000'));
-    expect(find.textContaining('Sisa: Rp 5.000'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Bayar Sebagian'),
+          200,
+        );
+        await tester.tap(find.text('Bayar Sebagian'));
+        await settle(tester);
+        await tester.enterText(find.byKey(const Key('customer-name')), 'Budi');
+        await tester.enterText(find.byKey(const Key('amount-paid')), '10000');
+        await settle(tester);
+        await tester.scrollUntilVisible(
+          find.textContaining('Sisa: Rp 5.000'),
+          200,
+        );
+        expect(find.textContaining('Sisa: Rp 5.000'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Simpan saja'));
-    await tester.tap(find.text('Simpan saja'));
+        await tester.scrollUntilVisible(
+          find.text('Simpan saja'),
+          100,
+        );
+        await tester.tap(find.text('Simpan saja'));
     await settle(tester);
     expect(find.textContaining('Struk tersimpan'), findsOneWidget);
 
