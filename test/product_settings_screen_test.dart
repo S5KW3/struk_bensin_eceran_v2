@@ -49,6 +49,7 @@ void main() {
   }
 
   Future<void> pumpScreen(WidgetTester tester) async {
+    debugPrint('product pump: before');
     await tester.pumpWidget(
       MaterialApp(
         home: ProductSettingsScreen(
@@ -56,6 +57,7 @@ void main() {
         ),
       ),
     );
+    debugPrint('product pump: after');
     for (var index = 0; index < 100; index++) {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.byKey(const Key('edit-product')).evaluate().length >= 2) return;
