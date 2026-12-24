@@ -19,39 +19,44 @@ class CheckoutActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canPress = enabled && !busy;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          height: 48,
-          child: OutlinedButton(
-            onPressed: canPress ? onPreview : null,
-            child: const Text('Preview'),
-          ),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 48,
-          child: OutlinedButton(
-            onPressed: canPress ? onSave : null,
-            child: const Text('Simpan saja'),
-          ),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 52,
-          child: FilledButton(
-            onPressed: canPress ? onPrint : null,
-            child: busy
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Cetak'),
-          ),
-        ),
-      ],
-    );
+        return Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 44,
+                child: OutlinedButton(
+                  onPressed: canPress ? onPreview : null,
+                  child: const Text('Preview', overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: SizedBox(
+                height: 44,
+                child: OutlinedButton(
+                  onPressed: canPress ? onSave : null,
+                  child: const Text('Simpan', overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: SizedBox(
+                height: 44,
+                child: FilledButton(
+                  onPressed: canPress ? onPrint : null,
+                  child: busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Cetak'),
+                ),
+              ),
+            ),
+          ],
+        );
   }
 }

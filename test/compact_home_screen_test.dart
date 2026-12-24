@@ -1,0 +1,115 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:struk_bensin_eceran/data/database_helper.dart';
+import 'package:struk_bensin_eceran/models/product.dart';
+import 'package:struk_bensin_eceran/screens/compact_home_screen.dart';
+import 'package:struk_bensin_eceran/services/product_repository.dart';
+
+void main() {
+  setUpAll(sqfliteFfiInit);
+
+  late Directory directory;
+  late Database db;
+  late ProductRepository repository;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    directory = await Directory.systemTemp.createTemp('compact_home_');
+    db = await databaseFactoryFfi.openDatabase(
+      p.join(directory.path, 'test.db'),
+      options: OpenDatabaseOptions(
+        version: 7,
+        onCreate: DatabaseHelper.createSchema,
+      ),
+    );
+    repository = ProductRepository(db);
+    await repository.insertProduct(
+      Product(name: 'Pertalite', price: 10000, unit: 'L'),
+    );
+    await repository.insertProduct(
+      Product(name: 'Solar', price: 13000, unit: 'L'),
+    );
+  });
+
+  tearDown(() async {
+    await db.close();
+    await directory.delete(recursive: true);
+  });
+
+  Future<void> pumpScreen(WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CompactHomeScreen(database: Future<Database>.value(db)),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('beranda compact menampilkan produk, keranjang, dan aksi',
+      (tester) async {
+    await pumpScreen(tester);
+
+    expect(find.text('Struk Bensin Eceran'), findsOneWidget);
+    expect(find.text('Pilih produk'), findsOneWidget);
+    expect(find.text('Pertalite'), findsOneWidget);
+    expect(find.text('Solar'), findsOneWidget);
+    expect(find.text('Keranjang'), findsOneWidget);
+    expect(find.text('Total Belanja'), findsOneWidget);
+    expect(find.text('Pembayaran'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Simpan'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Cetak'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Preview'), findsOneWidget);
+  });
+
+  testWidgets('menambah produk dari grid dan menghitung total', (tester) async {
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('Pertalite'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
+    await tester.enterText(find.byKey(const Key('cart-total')), '15000');
+    await tester.tap(
+      find.widgetWithText(FilledButton.icon, '+ Tambah ke Keranjang'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Pertalite'), findsWidgets);
+    expect(find.textContaining('Rp 15.000'), findsWidgets);
+  });
+
+  testWidgets('bayar sebagian menampilkan sisa dan menyimpan transaksi',
+      (tester) async {
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('Pertalite'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
+    await tester.enterText(find.byKey(const Key('cart-total')), '15000');
+    await tester.tap(
+      find.widgetWithText(FilledButton.icon, '+ Tambah ke Keranjang'),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Bayar Sebagian'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('customer-name')), 'Budi');
+    await tester.enterText(find.byKey(const Key('amount-paid')), '10000');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sisa: Rp 5.000'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Struk tersimpan'), findsOneWidget);
+
+    final rows = await db.query('receipts', orderBy: 'id DESC', limit: 1);
+    expect(rows, isNotEmpty);
+    expect(rows.first['paymentStatus'], 'partial');
+    expect(rows.first['amountPaid'], 10000);
+    expect(rows.first['amountDue'], 5000);
+  });
+}

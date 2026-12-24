@@ -94,11 +94,13 @@ class _DatabaseSettingsScreenState extends State<DatabaseSettingsScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Backup semua transaksi, template, produk, pengaturan, dan logo '
-            'ke ZIP di folder Download. Restore menggantikan semua data dan '
-            'menampilkan ringkasan hasil.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+                      'Backup semua transaksi, template, produk, pengaturan, dan logo '
+                      'ke ZIP di folder Download. Backup v7 juga menyertakan tabel '
+                      'payments untuk cicilan. Restore menggantikan semua data dan '
+                      'menampilkan ringkasan hasil; restore dari backup v6 tetap '
+                      'kompatibel (payments kosong, lalu cicilan baru bisa dicatat).',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
           const SizedBox(height: 12),
           DatabaseBackupRestoreSection(
             backup: _backup,
