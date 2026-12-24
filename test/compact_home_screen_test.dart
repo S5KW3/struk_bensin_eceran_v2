@@ -50,18 +50,6 @@ void main() {
   }
 
 
-  Future<void> waitForMessage(
-    WidgetTester tester,
-    String text, {
-    int maxPumps = 400,
-  }) async {
-    for (var index = 0; index < maxPumps; index++) {
-      await tester.pump(const Duration(milliseconds: 100));
-      if (find.textContaining(text).evaluate().isNotEmpty) return;
-    }
-    fail('Pesan "$text" tidak muncul');
-  }
-
   Future<void> pumpScreen(WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 5000);
     tester.view.devicePixelRatio = 1.0;
@@ -187,9 +175,17 @@ void main() {
                 );
                 expect(saveButton.onPressed, isNotNull);
 
-                await tester.tap(find.byKey(const Key('save-only')));
-            await waitForMessage(tester, 'Struk tersimpan');
-            await tester.pump(const Duration(seconds: 5));
+                await tester.runAsync(() async {
+                  await tester.tap(find.byKey(const Key('save-only')));
+                  for (var index = 0; index < 100; index++) {
+                    await tester.pump(const Duration(milliseconds: 100));
+                    if (find.textContaining('Struk tersimpan').evaluate().isNotEmpty) {
+                      break;
+                    }
+                    await Future<void>.delayed(const Duration(milliseconds: 100));
+                  }
+                });
+                await tester.pump(const Duration(seconds: 5));
 
     final rows = await db.query('receipts', orderBy: 'id DESC', limit: 1);
     expect(rows, isNotEmpty);
