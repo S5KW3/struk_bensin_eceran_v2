@@ -366,14 +366,21 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Future<void> _submit({required bool print}) async {
+    debugPrint('SUBMIT start cart=${_cart.length} saving=$_saving');
     if (_saving || _cart.isEmpty) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      debugPrint('SUBMIT form invalid');
+      return;
+    }
     final paymentError = _paymentError(_cart.total);
     if (paymentError != null) {
+      debugPrint('SUBMIT payment error: $paymentError');
       _showMessage(paymentError, error: true);
       return;
     }
+    debugPrint('SUBMIT reset receipt');
     await _ensureReceiptReset(_now);
+    debugPrint('SUBMIT receipt reset done');
 
     final receipt = _buildReceipt();
         final settings = _settings.copyWith(
@@ -388,11 +395,13 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
 
         try {
           await helper.writeSettings(settings);
+      debugPrint('SUBMIT save start');
       final receiptId = await saveCheckout(
         db: db,
         form: _checkoutForm(),
         cart: _cart,
       );
+      debugPrint('SUBMIT save done id=$receiptId');
       final savedItems = _cart.toReceiptItems(receiptId: receiptId);
 
       var message = 'Struk tersimpan.';
