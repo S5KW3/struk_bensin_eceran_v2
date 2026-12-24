@@ -816,6 +816,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
       crossAxisSpacing: 8,
       children: [
         TextFormField(
+          key: const Key('meta-receipt-no'),
           controller: _receiptNoController,
           textInputAction: TextInputAction.next,
           decoration: const InputDecoration(
@@ -831,6 +832,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
           },
         ),
         TextFormField(
+          key: const Key('meta-pump'),
           controller: _pumpController,
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
