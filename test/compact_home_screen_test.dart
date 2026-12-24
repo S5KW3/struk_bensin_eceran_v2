@@ -8,6 +8,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/data/database_helper.dart';
 import 'package:struk_bensin_eceran/models/product.dart';
 import 'package:struk_bensin_eceran/screens/compact_home_screen.dart';
+import 'package:struk_bensin_eceran/models/cart.dart';
 import 'package:struk_bensin_eceran/services/checkout_submission.dart';
 import 'package:struk_bensin_eceran/services/product_repository.dart';
 
@@ -141,7 +142,7 @@ void main() {
       var saveCalls = 0;
       await pumpScreen(
         tester,
-        saveOverride: (form, cart) async {
+        saveOverride: (CheckoutForm form, ReceiptCart cart) async {
           saveCalls++;
           expect(cart.total, 15000);
           return 1;
