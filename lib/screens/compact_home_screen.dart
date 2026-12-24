@@ -949,17 +949,9 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
   bool get _canAdd {
     final volume = _volumeValue;
     final total = _totalValue;
-    final can = widget.enabled &&
+    return widget.enabled &&
         _currentProduct != null &&
         ((volume != null && volume > 0) || (total != null && total > 0));
-    if (!can) {
-      debugPrint(
-        'CAN_ADD_DISABLED enabled=${widget.enabled} '
-        'selected=${_selected?.name} current=${_currentProduct?.name} '
-        'volume=$volume total=$total',
-      );
-    }
-    return can;
   }
 
   static double? _parseVolume(String value) {
@@ -1066,6 +1058,9 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
                 child: TextFormField(
                   key: const Key('cart-volume'),
                   controller: _volumeController,
+                  onChanged: (_) {
+                    if (mounted) setState(() {});
+                  },
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                     signed: false,
@@ -1085,6 +1080,9 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
                 child: TextFormField(
                   key: const Key('cart-total'),
                   controller: _totalController,
+                  onChanged: (_) {
+                    if (mounted) setState(() {});
+                  },
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: const InputDecoration(
