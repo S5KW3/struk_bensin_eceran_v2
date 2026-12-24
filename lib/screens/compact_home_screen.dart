@@ -45,7 +45,7 @@ class CompactHomeScreen extends StatefulWidget {
 class _CompactHomeScreenState extends State<CompactHomeScreen> {
   DatabaseHelper _db() => widget.helper ?? DatabaseHelper.instance;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  Database? _savedDb;
+  Database? _dbInstance;
 
   final TextEditingController _receiptNoController = TextEditingController();
   final TextEditingController _pumpController = TextEditingController(text: '01');
@@ -134,6 +134,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
       debugPrint('load: start');
       final helper = _db();
       final db = await helper.database;
+      _dbInstance = db;
       debugPrint('load: db');
       final settings = await helper.readSettings();
       debugPrint('load: settings');
@@ -206,22 +207,11 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Future<void> _refreshSummary() async {
-    final helper = _db();
-    debugPrint('REFRESH savedDb=${_savedDb != null}');
-    final db = _savedDb ?? await helper.database;
-    final rawDb = db;
-    debugPrint('REFRESH after helper database');
-    debugPrint('REFRESH before raw query');
-    final rows = await rawDb.query('receipts', orderBy: 'id DESC');
-    debugPrint('REFRESH after raw query count=${rows.length}');
+    final db = _dbInstance ?? await _db().database;
+    final rows = await db.query('receipts', orderBy: 'id DESC');
     final receipts = rows.map(Receipt.fromMap).toList();
-    debugPrint('REFRESH after map count=${receipts.length}');
     if (!mounted) return;
-    debugPrint('REFRESH before compute');
-    final summary = computeTodaySummary(receipts, DateTime.now());
-    debugPrint('REFRESH after compute');
-    setState(() => _todaySummary = summary);
-    debugPrint('REFRESH after setState');
+    setState(() => _todaySummary = computeTodaySummary(receipts, DateTime.now()));
   }
 
   void _startTicker() {
@@ -378,21 +368,14 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Future<void> _submit({required bool print}) async {
-    debugPrint('SUBMIT start cart=${_cart.count} saving=$_saving');
     if (_saving || _cart.isEmpty) return;
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      debugPrint('SUBMIT form invalid');
-      return;
-    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     final paymentError = _paymentError(_cart.total);
     if (paymentError != null) {
-      debugPrint('SUBMIT payment error: $paymentError');
       _showMessage(paymentError, error: true);
       return;
     }
-    debugPrint('SUBMIT reset receipt');
     await _ensureReceiptReset(_now);
-    debugPrint('SUBMIT receipt reset done');
 
     final receipt = _buildReceipt();
         final settings = _settings.copyWith(
@@ -400,21 +383,18 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
           storeAddress: receipt.storeAddress,
           storePhone: receipt.storePhone,
         );
-        final helper = _db();
-        final db = await helper.database;
-        _savedDb = db;
+        final db = _dbInstance ?? await _db().database;
+        _dbInstance = db;
 
         setState(() => _saving = true);
 
         try {
           await helper.writeSettings(settings);
-      debugPrint('SUBMIT save start');
       final receiptId = await saveCheckout(
         db: db,
         form: _checkoutForm(),
         cart: _cart,
       );
-      debugPrint('SUBMIT save done id=$receiptId');
       final savedItems = _cart.toReceiptItems(receiptId: receiptId);
 
       var message = 'Struk tersimpan.';
@@ -439,7 +419,6 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
       }
 
       if (!mounted) return;
-      debugPrint('SUBMIT after save setState');
       setState(() {
         _cart.clear();
         _lastReceiptNo = receipt.receiptNo;
@@ -451,11 +430,8 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         _paymentStatus = PaymentStatus.paid;
         _saving = false;
       });
-      debugPrint('SUBMIT refresh summary start');
       await _refreshSummary();
-      debugPrint('SUBMIT refresh summary done');
       _showMessage(message, error: hasError);
-      debugPrint('SUBMIT message done');
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
