@@ -941,8 +941,13 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
 
   int? get _totalValue => int.tryParse(_totalController.text.trim());
 
+  Product? get _currentProduct {
+    if (_selected != null) return _selected;
+    return widget.products.isEmpty ? null : widget.products.first;
+  }
+
   bool get _canAdd {
-    if (!widget.enabled || _selected == null) return false;
+    if (!widget.enabled || _currentProduct == null) return false;
     final volume = _volumeValue;
     final total = _totalValue;
     return (volume != null && volume > 0) || (total != null && total > 0);
@@ -968,7 +973,7 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
 
   void _add() {
     if (!_canAdd) return;
-    final product = _selected;
+    final product = _currentProduct;
     if (product == null) return;
 
     final volume = _volumeValue;
