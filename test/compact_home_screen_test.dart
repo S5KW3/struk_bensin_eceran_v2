@@ -101,6 +101,20 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('cart-volume')))
+          .controller!
+          .text,
+      '1.5',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('cart-total')))
+          .controller!
+          .text,
+      '15000',
+    );
     final addButton = tester.widget<FilledButton>(
       find.byKey(const Key('add-to-cart')),
     );
@@ -120,6 +134,20 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('cart-volume')))
+          .controller!
+          .text,
+      '1.5',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('cart-total')))
+          .controller!
+          .text,
+      '15000',
+    );
     final addButton = tester.widget<FilledButton>(
       find.byKey(const Key('add-to-cart')),
     );
