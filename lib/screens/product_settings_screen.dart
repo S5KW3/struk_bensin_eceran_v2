@@ -69,7 +69,7 @@ class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
   Future<void> _addProduct() async {
     final created = await showDialog<Product?>(
       context: context,
-      builder: (dialogContext) => _ProductFormDialog(),
+      builder: (dialogContext) => const _ProductFormDialog(),
     );
     if (created == null || !mounted) return;
     await _saveProduct(created, isEdit: false);
@@ -251,10 +251,9 @@ class _ProductTile extends StatelessWidget {
               ),
             ),
             Switch(
-              value: product.isActive,
-              onChanged: busy ? null : onToggleActive,
-              tooltip: product.isActive ? 'Nonaktifkan' : 'Aktifkan',
-            ),
+                          value: product.isActive,
+                          onChanged: busy ? null : onToggleActive,
+                        ),
             IconButton(
               key: const Key('edit-product'),
               tooltip: 'Edit',
