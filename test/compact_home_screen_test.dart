@@ -101,6 +101,7 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
+    await settle(tester);
     expect(
       tester
           .widget<TextFormField>(find.byKey(const Key('cart-volume')))
@@ -134,6 +135,7 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
+    await settle(tester);
     expect(
       tester
           .widget<TextFormField>(find.byKey(const Key('cart-volume')))
