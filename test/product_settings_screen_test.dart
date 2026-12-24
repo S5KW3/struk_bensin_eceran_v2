@@ -79,6 +79,7 @@ void main() {
     expect(find.byKey(const Key('delete-product')), findsNWidgets(2));
     expect(find.byKey(const Key('add-product')), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('edit-product')).first);
     await tester.tap(find.byKey(const Key('edit-product')).first);
     await settle(tester);
 
@@ -102,6 +103,7 @@ void main() {
     await seed();
     await pumpScreen(tester);
 
+    await tester.ensureVisible(find.byKey(const Key('add-product')));
     await tester.tap(find.byKey(const Key('add-product')));
     await settle(tester);
 
@@ -136,6 +138,8 @@ void main() {
     await seed();
     await pumpScreen(tester);
 
+    await tester.ensureVisible(find.byKey(const Key('add-product')));
+    await tester.ensureVisible(find.byKey(const Key('add-product')));
     await tester.tap(find.byKey(const Key('add-product')));
     await settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
