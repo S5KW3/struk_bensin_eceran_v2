@@ -916,6 +916,9 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
   @override
   void didUpdateWidget(covariant _CompactCartEntryForm oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (_selected == null && widget.products.isNotEmpty) {
+      _selected = widget.products.first;
+    }
     if (widget.resetKey != oldWidget.resetKey) {
       _volumeController.clear();
       _totalController.clear();
