@@ -192,10 +192,19 @@ void main() {
                 expect(saveButton.onPressed, isNotNull);
 
                 await tester.tap(find.byKey(const Key('save-only')));
-                await tester.pump(const Duration(seconds: 1));
+                for (var index = 0; index < 100; index++) {
+                  await tester.pump(const Duration(milliseconds: 100));
+                  if (find.textContaining('Struk tersimpan').evaluate().isNotEmpty) {
+                    break;
+                  }
+                }
 
-    expect(saveCalls, 1);
-    expect(find.textContaining('Struk tersimpan'), findsOneWidget);
+    expect(saveCalls, 1, reason: 'simpan override harus dipanggil');
+    expect(
+      find.textContaining('Struk tersimpan'),
+      findsOneWidget,
+      reason: 'snackbar berhasil disimpan',
+    );
     await tester.pump(const Duration(seconds: 5));
   });
 }
