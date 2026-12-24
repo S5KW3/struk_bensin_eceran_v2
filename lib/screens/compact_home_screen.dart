@@ -207,11 +207,16 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Future<void> _refreshSummary() async {
+    debugPrint('REFRESH start');
     final db = _dbInstance ?? await _db().database;
+    debugPrint('REFRESH got db');
     final rows = await db.query('receipts', orderBy: 'id DESC');
+    debugPrint('REFRESH query count=${rows.length}');
     final receipts = rows.map(Receipt.fromMap).toList();
+    debugPrint('REFRESH mapped');
     if (!mounted) return;
     setState(() => _todaySummary = computeTodaySummary(receipts, DateTime.now()));
+    debugPrint('REFRESH done');
   }
 
   void _startTicker() {
@@ -368,6 +373,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Future<void> _submit({required bool print}) async {
+    debugPrint('SUBMIT start');
     if (_saving || _cart.isEmpty) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final paymentError = _paymentError(_cart.total);
@@ -375,7 +381,9 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
       _showMessage(paymentError, error: true);
       return;
     }
+    debugPrint('SUBMIT before reset');
     await _ensureReceiptReset(_now);
+    debugPrint('SUBMIT after reset');
 
     final receipt = _buildReceipt();
         final settings = _settings.copyWith(
@@ -386,16 +394,19 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         final helper = _db();
         final db = _dbInstance ?? await helper.database;
         _dbInstance = db;
+        debugPrint('SUBMIT before save');
 
         setState(() => _saving = true);
 
         try {
           await helper.writeSettings(settings);
+      debugPrint('SUBMIT calling save');
       final receiptId = await saveCheckout(
         db: db,
         form: _checkoutForm(),
         cart: _cart,
       );
+      debugPrint('SUBMIT save done id=$receiptId');
       final savedItems = _cart.toReceiptItems(receiptId: receiptId);
 
       var message = 'Struk tersimpan.';
@@ -431,8 +442,11 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         _paymentStatus = PaymentStatus.paid;
         _saving = false;
       });
+      debugPrint('SUBMIT before refresh');
       await _refreshSummary();
+      debugPrint('SUBMIT after refresh');
       _showMessage(message, error: hasError);
+      debugPrint('SUBMIT after message');
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);

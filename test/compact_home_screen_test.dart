@@ -176,9 +176,12 @@ void main() {
                 expect(saveButton.onPressed, isNotNull);
 
                 await tester.tap(find.byKey(const Key('save-only')));
+            debugPrint('TEST before settle');
             await settle(tester);
+            debugPrint('TEST after settle');
 
     final rows = await db.query('receipts', orderBy: 'id DESC', limit: 1);
+    debugPrint('TEST query done');
     expect(rows, isNotEmpty);
     expect(rows.first['paymentStatus'], 'partial');
     expect(rows.first['amountPaid'], 10000);
