@@ -366,7 +366,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Future<void> _submit({required bool print}) async {
-    debugPrint('SUBMIT start cart=${_cart.length} saving=$_saving');
+    debugPrint('SUBMIT start cart=${_cart.count} saving=$_saving');
     if (_saving || _cart.isEmpty) return;
     if (!(_formKey.currentState?.validate() ?? false)) {
       debugPrint('SUBMIT form invalid');
