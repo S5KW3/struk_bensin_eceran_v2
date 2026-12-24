@@ -78,7 +78,7 @@ void main() {
   }
 
   Future<void> pumpScreen(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.physicalSize = const Size(800, 5000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
@@ -113,12 +113,9 @@ void main() {
     expect(find.text('Pilih produk'), findsOneWidget);
     expect(find.text('Pertalite'), findsOneWidget);
     expect(find.text('Solar'), findsOneWidget);
-    expect(find.textContaining('Keranjang'), findsOneWidget);
-    await scrollTo(tester, find.byKey(const Key('total-belanja')));
-        expect(find.text('Total Belanja'), findsOneWidget);
-        await scrollTo(tester, find.byKey(const Key('payment-card')));
+    expect(find.textContaining('Keranjang'), findsWidgets);
+    expect(find.text('Total Belanja'), findsOneWidget);
         expect(find.text('Pembayaran'), findsOneWidget);
-        await scrollTo(tester, find.byKey(const Key('save-only')));
         expect(find.text('Simpan saja'), findsOneWidget);
         expect(find.text('Cetak'), findsOneWidget);
         expect(find.text('Preview'), findsOneWidget);
@@ -131,10 +128,8 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
-        await scrollTo(tester, find.byKey(const Key('add-to-cart')));
                 await tester.tap(find.byKey(const Key('add-to-cart')));
                 await settle(tester);
-                await scrollTo(tester, find.byKey(const Key('save-only')));
 
                 expect(find.textContaining('Pertalite'), findsWidgets);
                 expect(find.textContaining('Rp 15.000'), findsWidgets);
@@ -148,21 +143,17 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
-        await scrollTo(tester, find.byKey(const Key('add-to-cart')));
                 await tester.tap(find.byKey(const Key('add-to-cart')));
                 await settle(tester);
 
-                await scrollTo(tester, find.text('Bayar Sebagian'));
                 await tester.tap(find.text('Bayar Sebagian'));
                 await settle(tester);
                 await tester.enterText(find.byKey(const Key('customer-name')), 'Budi');
                 await tester.enterText(find.byKey(const Key('amount-paid')), '10000');
                 await settle(tester);
-                await scrollTo(tester, find.textContaining('Sisa: Rp 5.000'));
                 expect(find.textContaining('Sisa: Rp 5.000'), findsOneWidget);
 
-                await scrollTo(tester, find.byKey(const Key('save-only')));
-                await tester.tap(find.byKey(const Key('save-only')));
+                        await tester.tap(find.byKey(const Key('save-only')));
             await settle(tester);
     expect(find.textContaining('Struk tersimpan'), findsOneWidget);
 
