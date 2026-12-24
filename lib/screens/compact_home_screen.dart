@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:flutter/services.dart';
 
 import '../data/database_helper.dart';
@@ -44,6 +45,7 @@ class CompactHomeScreen extends StatefulWidget {
 class _CompactHomeScreenState extends State<CompactHomeScreen> {
   DatabaseHelper _db() => widget.helper ?? DatabaseHelper.instance;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  Database? _savedDb;
 
   final TextEditingController _receiptNoController = TextEditingController();
   final TextEditingController _pumpController = TextEditingController(text: '01');
@@ -204,9 +206,13 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Future<void> _refreshSummary() async {
-    final db = _db();
-    debugPrint('REFRESH before helper database');
-    final rawDb = await db.database;
+    final helper = _db();
+    debugPrint(
+      'REFRESH helperNull=${helper == null} '
+      'savedDb=${_savedDb != null}',
+    );
+    final db = _savedDb ?? await helper.database;
+    final rawDb = db;
     debugPrint('REFRESH after helper database');
     debugPrint('REFRESH before raw query');
     final rows = await rawDb.query('receipts', orderBy: 'id DESC');
@@ -399,6 +405,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         );
         final helper = _db();
         final db = await helper.database;
+        _savedDb = db;
 
         setState(() => _saving = true);
 
