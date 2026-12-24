@@ -205,11 +205,15 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
 
   Future<void> _refreshSummary() async {
     final db = _db();
+    debugPrint('REFRESH before fetchReceipts');
     final receipts = await db.fetchReceipts();
+    debugPrint('REFRESH after fetchReceipts count=${receipts.length}');
     if (!mounted) return;
-    setState(
-      () => _todaySummary = computeTodaySummary(receipts, DateTime.now()),
-    );
+    debugPrint('REFRESH before compute');
+    final summary = computeTodaySummary(receipts, DateTime.now());
+    debugPrint('REFRESH after compute');
+    setState(() => _todaySummary = summary);
+    debugPrint('REFRESH after setState');
   }
 
   void _startTicker() {
