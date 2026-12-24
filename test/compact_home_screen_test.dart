@@ -83,12 +83,12 @@ void main() {
     expect(find.text('Pertalite'), findsOneWidget);
     expect(find.text('Solar'), findsOneWidget);
     expect(find.textContaining('Keranjang'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Total Belanja'), 100);
-        expect(find.text('Total Belanja'), findsOneWidget);
-        await tester.scrollUntilVisible(find.text('Pembayaran'), 100);
-        expect(find.text('Pembayaran'), findsOneWidget);
-        await tester.scrollUntilVisible(find.text('Simpan saja'), 100);
-        expect(find.text('Simpan saja'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Total Belanja').first, 100);
+        expect(find.text('Total Belanja').first, findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Pembayaran').first, 100);
+        expect(find.text('Pembayaran').first, findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Simpan saja').first, 100);
+        expect(find.text('Simpan saja').first, findsOneWidget);
     expect(find.text('Cetak'), findsOneWidget);
     expect(find.text('Preview'), findsOneWidget);
   });
@@ -101,13 +101,13 @@ void main() {
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
         await tester.scrollUntilVisible(
-          find.text('+ Tambah ke Keranjang'),
+          find.text('+ Tambah ke Keranjang').first,
           100,
         );
-        await tester.tap(find.text('+ Tambah ke Keranjang'));
+        await tester.tap(find.text('+ Tambah ke Keranjang').first);
         await settle(tester);
         await tester.scrollUntilVisible(
-          find.text('Simpan saja'),
+          find.text('Simpan saja').first,
           300,
         );
 
@@ -124,32 +124,32 @@ void main() {
     await tester.enterText(find.byKey(const Key('cart-volume')), '1.5');
     await tester.enterText(find.byKey(const Key('cart-total')), '15000');
         await tester.scrollUntilVisible(
-          find.text('+ Tambah ke Keranjang'),
+          find.text('+ Tambah ke Keranjang').first,
           100,
         );
-        await tester.tap(find.text('+ Tambah ke Keranjang'));
+        await tester.tap(find.text('+ Tambah ke Keranjang').first);
         await settle(tester);
 
         await tester.scrollUntilVisible(
-          find.text('Bayar Sebagian'),
+          find.text('Bayar Sebagian').first,
           200,
         );
-        await tester.tap(find.text('Bayar Sebagian'));
+        await tester.tap(find.text('Bayar Sebagian').first);
         await settle(tester);
         await tester.enterText(find.byKey(const Key('customer-name')), 'Budi');
         await tester.enterText(find.byKey(const Key('amount-paid')), '10000');
         await settle(tester);
         await tester.scrollUntilVisible(
-          find.textContaining('Sisa: Rp 5.000'),
+          find.textContaining('Sisa: Rp 5.000').first,
           200,
         );
-        expect(find.textContaining('Sisa: Rp 5.000'), findsOneWidget);
+        expect(find.textContaining('Sisa: Rp 5.000').first, findsOneWidget);
 
         await tester.scrollUntilVisible(
-          find.text('Simpan saja'),
+          find.text('Simpan saja').first,
           100,
         );
-        await tester.tap(find.text('Simpan saja'));
+        await tester.tap(find.text('Simpan saja').first);
     await settle(tester);
     expect(find.textContaining('Struk tersimpan'), findsOneWidget);
 
