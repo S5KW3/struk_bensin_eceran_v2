@@ -49,15 +49,20 @@ void main() {
   }
 
   Future<void> pumpScreen(WidgetTester tester) async {
-    debugPrint('product pump: before');
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ProductSettingsScreen(
-          database: Future<Database>.value(db),
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ProductSettingsScreen(
+            database: Future<Database>.value(db),
+          ),
         ),
-      ),
-    );
-    debugPrint('product pump: after');
+      );
+      await Future<void>.delayed(const Duration(seconds: 2));
+      for (var index = 0; index < 100; index++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    });
+    await tester.pump();
     for (var index = 0; index < 100; index++) {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.byKey(const Key('edit-product')).evaluate().length >= 2) return;
