@@ -42,9 +42,7 @@ void main() {
     );
   }
 
-  testWidgets('tombol CRUD muncul dan Edit membuka nilai produk',
-      (tester) async {
-    await seed();
+  Future<void> pumpScreen(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: ProductSettingsScreen(
@@ -52,7 +50,17 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    for (var index = 0; index < 100; index++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.byKey(const Key('edit-product')) findsNWidgets(2)) return;
+    }
+    fail('Produk tidak termuat pada widget test');
+  }
+
+  testWidgets('tombol CRUD muncul dan Edit membuka nilai produk',
+      (tester) async {
+    await seed();
+    await pumpScreen(tester);
 
     expect(find.text('Pertalite'), findsOneWidget);
     expect(find.text('Solar'), findsOneWidget);
@@ -82,14 +90,7 @@ void main() {
   testWidgets('Tambah Produk menampilkan form kosong dan menyimpan',
       (tester) async {
     await seed();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ProductSettingsScreen(
-          database: Future<Database>.value(db),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpScreen(tester);
 
     await tester.tap(find.byKey(const Key('add-product')));
     await tester.pumpAndSettle();
@@ -124,14 +125,7 @@ void main() {
   testWidgets('Hapus menampilkan konfirmasi dan menghapus produk',
       (tester) async {
     await seed();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ProductSettingsScreen(
-          database: Future<Database>.value(db),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpScreen(tester);
 
     final deleteButtons = find.byKey(const Key('delete-product'));
     expect(deleteButtons, findsNWidgets(2));
@@ -157,14 +151,7 @@ void main() {
   testWidgets('toggle aktif/nonaktif diperbarui dan daftar tetap ada',
       (tester) async {
     await seed();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ProductSettingsScreen(
-          database: Future<Database>.value(db),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpScreen(tester);
 
     final switches = find.byType(Switch);
     expect(switches, findsNWidgets(2));
