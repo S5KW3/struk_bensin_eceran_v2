@@ -69,7 +69,7 @@ void main() {
     expect(find.text('Keranjang'), findsOneWidget);
     expect(find.text('Total Belanja'), findsOneWidget);
     expect(find.text('Pembayaran'), findsOneWidget);
-    expect(find.text('Simpan'), findsOneWidget);
+    expect(find.text('Simpan saja'), findsOneWidget);
         expect(find.text('Cetak'), findsOneWidget);
         expect(find.text('Preview'), findsOneWidget);
   });
@@ -110,7 +110,7 @@ void main() {
     await settle(tester);
     expect(find.textContaining('Sisa: Rp 5.000'), findsOneWidget);
 
-    await tester.tap(find.text('Simpan'));
+    await tester.tap(find.text('Simpan saja'));
     await settle(tester);
     expect(find.textContaining('Struk tersimpan'), findsOneWidget);
 

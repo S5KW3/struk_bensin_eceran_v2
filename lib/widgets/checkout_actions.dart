@@ -36,7 +36,7 @@ class CheckoutActions extends StatelessWidget {
                 height: 44,
                 child: OutlinedButton(
                   onPressed: canPress ? onSave : null,
-                  child: const Text('Simpan', overflow: TextOverflow.ellipsis),
+                  child: const Text('Simpan saja', overflow: TextOverflow.ellipsis),
                 ),
               ),
             ),
