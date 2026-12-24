@@ -129,18 +129,26 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Future<void> _load() async {
+      debugPrint('load: start');
       final helper = _db();
       final db = await helper.database;
+      debugPrint('load: db');
       final settings = await helper.readSettings();
+      debugPrint('load: settings');
       final labels = await const UserLabelsStore().load();
+      debugPrint('load: labels');
       final last = await helper.lastReceiptNumber();
+      debugPrint('load: last');
       final resetSettings = await _resetStore.load();
+      debugPrint('load: reset');
       final nextReceiptNo = await _resolveNextReceiptNumber(
         last,
         resetSettings,
       );
       final products = await ProductRepository(db).getActiveProducts();
-            final receipts = await helper.fetchReceipts();
+      debugPrint('load: products');
+      final receipts = await helper.fetchReceipts();
+      debugPrint('load: receipts');
     if (!mounted) return;
 
     setState(() {
@@ -153,6 +161,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
       _now = DateTime.now();
       _ready = true;
     });
+      debugPrint('load: ready');
 
     if (_useCurrentTime) _startTicker();
   }
