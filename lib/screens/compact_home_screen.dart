@@ -611,6 +611,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
 
   Widget _totalCard(int total) {
     return Container(
+      key: const Key('total-belanja'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -643,6 +644,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         _paymentStatus == PaymentStatus.paid ? _cashReceivedValue : null;
 
     return Column(
+      key: const Key('payment-card'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
@@ -1087,6 +1089,7 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
+              key: const Key('add-to-cart'),
               onPressed: _canAdd ? _add : null,
               icon: const Icon(Icons.add),
               label: const Text('+ Tambah ke Keranjang'),

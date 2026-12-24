@@ -25,6 +25,7 @@ class CheckoutActions extends StatelessWidget {
               child: SizedBox(
                 height: 44,
                 child: OutlinedButton(
+                  key: const Key('preview'),
                   onPressed: canPress ? onPreview : null,
                   child: const Text('Preview', overflow: TextOverflow.ellipsis),
                 ),
@@ -35,6 +36,7 @@ class CheckoutActions extends StatelessWidget {
               child: SizedBox(
                 height: 44,
                 child: OutlinedButton(
+                  key: const Key('save-only'),
                   onPressed: canPress ? onSave : null,
                   child: const Text('Simpan saja', overflow: TextOverflow.ellipsis),
                 ),
@@ -45,6 +47,7 @@ class CheckoutActions extends StatelessWidget {
               child: SizedBox(
                 height: 44,
                 child: FilledButton(
+                  key: const Key('print'),
                   onPressed: canPress ? onPrint : null,
                   child: busy
                       ? const SizedBox(
