@@ -383,7 +383,8 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
           storeAddress: receipt.storeAddress,
           storePhone: receipt.storePhone,
         );
-        final db = _dbInstance ?? await _db().database;
+        final helper = _db();
+        final db = _dbInstance ?? await helper.database;
         _dbInstance = db;
 
         setState(() => _saving = true);
