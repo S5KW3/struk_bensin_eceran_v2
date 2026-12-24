@@ -394,7 +394,9 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         setState(() => _saving = true);
 
         try {
-          await helper.writeSettings(settings);
+          if (widget.saveOverride == null) {
+            await helper.writeSettings(settings);
+          }
       final receiptId = widget.saveOverride != null
           ? await widget.saveOverride!(_checkoutForm(), _cart)
           : await saveCheckout(
