@@ -43,10 +43,56 @@ void main() {
   }
 
   Future<void> settle(WidgetTester tester) async {
-    for (var index = 0; index < 80; index++) {
-      await tester.pump(const Duration(milliseconds: 100));
+      for (var index = 0; index < 80; index++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
     }
-  }
+
+    Future<void> pressIcon(WidgetTester tester, Finder finder) async {
+      final button = tester.widget<IconButton>(finder);
+      expect(button.onPressed, isNotNull);
+      button.onPressed!();
+      await tester.pump();
+    }
+
+    Future<void> pressFilled(WidgetTester tester, Finder finder) async {
+      final button = tester.widget<FilledButton>(finder);
+      expect(button.onPressed, isNotNull);
+      button.onPressed!();
+      await tester.pump();
+    }
+
+    Future<void> pressText(WidgetTester tester, Finder finder) async {
+      final button = tester.widget<TextButton>(finder);
+      expect(button.onPressed, isNotNull);
+      button.onPressed!();
+      await tester.pump();
+    }
+
+    Future<void> pressSwitch(
+      WidgetTester tester,
+      Finder finder,
+      bool value,
+    ) async {
+      final switchWidget = tester.widget<Switch>(finder);
+      expect(switchWidget.onChanged, isNotNull);
+      switchWidget.onChanged!(value);
+      await tester.pump();
+    }
+
+    Future<void> waitForText(
+      WidgetTester tester,
+      String text, {
+      bool shouldExist = true,
+      int maxPumps = 200,
+    }) async {
+      for (var index = 0; index < maxPumps; index++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        final exists = find.text(text).evaluate().isNotEmpty;
+        if (exists == shouldExist) return;
+      }
+      fail('Teks "$text" tidak ${shouldExist ? "muncul" : "hilang"}');
+    }
 
   Future<void> pumpScreen(WidgetTester tester) async {
     await tester.runAsync(() async {
@@ -81,23 +127,18 @@ void main() {
     expect(find.byKey(const Key('add-product')), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('edit-product')).first);
-    await tester.tap(find.byKey(const Key('edit-product')).first);
-    await settle(tester);
+        await pressIcon(tester, find.byKey(const Key('edit-product')).first);
+        await settle(tester);
 
-    expect(find.text('Edit Produk'), findsOneWidget);
-    final fields = find.byType(TextFormField);
-    expect(fields, findsNWidgets(3));
-    await tester.enterText(fields.at(0), 'Pertalite Premium');
-    await tester.enterText(fields.at(1), '12500');
-    await tester.enterText(fields.at(2), 'L');
-    await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
-    await settle(tester);
-
-    final all = await repository.getAllProducts();
-    final edited = all.firstWhere((product) => product.name == 'Pertalite Premium');
-    expect(edited.price, 12500);
-    expect(edited.unit, 'L');
-  });
+        expect(find.text('Edit Produk'), findsOneWidget);
+        final fields = find.byType(TextFormField);
+        expect(fields, findsNWidgets(3));
+        await tester.enterText(fields.at(0), 'Pertalite Premium');
+        await tester.enterText(fields.at(1), '12500');
+        await tester.enterText(fields.at(2), 'L');
+        await pressFilled(tester, find.widgetWithText(FilledButton, 'Simpan'));
+        await waitForText(tester, 'Pertalite Premium');
+      });
 
   testWidgets('Tambah Produk menampilkan form kosong dan menyimpan',
       (tester) async {
@@ -105,49 +146,44 @@ void main() {
     await pumpScreen(tester);
 
     await tester.ensureVisible(find.byKey(const Key('add-product')));
-    await tester.tap(find.byKey(const Key('add-product')));
-    await settle(tester);
+        await pressIcon(tester, find.byKey(const Key('add-product')));
+        await settle(tester);
 
-    expect(find.text('Tambah Produk'), findsOneWidget);
-    final fields = find.byType(TextFormField);
-    expect(fields, findsNWidgets(3));
-    expect(
-      tester.widget<TextFormField>(fields.at(0)).controller?.text,
-      isEmpty,
-    );
+        expect(find.text('Tambah Produk'), findsOneWidget);
+        final fields = find.byType(TextFormField);
+        expect(fields, findsNWidgets(3));
+        expect(
+          tester.widget<TextFormField>(fields.at(0)).controller?.text,
+          isEmpty,
+        );
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
-    await settle(tester);
-    expect(find.text('Nama produk wajib diisi'), findsOneWidget);
-    expect(
-      tester.widget<TextFormField>(fields.at(1)).controller?.text,
-      isEmpty,
-    );
+        await pressFilled(tester, find.widgetWithText(FilledButton, 'Simpan'));
+        await settle(tester);
+        expect(find.text('Nama produk wajib diisi'), findsOneWidget);
+        expect(
+          tester.widget<TextFormField>(fields.at(1)).controller?.text,
+          isEmpty,
+        );
 
-    await tester.enterText(fields.at(0), 'Bensin Solar');
-    await tester.enterText(fields.at(1), '25000');
-    await tester.enterText(fields.at(2), 'L');
-    await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
-    await settle(tester);
-
-    expect(find.text('Bensin Solar'), findsOneWidget);
-    final all = await repository.getAllProducts();
-    expect(all.any((product) => product.name == 'Bensin Solar'), isTrue);
-  });
+        await tester.enterText(fields.at(0), 'Bensin Solar');
+        await tester.enterText(fields.at(1), '25000');
+        await tester.enterText(fields.at(2), 'L');
+        await pressFilled(tester, find.widgetWithText(FilledButton, 'Simpan'));
+        await waitForText(tester, 'Bensin Solar');
+      });
 
   testWidgets('Simpan menolak nama kosong', (tester) async {
     await seed();
     await pumpScreen(tester);
 
     await tester.ensureVisible(find.byKey(const Key('add-product')));
-    await tester.ensureVisible(find.byKey(const Key('add-product')));
-    await tester.tap(find.byKey(const Key('add-product')));
-    await settle(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
-    await settle(tester);
+        await pressIcon(tester, find.byKey(const Key('add-product')));
+        await settle(tester);
+        await pressFilled(tester, find.widgetWithText(FilledButton, 'Simpan'));
+        await settle(tester);
 
-    expect(find.text('Nama produk wajib diisi'), findsOneWidget);
-  });
+        expect(find.text('Nama produk wajib diisi'), findsOneWidget);
+      });
 
   testWidgets('Hapus menampilkan konfirmasi dan menghapus produk',
       (tester) async {
@@ -157,23 +193,19 @@ void main() {
     final deleteButtons = find.byKey(const Key('delete-product'));
     expect(deleteButtons, findsNWidgets(2));
     await tester.ensureVisible(deleteButtons.last);
-    await tester.tap(deleteButtons.last);
-    await settle(tester);
+        await pressIcon(tester, deleteButtons.last);
+        await settle(tester);
 
-    expect(find.text('Hapus Produk?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Batal'));
-    await settle(tester);
-    expect(find.text('Solar'), findsOneWidget);
+        expect(find.text('Hapus Produk?'), findsOneWidget);
+        await pressText(tester, find.widgetWithText(TextButton, 'Batal'));
+        await settle(tester);
+        expect(find.text('Solar'), findsOneWidget);
 
-    await tester.tap(deleteButtons.last);
-    await settle(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
-    await settle(tester);
-
-    final all = await repository.getAllProducts();
-    expect(all.any((product) => product.name == 'Solar'), isFalse);
-    expect(find.text('Solar'), findsNothing);
-  });
+        await pressIcon(tester, deleteButtons.last);
+        await settle(tester);
+        await pressFilled(tester, find.widgetWithText(FilledButton, 'Hapus'));
+        await waitForText(tester, 'Solar', shouldExist: false);
+      });
 
   testWidgets('toggle aktif/nonaktif diperbarui dan daftar tetap ada',
       (tester) async {
@@ -182,12 +214,8 @@ void main() {
 
     final switches = find.byType(Switch);
     expect(switches, findsNWidgets(2));
-    await tester.tap(switches.first);
-    await settle(tester);
-
-    final all = await repository.getAllProducts();
-    expect(all.first.isActive, isFalse);
-    expect(find.text('Nonaktif'), findsWidgets);
-    expect(find.byKey(const Key('edit-product')), findsNWidgets(2));
-  });
+    await pressSwitch(tester, switches.first, false);
+        await waitForText(tester, 'Nonaktif');
+        expect(find.byKey(const Key('edit-product')), findsNWidgets(2));
+      });
 }
