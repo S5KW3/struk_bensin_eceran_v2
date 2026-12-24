@@ -55,6 +55,12 @@ void main() {
         home: CompactHomeScreen(helper: DatabaseHelper.forTesting(db)),
       ),
     );
+    // I/O SQLite FFI butuh event loop nyata; pump saja tidak selalu
+    // memunculkan data, sehingga screen tetap memutar indikator.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
+    await tester.pump();
     for (var index = 0; index < 300; index++) {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.text('Struk Bensin Eceran').evaluate().isNotEmpty) return;
