@@ -174,7 +174,7 @@ void main() {
                 expect(saveButton.onPressed, isNotNull);
 
                 await tester.tap(find.byKey(const Key('save-only')));
-            await settle(tester);
+            await tester.pump(const Duration(seconds: 1));
     expect(find.textContaining('Struk tersimpan'), findsOneWidget);
 
     final rows = await db.query('receipts', orderBy: 'id DESC', limit: 1);
