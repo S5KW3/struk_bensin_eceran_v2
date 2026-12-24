@@ -50,16 +50,17 @@ void main() {
   }
 
   Future<void> pumpScreen(WidgetTester tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: CompactHomeScreen(helper: DatabaseHelper.forTesting(db)),
-      ),
-    );
-    // I/O SQLite FFI butuh event loop nyata; pump saja tidak selalu
-    // memunculkan data, sehingga screen tetap memutar indikator.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(seconds: 2)),
-    );
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CompactHomeScreen(helper: DatabaseHelper.forTesting(db)),
+        ),
+      );
+      await Future<void>.delayed(const Duration(seconds: 2));
+      for (var index = 0; index < 100; index++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    });
     await tester.pump();
     for (var index = 0; index < 300; index++) {
       await tester.pump(const Duration(milliseconds: 100));
