@@ -439,7 +439,9 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         _paymentStatus = PaymentStatus.paid;
         _saving = false;
       });
-      await _refreshSummary();
+      if (widget.saveOverride == null) {
+        await _refreshSummary();
+      }
       _showMessage(message, error: hasError);
     } catch (error) {
       if (!mounted) return;
