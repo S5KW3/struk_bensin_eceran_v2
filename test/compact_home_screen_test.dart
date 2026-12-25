@@ -52,8 +52,9 @@ void main() {
   Future<void> pumpScreen(
     WidgetTester tester, {
     Future<int> Function(CheckoutForm form, ReceiptCart cart)? saveOverride,
+    Size screenSize = const Size(800, 5000),
   }) async {
-    tester.view.physicalSize = const Size(800, 5000);
+    tester.view.physicalSize = screenSize;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
@@ -143,6 +144,27 @@ void main() {
       greaterThanOrEqualTo(saveLabel.width + 24),
       reason: 'tombol simpan terlalu sempit',
     );
+  });
+
+  testWidgets('tombol aksi tidak terpotong di lebar sempit', (tester) async {
+    await pumpScreen(tester, screenSize: const Size(320, 5000));
+
+    final cases = <Map<String, Object>>[
+      {'key': const Key('preview'), 'label': 'Preview'},
+      {'key': const Key('save-only'), 'label': 'Simpan saja'},
+      {'key': const Key('print'), 'label': 'Cetak'},
+    ];
+    for (final testCase in cases) {
+      final button = tester.getSize(find.byKey(testCase['key'] as Key));
+      final label = tester.getSize(find.text(testCase['label'] as String));
+      expect(
+        button.width,
+        greaterThanOrEqualTo(label.width + 24),
+        reason:
+            '${testCase['label']} terpotong: tombol ${button.width}, '
+            'label ${label.width}',
+      );
+    }
   });
 
   testWidgets('menambah produk dari grid dan menghitung total', (tester) async {
@@ -263,15 +285,15 @@ void main() {
     await tester.tap(find.text('Bayar Sebagian'));
     await settle(tester);
     await tester.enterText(find.byKey(const Key('vehicle-field')), 'Budi');
-        await tester.enterText(find.byKey(const Key('amount-paid')), '4000');
-        await settle(tester);
-        await tapSave(tester);
+    await tester.enterText(find.byKey(const Key('amount-paid')), '4000');
+    await settle(tester);
+    await tapSave(tester);
 
-        expect(saved, isNotNull);
-        expect(saved!.vehicleNo, 'Budi');
-        expect(saved!.customerName, 'Budi');
-        expect(saved!.paymentStatus, 'partial');
-        expect(saved!.amountPaid, 4000);
+    expect(saved, isNotNull);
+    expect(saved!.vehicleNo, 'Budi');
+    expect(saved!.customerName, 'Budi');
+    expect(saved!.paymentStatus, 'partial');
+    expect(saved!.amountPaid, 4000);
   });
 
   testWidgets('bayar nanti dengan Inah menyimpan kedua field', (tester) async {
@@ -296,6 +318,6 @@ void main() {
     expect(saved!.vehicleNo, 'Inah');
     expect(saved!.customerName, 'Inah');
     expect(saved!.paymentStatus, 'unpaid');
-        expect(saved!.amountPaid, isNull);
+    expect(saved!.amountPaid, isNull);
   });
 }
