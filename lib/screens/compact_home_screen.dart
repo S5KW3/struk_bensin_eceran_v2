@@ -1,0 +1,1177 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:flutter/services.dart';
+
+import '../data/database_helper.dart';
+import '../models/app_settings.dart';
+import '../models/cart.dart';
+import '../models/product.dart';
+import '../models/receipt.dart';
+import '../models/payment_status.dart';
+import '../models/receipt_reset_settings.dart';
+import '../models/user_labels.dart';
+import '../services/checkout_submission.dart';
+import '../services/product_repository.dart';
+import '../services/receipt_builder.dart';
+import '../services/receipt_template_resolver.dart';
+import '../services/thermal_printer.dart';
+import '../services/user_labels_store.dart';
+import '../services/receipt_number_reset_store.dart';
+import '../utils/format.dart';
+import '../utils/receipt_no.dart';
+import '../utils/today_summary.dart';
+import '../widgets/cart_view.dart';
+import '../widgets/checkout_actions.dart';
+import '../widgets/today_summary_cards.dart';
+import 'history_screen.dart';
+import 'preview_screen.dart';
+import 'settings_hub_screen.dart';
+import 'store_settings_screen.dart';
+
+/// Beranda compact ala prototipe: pilih produk, isi volume/total, keranjang,
+/// pembayaran, lalu preview/simpan/cetak. Header toko dan form lama dipindah
+/// ke layar Toko; grade sudah diwakili grid produk.
+class CompactHomeScreen extends StatefulWidget {
+  const CompactHomeScreen({super.key, this.helper, this.saveOverride});
+
+  final DatabaseHelper? helper;
+
+  /// Override untuk widget test: simulasi penyimpanan tanpa DB nyata.
+  /// Production memakai [saveCheckout] saat nilainya null.
+  final Future<int> Function(CheckoutForm form, ReceiptCart cart)? saveOverride;
+
+  @override
+  State<CompactHomeScreen> createState() => _CompactHomeScreenState();
+}
+
+class _CompactHomeScreenState extends State<CompactHomeScreen> {
+  DatabaseHelper _db() => widget.helper ?? DatabaseHelper.instance;
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  Database? _dbInstance;
+
+  final TextEditingController _receiptNoController = TextEditingController();
+  final TextEditingController _pumpController = TextEditingController(text: '01');
+  final TextEditingController _vehicleController = TextEditingController();
+    final TextEditingController _operatorController = TextEditingController();
+  final TextEditingController _amountPaidController = TextEditingController();
+  final TextEditingController _cashReceivedController = TextEditingController();
+  PaymentStatus _paymentStatus = PaymentStatus.paid;
+
+  AppSettings _settings = const AppSettings();
+  UserLabels _labels = const UserLabels();
+  DateTime _now = DateTime.now();
+  DateTime _selectedDateTime = DateTime.now();
+  String _lastReceiptNo = '000000';
+  ReceiptResetSettings _receiptResetSettings = ReceiptResetSettings.defaults;
+  final ReceiptNumberResetStore _resetStore = const ReceiptNumberResetStore();
+  bool _ready = false;
+  bool _saving = false;
+  bool _useCurrentTime = true;
+  List<Product> _products = const <Product>[];
+  TodaySummary _todaySummary = const TodaySummary(
+    salesTotal: 0,
+    transactionCount: 0,
+    totalDebt: 0,
+  );
+  final ReceiptCart _cart = ReceiptCart();
+  int _cartFormResetKey = 0;
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _receiptNoController.dispose();
+    _pumpController.dispose();
+    _vehicleController.dispose();
+        _operatorController.dispose();
+        _amountPaidController.dispose();
+    _cashReceivedController.dispose();
+    super.dispose();
+  }
+
+  String _nextReceiptNumberForForm() {
+    final result = nextReceiptNumberFor(
+      lastReceiptNo: _lastReceiptNo,
+      settings: _receiptResetSettings,
+      now: _now,
+    );
+    if (result.reset) {
+      _receiptResetSettings = result.settings;
+      _lastReceiptNo = previousReceiptNumber(result.settings.startNumber);
+    }
+    return result.number;
+  }
+
+  Future<String> _resolveNextReceiptNumber(
+    String last,
+    ReceiptResetSettings settings,
+  ) async {
+    final db = _db();
+    final result = nextReceiptNumberFor(
+      lastReceiptNo: last,
+      settings: settings,
+      now: DateTime.now(),
+    );
+    if (result.reset) {
+      _receiptResetSettings = result.settings;
+      _lastReceiptNo = previousReceiptNumber(result.settings.startNumber);
+      await _resetStore.save(result.settings);
+      await db.setLastReceiptNumber(_lastReceiptNo);
+    } else {
+      _receiptResetSettings = settings;
+      _lastReceiptNo = last;
+    }
+    return result.number;
+  }
+
+  Future<void> _load() async {
+      debugPrint('load: start');
+      final helper = _db();
+      final db = await helper.database;
+      _dbInstance = db;
+      debugPrint('load: db');
+      final settings = await helper.readSettings();
+      debugPrint('load: settings');
+      final labels = await const UserLabelsStore().load();
+      debugPrint('load: labels');
+      final last = await helper.lastReceiptNumber();
+      debugPrint('load: last');
+      final resetSettings = await _resetStore.load();
+      debugPrint('load: reset');
+      final nextReceiptNo = await _resolveNextReceiptNumber(
+        last,
+        resetSettings,
+      );
+      final products = await ProductRepository(db).getActiveProducts();
+      debugPrint('load: products');
+      final receipts = await helper.fetchReceipts();
+      debugPrint('load: receipts');
+    if (!mounted) return;
+
+    setState(() {
+      _settings = settings;
+      _labels = labels;
+      _receiptNoController.text = nextReceiptNo;
+      _products = products;
+      _todaySummary = computeTodaySummary(receipts, DateTime.now());
+      _selectedDateTime = DateTime.now();
+      _now = DateTime.now();
+      _ready = true;
+    });
+      debugPrint('load: ready');
+
+    if (_useCurrentTime) _startTicker();
+  }
+
+  Future<void> _refreshFromSettings() async {
+    final db = _db();
+    final settings = await db.readSettings();
+    final labels = await const UserLabelsStore().load();
+    final last = await db.lastReceiptNumber();
+    if (!mounted) return;
+
+    final resetSettings = await _resetStore.load();
+    final nextReceiptNo = await _resolveNextReceiptNumber(
+      last,
+      resetSettings,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _settings = settings;
+      _labels = labels;
+      _receiptNoController.text = nextReceiptNo;
+    });
+  }
+
+  Future<void> _ensureReceiptReset(DateTime now) async {
+    final db = _db();
+    final result = nextReceiptNumberFor(
+      lastReceiptNo: _lastReceiptNo,
+      settings: _receiptResetSettings,
+      now: now,
+    );
+    if (!result.reset) return;
+
+    _receiptResetSettings = result.settings;
+    _lastReceiptNo = previousReceiptNumber(result.settings.startNumber);
+    await _resetStore.save(result.settings);
+    await db.setLastReceiptNumber(_lastReceiptNo);
+    _receiptNoController.text = result.number;
+  }
+
+  Future<void> _refreshSummary() async {
+    final db = _dbInstance ?? await _db().database;
+    final rows = await db.query('receipts', orderBy: 'id DESC');
+    final receipts = rows.map(Receipt.fromMap).toList();
+    if (!mounted) return;
+    setState(() => _todaySummary = computeTodaySummary(receipts, DateTime.now()));
+  }
+
+  void _startTicker() {
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || !_useCurrentTime) return;
+      setState(() => _now = DateTime.now());
+    });
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDateTime,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now().add(const Duration(days: 730)),
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      _selectedDateTime = DateTime(
+        picked.year,
+        picked.month,
+        picked.day,
+        _selectedDateTime.hour,
+        _selectedDateTime.minute,
+        _selectedDateTime.second,
+      );
+    });
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_selectedDateTime),
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      _selectedDateTime = DateTime(
+        _selectedDateTime.year,
+        _selectedDateTime.month,
+        _selectedDateTime.day,
+        picked.hour,
+        picked.minute,
+      );
+    });
+  }
+
+  void _resetForm() {
+    setState(() {
+      _receiptNoController.text = _nextReceiptNumberForForm();
+      _pumpController.text = '01';
+      _vehicleController.clear();
+            _operatorController.clear();
+            _amountPaidController.clear();
+      _cashReceivedController.clear();
+      _paymentStatus = PaymentStatus.paid;
+      _cart.clear();
+      _cartFormResetKey++;
+      _useCurrentTime = true;
+      _selectedDateTime = DateTime.now();
+      _now = DateTime.now();
+    });
+    _startTicker();
+  }
+
+  Receipt _buildReceipt() {
+    return receiptFromCheckoutForm(form: _checkoutForm(), cart: _cart);
+  }
+
+  CheckoutForm _checkoutForm() {
+      final vehicleNo = _vehicleController.text.trim();
+      return CheckoutForm(
+        receiptNo: _receiptNoController.text.trim(),
+        storeName: _settings.storeName,
+        storeAddress: _settings.storeAddress,
+        storePhone: _settings.storePhone,
+        pumpNo: _pumpController.text.trim(),
+        createdAt: _useCurrentTime ? _now : _selectedDateTime,
+        vehicleNo: vehicleNo,
+        operator: _operatorController.text.trim(),
+        customerName: _paymentStatus == PaymentStatus.paid ? '' : vehicleNo,
+        paymentStatus: _paymentStatus.value,
+        amountPaid: _paymentStatus == PaymentStatus.partial
+            ? _amountPaidValue
+            : null,
+        cashReceived: _paymentStatus == PaymentStatus.paid
+            ? _cashReceivedValue
+            : null,
+      );
+    }
+
+    int? get _amountPaidValue =>
+        int.tryParse(_amountPaidController.text.trim());
+
+    int? get _cashReceivedValue =>
+        int.tryParse(_cashReceivedController.text.trim());
+
+    String? _paymentError(int total) {
+      if (_cart.isEmpty) return null;
+      return validatePaymentValues(
+        status: _paymentStatus.value,
+        customerName: _vehicleController.text,
+        amountPaid: _amountPaidValue,
+        cashReceived: _cashReceivedValue,
+        total: total,
+      );
+    }
+
+  Future<void> _addToCart(CartItem item) async {
+    if (_saving) return;
+    setState(() {
+      _cart.add(item);
+    });
+  }
+
+  void _removeFromCart(CartItem item) {
+    setState(() => _cart.remove(item.productId));
+  }
+
+  void _clearCart() {
+    setState(() => _cart.clear());
+  }
+
+  Future<void> _preview() async {
+    if (_saving || _cart.isEmpty) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final paymentError = _paymentError(_cart.total);
+    if (paymentError != null) {
+      _showMessage(paymentError, error: true);
+      return;
+    }
+    await _ensureReceiptReset(_now);
+        final receipt = _buildReceipt();
+        final helper = _db();
+        final db = await helper.database;
+        final template = await resolveReceiptTemplate(db, receipt);
+    final items = _cart.toReceiptItems(receiptId: receipt.id ?? 0);
+    if (!mounted) return;
+
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => PreviewScreen(
+          template: template,
+          receipt: receipt,
+          items: items,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submit({required bool print}) async {
+    if (_saving || _cart.isEmpty) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final paymentError = _paymentError(_cart.total);
+    if (paymentError != null) {
+      _showMessage(paymentError, error: true);
+      return;
+    }
+    await _ensureReceiptReset(_now);
+
+    final receipt = _buildReceipt();
+        final settings = _settings.copyWith(
+          storeName: receipt.storeName,
+          storeAddress: receipt.storeAddress,
+          storePhone: receipt.storePhone,
+        );
+        final helper = _db();
+        final db = _dbInstance ?? await helper.database;
+        _dbInstance = db;
+
+        setState(() => _saving = true);
+
+        try {
+          if (widget.saveOverride == null) {
+            await helper.writeSettings(settings);
+          }
+      final receiptId = widget.saveOverride != null
+          ? await widget.saveOverride!(_checkoutForm(), _cart)
+          : await saveCheckout(
+              db: db,
+              form: _checkoutForm(),
+              cart: _cart,
+            );
+      final savedItems = _cart.toReceiptItems(receiptId: receiptId);
+
+      var message = 'Struk tersimpan.';
+      var hasError = false;
+      if (print) {
+        final template = await resolveReceiptTemplate(db, receipt);
+        final bytes = await ReceiptBuilder.build(
+          receipt,
+          db: db,
+          template: template,
+          items: savedItems,
+        );
+        final result = await ThermalPrinter.printBytes(
+          bytes,
+          settings.printerMac,
+          printerName: settings.printerName,
+        );
+        message = result.success
+            ? 'Struk tersimpan dan berhasil dicetak.'
+            : 'Struk tersimpan, tetapi cetak gagal. ${result.message}';
+        hasError = !result.success;
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _cart.clear();
+        _lastReceiptNo = receipt.receiptNo;
+        _receiptNoController.text = nextReceiptNumber(receipt.receiptNo);
+                _cartFormResetKey++;
+                _vehicleController.clear();
+                _amountPaidController.clear();
+                _cashReceivedController.clear();
+        _paymentStatus = PaymentStatus.paid;
+        _saving = false;
+      });
+      if (widget.saveOverride == null) {
+        await _refreshSummary();
+      }
+      _showMessage(message, error: hasError);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _showMessage('Gagal menyimpan transaksi: $error', error: true);
+    }
+  }
+
+  Future<void> _openHistory() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const HistoryScreen()),
+    );
+  }
+
+  Future<void> _openSettings() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const SettingsHubScreen()),
+    );
+    if (!mounted) return;
+    await _refreshFromSettings();
+    await _refreshSummary();
+  }
+
+  Future<void> _openStore() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const StoreSettingsScreen()),
+    );
+    if (!mounted) return;
+    await _refreshFromSettings();
+    await _refreshSummary();
+  }
+
+  void _showMessage(String message, {bool error = false}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: error ? Theme.of(context).colorScheme.error : null,
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    final canSubmit = !_saving &&
+        !_cart.isEmpty &&
+        _paymentError(_cart.total) == null;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Struk Bensin Eceran'),
+        actions: [
+          IconButton(
+            onPressed: _openHistory,
+            tooltip: 'Riwayat',
+            icon: const Icon(Icons.receipt_long),
+          ),
+          IconButton(
+            onPressed: _openSettings,
+            tooltip: 'Pengaturan',
+            icon: const Icon(Icons.settings),
+          ),
+        ],
+      ),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            _profileCard(),
+            const SizedBox(height: 12),
+            _summaryCard(),
+            const SizedBox(height: 12),
+            _CompactCartEntryForm(
+                          key: ValueKey(_cartFormResetKey),
+                          products: _products,
+                          onAdd: _addToCart,
+                          enabled: !_saving,
+                          resetKey: _cartFormResetKey,
+                        ),
+            const SizedBox(height: 12),
+            CartView(
+              cart: _cart,
+              onRemove: _removeFromCart,
+              onClear: _clearCart,
+              busy: _saving,
+            ),
+            const SizedBox(height: 12),
+            _totalCard(_cart.total),
+            const SizedBox(height: 12),
+            _paymentCard(_cart.total),
+            const SizedBox(height: 12),
+            CheckoutActions(
+              enabled: canSubmit,
+              busy: _saving,
+              onPreview: _preview,
+              onSave: () => _submit(print: false),
+              onPrint: () => _submit(print: true),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: _saving ? null : _resetForm,
+                  child: const Text('Reset'),
+                ),
+              ],
+            ),
+            _timeCard(),
+            const SizedBox(height: 12),
+            _metaGrid(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _profileCard() {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: _openStore,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              const Icon(Icons.store_outlined),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _settings.storeName.isEmpty ? 'Toko' : _settings.storeName,
+                      style: Theme.of(context).textTheme.titleMedium,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _settings.storeAddress.isEmpty
+                          ? 'Tap untuk mengatur toko'
+                          : _settings.storeAddress,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.edit_outlined, size: 18),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _summaryCard() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Ringkasan Hari Ini',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        TodaySummaryCards(summary: _todaySummary),
+      ],
+    );
+  }
+
+  Widget _totalCard(int total) {
+    return Container(
+      key: const Key('total-belanja'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Text(
+              'Total Belanja',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          Text(
+            formatRupiah(total),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _paymentCard(int total) {
+    final error = _paymentError(total);
+    final paid = _paymentStatus == PaymentStatus.paid
+        ? total
+        : (_amountPaidValue ?? 0);
+    final remaining = (total - paid).clamp(0, total);
+    final cashReceived =
+        _paymentStatus == PaymentStatus.paid ? _cashReceivedValue : null;
+
+    return Column(
+      key: const Key('payment-card'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Pembayaran',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        SegmentedButton<PaymentStatus>(
+          segments: const [
+            ButtonSegment(value: PaymentStatus.paid, label: Text('Lunas')),
+            ButtonSegment(
+              value: PaymentStatus.partial,
+              label: Text('Bayar Sebagian'),
+            ),
+            ButtonSegment(
+              value: PaymentStatus.unpaid,
+              label: Text('Bayar Nanti'),
+            ),
+          ],
+          selected: {_paymentStatus},
+          onSelectionChanged: _saving || _cart.isEmpty
+              ? null
+              : (values) {
+                  if (values.isEmpty) return;
+                  setState(() {
+                    _paymentStatus = values.first;
+                    if (values.first != PaymentStatus.paid) {
+                      _cashReceivedController.clear();
+                    }
+                  });
+                },
+        ),
+        const SizedBox(height: 12),
+                TextFormField(
+                  key: const Key('vehicle-field'),
+                  controller: _vehicleController,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: _labels.vehicle,
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: (_) {
+                    if (mounted) setState(() {});
+                  },
+                ),
+                const SizedBox(height: 12),
+                if (_paymentStatus == PaymentStatus.partial) ...[
+          TextFormField(
+            key: const Key('amount-paid'),
+            controller: _amountPaidController,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: const InputDecoration(
+              labelText: 'Jumlah Dibayar',
+              prefixText: 'Rp ',
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (_) {
+              if (mounted) setState(() {});
+            },
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (_paymentStatus == PaymentStatus.paid) ...[
+          TextFormField(
+            key: const Key('cash-received'),
+            controller: _cashReceivedController,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: const InputDecoration(
+              labelText: 'Uang Diterima (Rp)',
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (_) {
+              if (mounted) setState(() {});
+            },
+          ),
+          const SizedBox(height: 8),
+          if (cashReceived != null && cashReceived > total)
+            Text(
+              'Kembalian: ${formatRupiah(cashReceived - total)}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          if (cashReceived != null && cashReceived > 0 && cashReceived <= total)
+            const Text('Kembalian: Rp 0'),
+        ],
+        Text(
+          _paymentStatus == PaymentStatus.paid
+              ? 'Status: Lunas — sisa Rp 0'
+              : 'Sisa: ${formatRupiah(remaining)}',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        if (error != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            error,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _timeCard() {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: Column(
+          children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _useCurrentTime,
+              onChanged: (value) {
+                setState(() {
+                  _useCurrentTime = value;
+                  if (value) {
+                    _selectedDateTime = DateTime.now();
+                    _now = DateTime.now();
+                    _startTicker();
+                  } else {
+                    _ticker?.cancel();
+                  }
+                });
+              },
+              title: const Text('Waktu otomatis'),
+              subtitle: Text(
+                _useCurrentTime
+                    ? 'Waktu tercetak: ${_formatDateTime(_now)}'
+                    : 'Matikan untuk memilih tanggal dan jam manual.',
+              ),
+            ),
+            if (!_useCurrentTime) ...[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.calendar_today),
+                title: const Text('Tanggal'),
+                subtitle: Text(_formatDate(_selectedDateTime)),
+                trailing: TextButton(
+                  onPressed: _pickDate,
+                  child: const Text('Pilih'),
+                ),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.access_time),
+                title: const Text('Jam'),
+                subtitle: Text(_formatTime(_selectedDateTime)),
+                trailing: TextButton(
+                  onPressed: _pickTime,
+                  child: const Text('Pilih'),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _metaGrid() {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  key: const Key('meta-receipt-no'),
+                  controller: _receiptNoController,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Nomor Resi',
+                    hintText: 'Otomatis nomor urut; bisa diubah manual',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Nomor resi wajib diisi';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextFormField(
+                  key: const Key('meta-pump'),
+                  controller: _pumpController,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: _labels.pump,
+                    border: const OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Pump wajib diisi';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            key: const Key('meta-operator'),
+            controller: _operatorController,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: _labels.operator,
+              hintText: 'Kosongkan bila tidak ada',
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ],
+      );
+    }
+
+  String _formatDateTime(DateTime value) {
+    return '${_two(value.day)}/${_two(value.month)}/${value.year} '
+        '${_two(value.hour)}:${_two(value.minute)}:${_two(value.second)}';
+  }
+
+  String _formatDate(DateTime value) {
+    return '${_two(value.day)}/${_two(value.month)}/${value.year}';
+  }
+
+  String _formatTime(DateTime value) {
+    return '${_two(value.hour)}:${_two(value.minute)}';
+  }
+
+  String _two(int value) => value.toString().padLeft(2, '0');
+}
+
+class _CompactCartEntryForm extends StatefulWidget {
+  const _CompactCartEntryForm({
+    super.key,
+    required this.products,
+    required this.onAdd,
+    required this.enabled,
+    required this.resetKey,
+  });
+
+  final List<Product> products;
+  final ValueChanged<CartItem> onAdd;
+  final bool enabled;
+  final int resetKey;
+
+  @override
+  State<_CompactCartEntryForm> createState() => _CompactCartEntryFormState();
+}
+
+class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
+  final TextEditingController _volumeController = TextEditingController();
+  final TextEditingController _totalController = TextEditingController();
+  Product? _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.products.isNotEmpty) {
+      _selected = widget.products.first;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _CompactCartEntryForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_selected == null && widget.products.isNotEmpty) {
+      _selected = widget.products.first;
+    }
+    if (widget.resetKey != oldWidget.resetKey) {
+      _volumeController.clear();
+      _totalController.clear();
+      if (widget.products.isNotEmpty) {
+        _selected = widget.products.first;
+      } else {
+        _selected = null;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _volumeController.dispose();
+    _totalController.dispose();
+    super.dispose();
+  }
+
+  double? get _volumeValue => _parseVolume(_volumeController.text);
+
+  int? get _totalValue => int.tryParse(_totalController.text.trim());
+
+  Product? get _currentProduct {
+    if (_selected != null) return _selected;
+    return widget.products.isEmpty ? null : widget.products.first;
+  }
+
+  bool get _canAdd {
+    final volume = _volumeValue;
+    final total = _totalValue;
+    return widget.enabled &&
+        _currentProduct != null &&
+        ((volume != null && volume > 0) || (total != null && total > 0));
+  }
+
+  static double? _parseVolume(String value) {
+    final normalized = value.trim().replaceAll(',', '.');
+    if (normalized.isEmpty) return null;
+    if (normalized.contains('.')) {
+      final parts = normalized.split('.');
+      if (parts.length > 2) return null;
+    }
+    return double.tryParse(normalized);
+  }
+
+  void _select(Product product) {
+    setState(() {
+      _selected = product;
+      _volumeController.clear();
+      _totalController.clear();
+    });
+  }
+
+  void _add() {
+    if (!_canAdd) return;
+    final product = _currentProduct;
+    if (product == null) return;
+
+    final volume = _volumeValue;
+    final total = _totalValue;
+    final unitPrice = product.price;
+    double quantity;
+    int subtotal;
+
+    if (volume != null && volume > 0 && total != null && total > 0) {
+      quantity = volume;
+      subtotal = total;
+    } else if (total != null && total > 0) {
+      quantity = total / unitPrice;
+      subtotal = total;
+    } else if (volume != null && volume > 0) {
+      quantity = volume;
+      subtotal = (volume * unitPrice).round();
+    } else {
+      return;
+    }
+
+    if (quantity <= 0 || subtotal <= 0) return;
+
+    widget.onAdd(
+      CartItem(
+        productId: product.id!,
+        productName: product.name,
+        unit: product.unit,
+        unitPrice: unitPrice,
+        quantity: quantity,
+        subtotal: subtotal,
+      ),
+    );
+    setState(() {
+      _volumeController.clear();
+      _totalController.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Pilih produk',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        if (widget.products.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              'Belum ada produk aktif. Tambah produk di Pengaturan → Produk.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          )
+        else
+          GridView.count(
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 6,
+            crossAxisSpacing: 6,
+            childAspectRatio: 1.05,
+            children: [
+              for (final product in widget.products)
+                _ProductCard(
+                  product: product,
+                  selected: _selected?.id == product.id,
+                  enabled: widget.enabled,
+                  onTap: () => _select(product),
+                ),
+            ],
+          ),
+        if (_selected != null) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  key: const Key('cart-volume'),
+                  controller: _volumeController,
+                  onChanged: (_) {
+                    if (mounted) setState(() {});
+                  },
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: false,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: 'Volume',
+                    suffixText: _selected?.unit,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextFormField(
+                  key: const Key('cart-total'),
+                  controller: _totalController,
+                  onChanged: (_) {
+                    if (mounted) setState(() {});
+                  },
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'Total bayar',
+                    prefixText: 'Rp ',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Isi volume atau total (salah satu cukup). '
+            'Jika keduanya diisi, total dipakai sebagai nominal.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const Key('add-to-cart'),
+              onPressed: _canAdd ? _add : null,
+              icon: const Icon(Icons.add),
+              label: const Text('+ Tambah ke Keranjang'),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ProductCard extends StatelessWidget {
+  const _ProductCard({
+    required this.product,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final Product product;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      color: selected ? scheme.primaryContainer : null,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: enabled ? onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                              product.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              formatRupiah(product.price),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

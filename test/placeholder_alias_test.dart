@@ -19,6 +19,14 @@ void main() {
       expect(value, 'AMRAN');
     });
 
+    test('{{customer}} memakai vehicle meski customerName ada', () {
+      final value = PlaceholderFormatter.resolve(
+        key: 'customer',
+        data: {'customerName': 'Budi', 'vehicle': 'BB 1111 YY'},
+      );
+      expect(value, 'BB 1111 YY');
+    });
+
     test('{{customer}} menunjuk ke {{vehicle}}', () {
       final value = PlaceholderFormatter.resolve(
         key: 'customer',

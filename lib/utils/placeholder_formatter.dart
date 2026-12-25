@@ -10,8 +10,8 @@ class PlaceholderFormatter {
   static const Map<String, String> _aliases = {
       'table': 'pump',
       'cashier': 'operator',
-      'customer': 'customerName',
-    };
+            'customer': 'vehicle',
+          };
 
     static String? resolve({
       required String key,
@@ -22,10 +22,8 @@ class PlaceholderFormatter {
       final effectiveKey = _aliases[key.trim()] ?? key.trim();
 
       if (effectiveKey == 'customerName') {
-        final customer = data['customerName'];
-        if (customer != null && customer.trim().isNotEmpty) return customer;
-        return data['vehicle'];
-      }
+              return data['customerName'];
+            }
 
       if (effectiveKey == 'paymentStatus') {
         return _paymentLabel(data[key]);
