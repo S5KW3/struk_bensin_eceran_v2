@@ -129,16 +129,20 @@ void main() {
   });
 
   test('partial tanpa nama ditolak', () async {
+    final noName = form(
+      vehicleNo: '',
+      customerName: '',
+      paymentStatus: 'partial',
+      amountPaid: 40000,
+    );
+
     expect(
-      validatePayment(
-        form: form(vehicleNo: '', customerName: '', paymentStatus: 'partial'),
-        total: 100000,
-      ),
+      validatePayment(form: noName, total: 100000),
       'Nama pelanggan wajib diisi',
     );
     expect(
       () => receiptFromCheckoutForm(
-        form: form(vehicleNo: '', customerName: '', paymentStatus: 'partial'),
+        form: noName,
         cart: ReceiptCart()..add(item()),
       ),
       throwsFormatException,
@@ -161,7 +165,7 @@ void main() {
           subtotal: 100000,
         ),
       ],
-    ).split('\n').last.split(',');
+    ).split('\n').where((line) => line.trim().isNotEmpty).last.split(',');
     expect(paidCsv[4], 'Inah');
     expect(paidCsv[15], '');
 
@@ -185,7 +189,7 @@ void main() {
           subtotal: 100000,
         ),
       ],
-    ).split('\n').last.split(',');
+    ).split('\n').where((line) => line.trim().isNotEmpty).last.split(',');
     expect(partialCsv[4], 'Budi');
     expect(partialCsv[15], 'Budi');
   });

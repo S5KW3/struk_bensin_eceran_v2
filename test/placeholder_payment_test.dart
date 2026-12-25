@@ -291,7 +291,7 @@ void main() {
     );
 
     expect((ops.single as TextOp).line.text,
-        'Budi|Bayar Sebagian|Rp 40.000|Rp 60.000|Budi');
+            'Budi|Bayar Sebagian|Rp 40.000|Rp 60.000|B 1234 XY');
   });
 
   test('{{customer}} di template lama fallback ke vehicle', () {

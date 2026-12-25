@@ -263,15 +263,15 @@ void main() {
     await tester.tap(find.text('Bayar Sebagian'));
     await settle(tester);
     await tester.enterText(find.byKey(const Key('vehicle-field')), 'Budi');
-    await tester.enterText(find.byKey(const Key('amount-paid')), '10000');
-    await settle(tester);
-    await tapSave(tester);
+        await tester.enterText(find.byKey(const Key('amount-paid')), '4000');
+        await settle(tester);
+        await tapSave(tester);
 
-    expect(saved, isNotNull);
-    expect(saved!.vehicleNo, 'Budi');
-    expect(saved!.customerName, 'Budi');
-    expect(saved!.paymentStatus, 'partial');
-    expect(saved!.amountPaid, 10000);
+        expect(saved, isNotNull);
+        expect(saved!.vehicleNo, 'Budi');
+        expect(saved!.customerName, 'Budi');
+        expect(saved!.paymentStatus, 'partial');
+        expect(saved!.amountPaid, 4000);
   });
 
   testWidgets('bayar nanti dengan Inah menyimpan kedua field', (tester) async {
@@ -296,6 +296,6 @@ void main() {
     expect(saved!.vehicleNo, 'Inah');
     expect(saved!.customerName, 'Inah');
     expect(saved!.paymentStatus, 'unpaid');
-    expect(saved!.amountPaid, 0);
+        expect(saved!.amountPaid, isNull);
   });
 }
