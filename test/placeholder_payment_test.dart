@@ -17,15 +17,32 @@ void main() {
       );
     });
 
-    test('{{customer}} memakai customerName bila tersedia', () {
-      expect(
-        PlaceholderFormatter.resolve(
-          key: 'customer',
-          data: {'customerName': 'Budi', 'vehicle': 'B 1234 XY'},
-        ),
-        'Budi',
-      );
-    });
+    test('{{customer}} memakai vehicle, bukan customerName', () {
+          expect(
+            PlaceholderFormatter.resolve(
+              key: 'customer',
+              data: {'customerName': 'Budi', 'vehicle': 'B 1234 XY'},
+            ),
+            'B 1234 XY',
+          );
+        });
+
+        test('{{customerName}} tidak fallback ke vehicle', () {
+          expect(
+            PlaceholderFormatter.resolve(
+              key: 'customerName',
+              data: {'customerName': '', 'vehicle': 'B 1234 XY'},
+            ),
+            '',
+          );
+          expect(
+            PlaceholderFormatter.resolve(
+              key: 'customerName',
+              data: {'vehicle': 'B 1234 XY'},
+            ),
+            isNull,
+          );
+        });
 
     test('{{customer}} fallback ke vehicle untuk template lama', () {
       expect(
@@ -34,6 +51,78 @@ void main() {
           data: {'vehicle': 'B 1234 XY'},
         ),
         'B 1234 XY',
+      );
+    });
+
+    test('placeholder customer/vehicle/customerName sesuai status', () {
+      final paid = Receipt(
+        receiptNo: '000001',
+        storeName: 'Toko Test',
+        storeAddress: 'Jl. Test 1',
+        storePhone: '081234567890',
+        createdAt: DateTime(2026, 12, 20, 10, 0),
+        pumpNo: '01',
+        grade: 'PERTALITE',
+        volume: 2,
+        unitPrice: 50000,
+        amount: 100000,
+        vehicleNo: 'Inah',
+        customerName: '',
+        paymentStatus: 'paid',
+        amountPaid: 100000,
+        amountDue: 0,
+      );
+      final paidData = receiptData(paid);
+      expect(
+        PlaceholderFormatter.resolve(key: 'vehicle', data: paidData),
+        'Inah',
+      );
+      expect(
+        PlaceholderFormatter.resolve(key: 'customer', data: paidData),
+        'Inah',
+      );
+      expect(
+        PlaceholderFormatter.resolve(key: 'customerName', data: paidData),
+        '',
+      );
+      expect(
+        PlaceholderFormatter.resolve(key: 'paymentNote', data: paidData),
+        '',
+      );
+
+      final partial = Receipt(
+        receiptNo: '000002',
+        storeName: 'Toko Test',
+        storeAddress: 'Jl. Test 1',
+        storePhone: '081234567890',
+        createdAt: DateTime(2026, 12, 20, 11, 0),
+        pumpNo: '01',
+        grade: 'PERTALITE',
+        volume: 2,
+        unitPrice: 50000,
+        amount: 100000,
+        vehicleNo: 'Budi',
+        customerName: 'Budi',
+        paymentStatus: 'partial',
+        amountPaid: 40000,
+        amountDue: 60000,
+      );
+      final partialData = receiptData(partial);
+      expect(
+        PlaceholderFormatter.resolve(key: 'vehicle', data: partialData),
+        'Budi',
+      );
+      expect(
+        PlaceholderFormatter.resolve(key: 'customer', data: partialData),
+        'Budi',
+      );
+      expect(
+        PlaceholderFormatter.resolve(key: 'customerName', data: partialData),
+        'Budi',
+      );
+      expect(
+        PlaceholderFormatter.resolve(key: 'paymentNote', data: partialData),
+        'Pelanggan: Budi, Sisa: Rp 60.000',
       );
     });
 

@@ -54,8 +54,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   final TextEditingController _receiptNoController = TextEditingController();
   final TextEditingController _pumpController = TextEditingController(text: '01');
   final TextEditingController _vehicleController = TextEditingController();
-  final TextEditingController _operatorController = TextEditingController();
-  final TextEditingController _customerNameController = TextEditingController();
+    final TextEditingController _operatorController = TextEditingController();
   final TextEditingController _amountPaidController = TextEditingController();
   final TextEditingController _cashReceivedController = TextEditingController();
   PaymentStatus _paymentStatus = PaymentStatus.paid;
@@ -92,9 +91,8 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
     _receiptNoController.dispose();
     _pumpController.dispose();
     _vehicleController.dispose();
-    _operatorController.dispose();
-    _customerNameController.dispose();
-    _amountPaidController.dispose();
+        _operatorController.dispose();
+        _amountPaidController.dispose();
     _cashReceivedController.dispose();
     super.dispose();
   }
@@ -270,9 +268,8 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
       _receiptNoController.text = _nextReceiptNumberForForm();
       _pumpController.text = '01';
       _vehicleController.clear();
-      _operatorController.clear();
-      _customerNameController.clear();
-      _amountPaidController.clear();
+            _operatorController.clear();
+            _amountPaidController.clear();
       _cashReceivedController.clear();
       _paymentStatus = PaymentStatus.paid;
       _cart.clear();
@@ -289,44 +286,43 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   CheckoutForm _checkoutForm() {
-    return CheckoutForm(
-      receiptNo: _receiptNoController.text.trim(),
-      storeName: _settings.storeName,
-      storeAddress: _settings.storeAddress,
-      storePhone: _settings.storePhone,
-      pumpNo: _pumpController.text.trim(),
-      createdAt: _useCurrentTime ? _now : _selectedDateTime,
-      vehicleNo: _vehicleController.text.trim(),
-      operator: _operatorController.text.trim(),
-      customerName: _paymentStatus == PaymentStatus.paid
-          ? null
-          : _customerNameController.text.trim(),
-      paymentStatus: _paymentStatus.value,
-      amountPaid: _paymentStatus == PaymentStatus.partial
-          ? _amountPaidValue
-          : null,
-      cashReceived: _paymentStatus == PaymentStatus.paid
-          ? _cashReceivedValue
-          : null,
-    );
-  }
+      final vehicleNo = _vehicleController.text.trim();
+      return CheckoutForm(
+        receiptNo: _receiptNoController.text.trim(),
+        storeName: _settings.storeName,
+        storeAddress: _settings.storeAddress,
+        storePhone: _settings.storePhone,
+        pumpNo: _pumpController.text.trim(),
+        createdAt: _useCurrentTime ? _now : _selectedDateTime,
+        vehicleNo: vehicleNo,
+        operator: _operatorController.text.trim(),
+        customerName: _paymentStatus == PaymentStatus.paid ? '' : vehicleNo,
+        paymentStatus: _paymentStatus.value,
+        amountPaid: _paymentStatus == PaymentStatus.partial
+            ? _amountPaidValue
+            : null,
+        cashReceived: _paymentStatus == PaymentStatus.paid
+            ? _cashReceivedValue
+            : null,
+      );
+    }
 
-  int? get _amountPaidValue =>
-      int.tryParse(_amountPaidController.text.trim());
+    int? get _amountPaidValue =>
+        int.tryParse(_amountPaidController.text.trim());
 
-  int? get _cashReceivedValue =>
-      int.tryParse(_cashReceivedController.text.trim());
+    int? get _cashReceivedValue =>
+        int.tryParse(_cashReceivedController.text.trim());
 
-  String? _paymentError(int total) {
-    if (_cart.isEmpty) return null;
-    return validatePaymentValues(
-      status: _paymentStatus.value,
-      customerName: _customerNameController.text,
-      amountPaid: _amountPaidValue,
-      cashReceived: _cashReceivedValue,
-      total: total,
-    );
-  }
+    String? _paymentError(int total) {
+      if (_cart.isEmpty) return null;
+      return validatePaymentValues(
+        status: _paymentStatus.value,
+        customerName: _vehicleController.text,
+        amountPaid: _amountPaidValue,
+        cashReceived: _cashReceivedValue,
+        total: total,
+      );
+    }
 
   Future<void> _addToCart(CartItem item) async {
     if (_saving) return;
@@ -432,10 +428,10 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         _cart.clear();
         _lastReceiptNo = receipt.receiptNo;
         _receiptNoController.text = nextReceiptNumber(receipt.receiptNo);
-        _cartFormResetKey++;
-        _customerNameController.clear();
-        _amountPaidController.clear();
-        _cashReceivedController.clear();
+                _cartFormResetKey++;
+                _vehicleController.clear();
+                _amountPaidController.clear();
+                _cashReceivedController.clear();
         _paymentStatus = PaymentStatus.paid;
         _saving = false;
       });
@@ -691,22 +687,20 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
                 },
         ),
         const SizedBox(height: 12),
-        if (_paymentStatus != PaymentStatus.paid) ...[
-          TextFormField(
-            key: const Key('customer-name'),
-            controller: _customerNameController,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Nama Pelanggan',
-              border: OutlineInputBorder(),
-            ),
-            onChanged: (_) {
-              if (mounted) setState(() {});
-            },
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (_paymentStatus == PaymentStatus.partial) ...[
+                TextFormField(
+                  key: const Key('vehicle-field'),
+                  controller: _vehicleController,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: _labels.vehicle,
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: (_) {
+                    if (mounted) setState(() {});
+                  },
+                ),
+                const SizedBox(height: 12),
+                if (_paymentStatus == PaymentStatus.partial) ...[
           TextFormField(
             key: const Key('amount-paid'),
             controller: _amountPaidController,
@@ -821,67 +815,63 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   }
 
   Widget _metaGrid() {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
-      children: [
-        TextFormField(
-          key: const Key('meta-receipt-no'),
-          controller: _receiptNoController,
-          textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(
-            labelText: 'Nomor Resi',
-            hintText: 'Otomatis nomor urut; bisa diubah manual',
-            border: OutlineInputBorder(),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  key: const Key('meta-receipt-no'),
+                  controller: _receiptNoController,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Nomor Resi',
+                    hintText: 'Otomatis nomor urut; bisa diubah manual',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Nomor resi wajib diisi';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextFormField(
+                  key: const Key('meta-pump'),
+                  controller: _pumpController,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: _labels.pump,
+                    border: const OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Pump wajib diisi';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+            ],
           ),
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Nomor resi wajib diisi';
-            }
-            return null;
-          },
-        ),
-        TextFormField(
-          key: const Key('meta-pump'),
-          controller: _pumpController,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: _labels.pump,
-            border: const OutlineInputBorder(),
+          const SizedBox(height: 8),
+          TextFormField(
+            key: const Key('meta-operator'),
+            controller: _operatorController,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: _labels.operator,
+              hintText: 'Kosongkan bila tidak ada',
+              border: const OutlineInputBorder(),
+            ),
           ),
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Pump wajib diisi';
-            }
-            return null;
-          },
-        ),
-        TextFormField(
-                  key: const Key('meta-vehicle'),
-                  controller: _vehicleController,
-          textInputAction: TextInputAction.done,
-          decoration: InputDecoration(
-            labelText: _labels.vehicle,
-            hintText: 'Kosongkan untuk Not Entered',
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        TextFormField(
-                  key: const Key('meta-operator'),
-                  controller: _operatorController,
-          textInputAction: TextInputAction.done,
-          decoration: InputDecoration(
-            labelText: _labels.operator,
-            hintText: 'Kosongkan bila tidak ada',
-            border: const OutlineInputBorder(),
-          ),
-        ),
-      ],
-    );
-  }
+        ],
+      );
+    }
 
   String _formatDateTime(DateTime value) {
     return '${_two(value.day)}/${_two(value.month)}/${value.year} '
