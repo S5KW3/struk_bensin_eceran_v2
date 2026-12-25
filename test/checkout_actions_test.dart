@@ -37,13 +37,16 @@ void main() {
       {'key': const Key('save-only'), 'label': 'Simpan saja'},
       {'key': const Key('print'), 'label': 'Cetak'},
     ];
+    final previewButton = tester.getSize(find.byKey(const Key('preview')));
+    expect(
+      previewButton.width,
+      greaterThanOrEqualTo(115),
+      reason: 'Preview perlu ruang label pada layar 360 dengan skala 150%',
+    );
+
     for (final testCase in cases) {
       final button = tester.getSize(find.byKey(testCase['key'] as Key));
       final label = tester.getSize(find.text(testCase['label'] as String));
-      debugPrint(
-        'ACTION ${testCase['label']}: button=${button.width}, '
-        'label=${label.width}',
-      );
       expect(
         button.width,
         greaterThanOrEqualTo(label.width + 24),
