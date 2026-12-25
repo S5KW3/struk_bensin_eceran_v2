@@ -193,6 +193,29 @@ void main() {
       ],
     ).split('\n').where((line) => line.trim().isNotEmpty).last.split(',');
     expect(partialCsv[4], 'Budi');
-    expect(partialCsv[15], 'Budi');
-  });
+        expect(partialCsv[15], 'Budi');
+
+        final unpaidRow = await savedRow(
+          form(
+            vehicleNo: 'Inah',
+            customerName: 'Inah',
+            paymentStatus: 'unpaid',
+          ),
+        );
+        final unpaidReceipt = Receipt.fromMap(unpaidRow);
+        final unpaidCsv = TransactionCsv.build(
+          [unpaidReceipt],
+          [
+            ReceiptItem(
+              receiptId: unpaidReceipt.id!,
+              productName: 'PERTALITE',
+              quantity: 2,
+              unitPrice: 50000,
+              subtotal: 100000,
+            ),
+          ],
+        ).split('\n').where((line) => line.trim().isNotEmpty).last.split(',');
+        expect(unpaidCsv[4], 'Inah');
+        expect(unpaidCsv[15], 'Inah');
+      });
 }
