@@ -10,6 +10,8 @@ import 'package:struk_bensin_eceran/models/receipt_item.dart';
 import 'package:struk_bensin_eceran/services/checkout_submission.dart';
 import 'package:struk_bensin_eceran/services/transaction_csv.dart';
 
+int _seq = 0;
+
 void main() {
   setUpAll(sqfliteFfiInit);
 
@@ -51,7 +53,7 @@ void main() {
     int? cashReceived,
   }) {
     return CheckoutForm(
-      receiptNo: '000100',
+      receiptNo: '0001${_seq++}',
       storeName: 'Toko Test',
       storeAddress: 'Jl. Test 1',
       storePhone: '081234567890',
