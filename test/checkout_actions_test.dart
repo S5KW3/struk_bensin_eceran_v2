@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:struk_bensin_eceran/widgets/checkout_actions.dart';
 
 void main() {
-  testWidgets('tombol aksi tidak terpotong di lebar 260', (tester) async {
-    tester.view.physicalSize = const Size(260, 5000);
+  testWidgets('tombol aksi tidak terpotong di lebar 240', (tester) async {
+    tester.view.physicalSize = const Size(240, 5000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
