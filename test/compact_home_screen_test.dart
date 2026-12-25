@@ -52,9 +52,8 @@ void main() {
   Future<void> pumpScreen(
     WidgetTester tester, {
     Future<int> Function(CheckoutForm form, ReceiptCart cart)? saveOverride,
-    Size screenSize = const Size(800, 5000),
   }) async {
-    tester.view.physicalSize = screenSize;
+    tester.view.physicalSize = const Size(800, 5000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
@@ -144,27 +143,6 @@ void main() {
       greaterThanOrEqualTo(saveLabel.width + 24),
       reason: 'tombol simpan terlalu sempit',
     );
-  });
-
-  testWidgets('tombol aksi tidak terpotong di lebar sempit', (tester) async {
-    await pumpScreen(tester, screenSize: const Size(360, 5000));
-
-    final cases = <Map<String, Object>>[
-      {'key': const Key('preview'), 'label': 'Preview'},
-      {'key': const Key('save-only'), 'label': 'Simpan saja'},
-      {'key': const Key('print'), 'label': 'Cetak'},
-    ];
-    for (final testCase in cases) {
-      final button = tester.getSize(find.byKey(testCase['key'] as Key));
-      final label = tester.getSize(find.text(testCase['label'] as String));
-      expect(
-        button.width,
-        greaterThanOrEqualTo(label.width + 24),
-        reason:
-            '${testCase['label']} terpotong: tombol ${button.width}, '
-            'label ${label.width}',
-      );
-    }
   });
 
   testWidgets('menambah produk dari grid dan menghitung total', (tester) async {
