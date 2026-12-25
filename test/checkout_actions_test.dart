@@ -11,22 +11,19 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: const TextScaler.linear(1.5),
-          ),
-          child: child!,
-        ),
-        home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              width: 360,
-              child: CheckoutActions(
-                enabled: true,
-                busy: false,
-                onPreview: () {},
-                onSave: () {},
-                onPrint: () {},
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.5)),
+          child: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 360,
+                child: CheckoutActions(
+                  enabled: true,
+                  busy: false,
+                  onPreview: () {},
+                  onSave: () {},
+                  onPrint: () {},
+                ),
               ),
             ),
           ),
@@ -43,6 +40,10 @@ void main() {
     for (final testCase in cases) {
       final button = tester.getSize(find.byKey(testCase['key'] as Key));
       final label = tester.getSize(find.text(testCase['label'] as String));
+      debugPrint(
+        'ACTION ${testCase['label']}: button=${button.width}, '
+        'label=${label.width}',
+      );
       expect(
         button.width,
         greaterThanOrEqualTo(label.width + 24),
