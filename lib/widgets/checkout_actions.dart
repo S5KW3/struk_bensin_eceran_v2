@@ -62,7 +62,7 @@ class CheckoutActions extends StatelessWidget {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Cetak'),
+                  : const Text('Cetak', style: TextStyle(fontSize: 12)),
             ),
           ),
         ),
