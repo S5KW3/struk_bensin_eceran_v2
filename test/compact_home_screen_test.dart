@@ -102,6 +102,42 @@ void main() {
         expect(find.text('Preview'), findsOneWidget);
   });
 
+  testWidgets('meta grid rapat dan nama produk dua baris', (tester) async {
+    await repository.insertProduct(
+      Product(name: 'MINYAK TANAH', price: 20000, unit: 'L'),
+    );
+    await repository.insertProduct(
+      Product(name: 'ARANG BRIKET', price: 25000, unit: 'KG'),
+    );
+    await repository.insertProduct(
+      Product(name: 'GAS LPG 3KG', price: 18000, unit: 'KG'),
+    );
+    await pumpScreen(tester);
+
+    final receipt = tester.getRect(find.byKey(const Key('meta-receipt-no')));
+    final vehicle = tester.getRect(find.byKey(const Key('meta-vehicle')));
+    final operator = tester.getRect(find.byKey(const Key('meta-operator')));
+    final rowGap = vehicle.top - receipt.bottom;
+    expect(rowGap, lessThanOrEqualTo(24), reason: 'gap baris meta=$rowGap');
+    expect(
+      operator.top - receipt.bottom,
+      lessThanOrEqualTo(24),
+      reason: 'gap baris meta=${operator.top - receipt.bottom}',
+    );
+
+    final name = tester.widget<Text>(find.text('MINYAK TANAH'));
+    expect(name.maxLines, 2);
+    expect(name.textAlign, TextAlign.center);
+
+    final saveButton = tester.getSize(find.byKey(const Key('save-only')));
+    final saveLabel = tester.getSize(find.text('Simpan saja'));
+    expect(
+      saveButton.width,
+      greaterThanOrEqualTo(saveLabel.width + 24),
+      reason: 'tombol simpan terlalu sempit',
+    );
+  });
+
   testWidgets('menambah produk dari grid dan menghitung total', (tester) async {
     await pumpScreen(tester);
 

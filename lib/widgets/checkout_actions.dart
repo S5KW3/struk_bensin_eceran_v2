@@ -19,47 +19,54 @@ class CheckoutActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canPress = enabled && !busy;
-        return Row(
-          children: [
-            Expanded(
-              child: SizedBox(
-                height: 44,
-                child: OutlinedButton(
-                  key: const Key('preview'),
-                  onPressed: canPress ? onPreview : null,
-                  child: const Text('Preview', overflow: TextOverflow.ellipsis),
-                ),
+    return Row(
+      children: [
+        Expanded(
+          flex: 5,
+          child: SizedBox(
+            height: 44,
+            child: OutlinedButton(
+              key: const Key('preview'),
+              onPressed: canPress ? onPreview : null,
+              child: const Text('Preview', overflow: TextOverflow.ellipsis),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 7,
+          child: SizedBox(
+            height: 44,
+            child: OutlinedButton(
+              key: const Key('save-only'),
+              onPressed: canPress ? onSave : null,
+              child: const Text(
+                'Simpan saja',
+                style: TextStyle(fontSize: 13),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: SizedBox(
-                height: 44,
-                child: OutlinedButton(
-                  key: const Key('save-only'),
-                  onPressed: canPress ? onSave : null,
-                  child: const Text('Simpan saja', overflow: TextOverflow.ellipsis),
-                ),
-              ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 5,
+          child: SizedBox(
+            height: 44,
+            child: FilledButton(
+              key: const Key('print'),
+              onPressed: canPress ? onPrint : null,
+              child: busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Cetak'),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: SizedBox(
-                height: 44,
-                child: FilledButton(
-                  key: const Key('print'),
-                  onPressed: canPress ? onPrint : null,
-                  child: busy
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Cetak'),
-                ),
-              ),
-            ),
-          ],
-        );
+          ),
+        ),
+      ],
+    );
   }
 }

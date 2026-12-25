@@ -860,7 +860,8 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
           },
         ),
         TextFormField(
-          controller: _vehicleController,
+                  key: const Key('meta-vehicle'),
+                  controller: _vehicleController,
           textInputAction: TextInputAction.done,
           decoration: InputDecoration(
             labelText: _labels.vehicle,
@@ -869,7 +870,8 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
           ),
         ),
         TextFormField(
-          controller: _operatorController,
+                  key: const Key('meta-operator'),
+                  controller: _operatorController,
           textInputAction: TextInputAction.done,
           decoration: InputDecoration(
             labelText: _labels.operator,
@@ -1054,7 +1056,7 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 6,
             crossAxisSpacing: 6,
-            childAspectRatio: 1.15,
+            childAspectRatio: 1.05,
             children: [
               for (final product in widget.products)
                 _ProductCard(
@@ -1160,18 +1162,22 @@ class _ProductCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                product.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                formatRupiah(product.price),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+                              product.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              formatRupiah(product.price),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
             ],
           ),
         ),
