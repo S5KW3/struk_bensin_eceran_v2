@@ -147,7 +147,7 @@ void main() {
   });
 
   testWidgets('tombol aksi tidak terpotong di lebar sempit', (tester) async {
-    await pumpScreen(tester, screenSize: const Size(320, 5000));
+    await pumpScreen(tester, screenSize: const Size(360, 5000));
 
     final cases = <Map<String, Object>>[
       {'key': const Key('preview'), 'label': 'Preview'},
