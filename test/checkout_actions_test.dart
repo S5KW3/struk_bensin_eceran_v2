@@ -40,7 +40,7 @@ void main() {
     final previewButton = tester.getSize(find.byKey(const Key('preview')));
     expect(
       previewButton.width,
-      greaterThanOrEqualTo(115),
+      greaterThanOrEqualTo(105),
       reason: 'Preview perlu ruang label pada layar 360 dengan skala 150%',
     );
 

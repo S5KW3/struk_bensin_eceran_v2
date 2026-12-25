@@ -22,7 +22,7 @@ class CheckoutActions extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          flex: 5,
+          flex: 6,
           child: SizedBox(
             height: 44,
             child: OutlinedButton(
@@ -42,7 +42,7 @@ class CheckoutActions extends StatelessWidget {
               onPressed: canPress ? onSave : null,
               child: const Text(
                 'Simpan saja',
-                style: TextStyle(fontSize: 13),
+                style: TextStyle(fontSize: 12),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
