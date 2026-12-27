@@ -2,8 +2,18 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/product.dart';
 
+/// Sumber data produk untuk UI. Memisahkan sumber dari implementasi SQLite
+/// agar widget test bisa memakai fake tanpa membuka database.
+abstract class ProductDataSource {
+  Future<List<Product>> getAllProducts();
+  Future<int> insertProduct(Product product);
+  Future<void> updateProduct(Product product);
+  Future<void> deleteProduct(int id);
+  Future<void> setProductActive(int id, bool active);
+}
+
 /// Akses data untuk katalog produk dinamis.
-class ProductRepository {
+class ProductRepository implements ProductDataSource {
   ProductRepository(this._db);
 
   final Database _db;
