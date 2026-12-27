@@ -142,6 +142,29 @@ Beranda; fungsinya tetap di layar masing-masing.
   nopol tampil untuk semua status; template default tetap memakai
   `Vehicle/Pembeli: {{vehicle}}`.
 
+### CRUD Produk
+
+Halaman **Pengaturan → Produk** mengelola katalog produk:
+
+- **Tambah**: FAB **+ Tambah** membuka form Nama Produk, Harga Satuan, dan
+  Satuan. Nama dan satuan wajib diisi; harga harus lebih dari 0.
+- **Edit**: ikon pensil per baris membuka form yang terisi prefilled dengan data
+  produk yang dipilih.
+- **Hapus**: ikon sampah meminta konfirmasi; produk baru dihapus setelah
+  konfirmasi.
+- **Aktif/Nonaktif**: switch per baris mengubah status produk tanpa menghapus
+  datanya.
+- Daftar menampilkan semua produk, termasuk produk nonaktif, dengan status
+  aktif/nonaktif. Produk nonaktif tidak muncul di grid pembelian karena layar
+  pembelian hanya mengambil produk aktif.
+- Setelah tambah, edit, hapus, atau toggle, daftar memuat ulang otomatis dan
+  menampilkan snackbar konfirmasi.
+- Snapshot harga dan satuan: transaksi lama menyimpan salinan harga/satuan
+  produk saat transaksi dibuat. Mengedit harga atau satuan katalog tidak
+  mengubah transaksi lama; transaksi baru memakai harga/satuan terbaru. Misalnya
+  GAS LPG 3KG Rp 22.000 sebelum edit, transaksi lama tetap Rp 22.000, sedangkan
+  transaksi setelah edit ke Rp 23.000 memakai Rp 23.000.
+
 ### Reset Nomor Resi
 
 Halaman **Pengaturan → Nomor Resi** menambah mode reset berkala:
