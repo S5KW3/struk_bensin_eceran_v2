@@ -6,7 +6,7 @@ import 'package:struk_bensin_eceran/services/product_repository.dart';
 
 class FakeProductDataSource implements ProductDataSource {
   FakeProductDataSource(List<Product> initial)
-      : items = List<Product>.unmodifiable(initial);
+        : items = List<Product>.from(initial);
 
   final List<Product> items;
   int _nextId = 1;
