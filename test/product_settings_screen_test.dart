@@ -112,25 +112,47 @@ void main() {
     expect(find.text('Bensin Solar'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('delete-product')).first);
-    await tester.pumpAndSettle();
-    expect(find.text('Hapus Produk?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Batal'));
-    await tester.pumpAndSettle();
-    expect(find.text('Pertalite Premium'), findsOneWidget);
+        await tester.pumpAndSettle();
+        expect(find.text('Hapus Produk?'), findsOneWidget);
+        await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+        await tester.pumpAndSettle();
+        expect(find.text('Pertalite Premium'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('delete-product')).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
-    await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('delete-product')).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+        await tester.pumpAndSettle();
 
-    expect(fake.deleteCalls, 1);
-    expect(find.text('Pertalite Premium'), findsNothing);
+        expect(fake.deleteCalls, 1);
+        expect(find.text('Pertalite Premium'), findsNothing);
 
-    final switches = find.byType(Switch);
-    expect(switches, findsNWidgets(2));
-    await tester.tap(switches.first);
-    await tester.pumpAndSettle();
-    expect(fake.setActiveCalls, 1);
-    expect(find.text('Nonaktif'), findsOneWidget);
-  });
-}
+        final switches = find.byType(Switch);
+        expect(switches, findsNWidgets(2));
+        await tester.tap(switches.first);
+        await tester.pumpAndSettle();
+        expect(fake.setActiveCalls, 1);
+        expect(find.text('Nonaktif'), findsOneWidget);
+      });
+
+      testWidgets('hapus produk memanggil dataSource.deleteProduct', (tester) async {
+        final fake = FakeProductDataSource([
+          Product(name: 'Pertalite', price: 10000, unit: 'L'),
+          Product(name: 'Solar', price: 13000, unit: 'L'),
+        ]);
+
+        await tester.pumpWidget(
+          MaterialApp(home: ProductSettingsScreen(dataSource: fake)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('delete-product')).first);
+        await tester.pumpAndSettle();
+        expect(find.text('Hapus Produk?'), findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+        await tester.pumpAndSettle();
+
+        expect(fake.deleteCalls, 1);
+        expect(find.text('Pertalite'), findsNothing);
+        expect(find.text('Solar'), findsOneWidget);
+      });
+    }
