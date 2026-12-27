@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../services/build_info.dart';
-import '../screens/settings_screen.dart';
 import 'store_settings_screen.dart';
 
-/// Layar Setelan: info build, preferensi ringkas, dan akses pengaturan lengkap.
+/// Layar Setelan: info build dan preferensi ringkas.
 class AboutSettingsScreen extends StatefulWidget {
   const AboutSettingsScreen({super.key});
 
@@ -62,8 +61,14 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
                   const SizedBox(height: 12),
                   _infoRow('Version', _buildInfo.version),
                   _infoRow('Build', _buildInfo.buildNumber),
-                  _infoRow('Commit', _buildInfo.commit.isEmpty ? 'dev' : _buildInfo.commit),
-                  _infoRow('Tanggal', _buildInfo.date.isEmpty ? 'local' : _buildInfo.date),
+                  _infoRow(
+                    'Commit',
+                    _buildInfo.commit.isEmpty ? 'dev' : _buildInfo.commit,
+                  ),
+                  _infoRow(
+                    'Tanggal',
+                    _buildInfo.date.isEmpty ? 'local' : _buildInfo.date,
+                  ),
                 ],
               ),
             ),
@@ -85,7 +90,9 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
             child: OutlinedButton.icon(
               onPressed: () async {
                 await Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(builder: (_) => const StoreSettingsScreen()),
+                  MaterialPageRoute<void>(
+                    builder: (_) => const StoreSettingsScreen(),
+                  ),
                 );
               },
               icon: const Icon(Icons.store_outlined),
@@ -99,22 +106,9 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Halaman ini menampilkan ringkasan dan akses cepat. Tombol di bawah '
-            'membuka daftar pengaturan lama yang masih lengkap untuk pemeliharaan.',
+            'Semua fungsi pengaturan sudah tersedia di Beranda → Pengaturan. '
+            'Halaman ini hanya ringkasan dan informasi build.',
             style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () async {
-                await Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-                );
-              },
-              icon: const Icon(Icons.settings),
-              label: const Text('Buka Pengaturan Lengkap'),
-            ),
           ),
         ],
       ),

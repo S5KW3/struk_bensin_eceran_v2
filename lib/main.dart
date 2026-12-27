@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'screens/home_screen.dart';
+import 'screens/compact_home_screen.dart';
 
 void main() {
   runApp(const StrukBensinApp());
@@ -18,7 +18,7 @@ class StrukBensinApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0B6E4F)),
         useMaterial3: true,
       ),
-      home: const HomeScreen(),
+      home: const CompactHomeScreen(),
     );
   }
 }

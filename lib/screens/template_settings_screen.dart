@@ -121,11 +121,22 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Kelola template, ekspor/impor JSON, dan cetak contoh struk '
-            'untuk menguji format dan pengaturan printer.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 12),
+                      'Kelola template, ekspor/impor JSON, dan cetak contoh struk '
+                      'untuk menguji format dan pengaturan printer.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Placeholder: {{storeName}}, {{storeAddress}}, {{storePhone}}, '
+                      '{{dateTime}}, {{receiptNo}}, {{pump}}, {{grade}}, {{volume}}, '
+                      '{{unitPrice}}, {{amount}}, {{total}}, {{vehicle}}, {{operator}}, '
+                      '{{customerName}}, {{paymentStatus}}, {{amountPaid|currency}}, '
+                      '{{amountDue|currency}}, {{cashReceived|currency}}, '
+                      '{{change|currency}}, {{paymentNote}}, {{paymentNoteShort}}. '
+                      'Alias: {{table}}, {{cashier}}, {{customer}}.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(

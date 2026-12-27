@@ -95,11 +95,52 @@ Operator/Kasir, dan Nopol/Pembeli. Label ini tidak mengubah header CSV.
   Alias berikut juga diparse dan menunjuk ke field yang sama:
   `{{table}}` → `{{pump}}`, `{{cashier}}` → `{{operator}}`, dan
   `{{customer}}` → `{{vehicle}}` untuk template lama. Setelah fitur utang,
-  `{{customer}}` juga memakai `customerName` bila nilainya sudah terisi;
-  lihat bagian **Utang Pelanggan (MVP)**. Placeholder lama tetap berfungsi.
+    `{{customer}}` tetap membaca `vehicle` (bukan `customerName`); lihat bagian
+    **Beranda Compact & Field Pelanggan (Opsi A)** dan **Utang Pelanggan (MVP)**.
+    Placeholder lama tetap berfungsi.
 - Ekspor/impor CSV tetap memakai header kanonik `Pompa`, `Operator`,
   dan `Kendaraan`, sehingga laporan konsisten meski label yang ditampilkan
   berubah.
+
+### Beranda Compact & Field Pelanggan (Opsi A)
+
+Beranda utama memakai `CompactHomeScreen` dengan ringkasan harian, grid produk
+4 kolom, form volume/total, keranjang, dan area pembayaran. Formulir lama
+(header toko, tanggal/jam besar, transaksi/grade/produk) tidak lagi muncul di
+Beranda; fungsinya tetap di layar masing-masing.
+
+- Grid produk menampilkan semua produk; nama produk bisa dua baris.
+- Input Volume (suffix satuan) dan Total bayar; tombol **+ Tambah ke Keranjang**
+  hanya aktif bila keduanya terisi.
+- Keranjang menampilkan jumlah item, hapus item, kosongkan, dan Total Belanja.
+- Pembayaran memiliki status **Lunas**, **Bayar Sebagian**, dan **Bayar Nanti**,
+  dengan field `vehicle` SELALU tampil di area Pembayaran, termasuk Lunas.
+  `customerName` tidak lagi input terpisah.
+- Label `vehicle` mengikuti label configurable di
+  **Pengaturan → Label Struk** (default `Nopol/Pembeli`; pengguna bisa
+  mengganti `Pelanggan`). Nilainya dual-purpose: bisa nama pelanggan atau nomor
+  kendaraan; tidak ada validasi format plat nomor.
+- Meta grid: `Nomor Resi | Meja` pada satu baris, lalu `Kasir` full width.
+  Label mengikuti setting; field Pelanggan pindah ke area Pembayaran.
+- Aksi `Preview`, `Simpan saja`, dan `Cetak` satu baris. Proporsi 6/7/5;
+  font Simpan/Cetak 12, Preview 14, supaya semua label utuh di layar sempit.
+- Routing status:
+  - **Lunas:** `vehicle` opsional. Saat simpan, `receipts.vehicle = nilai` dan
+    `receipts.customerName = ""`.
+  - **Bayar Sebagian / Bayar Nanti:** `vehicle` wajib. Kosong memblokir Simpan/
+    Cetak dengan error sesuai label; saat simpan, `vehicle = customerName = nilai`.
+- CSV tetap kanonik: Lunas + Inah → `Kendaraan=Inah`, `Pelanggan=""`;
+  Partial + Budi → `Kendaraan=Budi`, `Pelanggan=Budi`; Unpaid + Inah →
+  `Kendaraan=Inah`, `Pelanggan=Inah`.
+- Placeholder: `{{customer}}` dan `{{vehicle}}` membaca `vehicle`;
+  `{{customerName}}` membaca `customerName` (kosong saat Lunas, sama dengan
+  `vehicle` saat partial/unpaid); `{{paymentNote}}`/`{{paymentNoteShort}}`
+  memakai `customerName`.
+- Daftar Utang menampilkan `customerName` (yang sudah disalin dari `vehicle`);
+  logika cicilan/Backup-Restore tidak berubah.
+- Template dengan label "Nama" dapat memakai `{{vehicle}}` sehingga nama atau
+  nopol tampil untuk semua status; template default tetap memakai
+  `Vehicle/Pembeli: {{vehicle}}`.
 
 ### Reset Nomor Resi
 
@@ -142,10 +183,14 @@ CREATE INDEX idx_payments_receipt ON payments(receipt_id);
 ```
 
 - Status valid: `paid` (Lunas), `partial` (Bayar Sebagian), `unpaid`
-  (Bayar Nanti). Form halaman utama memilih status; status non-lunas menampilkan
-  Nama Pelanggan wajib. Partial menampilkan Jumlah Dibayar dan sisa live;
-  amountPaid harus `0 < amountPaid < total`. Unpaid menyimpan `amountPaid = 0`
-  dan `amountDue = total`.
+  (Bayar Nanti). Form Beranda menampilkan satu field `vehicle` (label
+  configurable, default `Nopol/Pembeli`; pengguna bisa `Pelanggan`) di area
+  Pembayaran untuk semua status. Lunas: `vehicle` opsional; simpan
+  `vehicle=nilai`, `customerName=""`. Partial/unpaid: `vehicle` wajib; kosong
+  memblokir Simpan/Cetak dengan error; saat simpan
+  `vehicle=customerName=nilai`. Partial menampilkan Jumlah Dibayar dan sisa
+  live; amountPaid harus `0 < amountPaid < total`. Unpaid menyimpan
+  `amountPaid = 0` dan `amountDue = total`.
 - Transaksi lama otomatis menjadi `paid`, `amountPaid = total`, `amountDue = 0`,
   dan `customerName = NULL`. Migrasi idempotent dan tidak menambah baris.
   Transaksi lama tidak mendapat baris `payments`.
@@ -167,15 +212,16 @@ CREATE INDEX idx_payments_receipt ON payments(receipt_id);
   `Dibayar`, `Sisa Utang`. Status memakai label Indonesia; header tetap kanonik
   untuk kolom lama. CSV tidak mencakup ringkasan cicilan (bisa jadi issue
   opsional terpisah).
-- Placeholder template: `{{customerName}}` membaca nama pelanggan utang dari
-  `receipts.customerName`; `{{paymentStatus}}` memunculkan label Indonesia
-  (`Lunas`/`Bayar Sebagian`/`Bayar Nanti`); `{{amountPaid|currency}}` dan
+- Placeholder template: `{{vehicle}}` dan alias legacy `{{customer}}` membaca
+  `vehicle`; `{{customerName}}` membaca `customerName` (kosong saat Lunas, sama
+  dengan `vehicle` saat partial/unpaid); `{{paymentStatus}}` memunculkan label
+  Indonesia (`Lunas`/`Bayar Sebagian`/`Bayar Nanti`); `{{paymentNote}}` dan
+  `{{paymentNoteShort}}` memakai `customerName`; `{{amountPaid|currency}}` dan
   `{{amountDue|currency}}` memformat rupiah.
-- Perbedaan penting: `{{customerName}}` adalah nama pelanggan utang.
-  `{{customer}}` adalah placeholder legacy/alias; pada template lama nilainya
-  berasal dari `{{vehicle}}`, sedangkan bila `customerName` sudah terisi resolver
-  juga menampilkan nama itu. Gunakan `{{vehicle}}` bila ingin memaksa nomor
-  kendaraan.
+- Gunakan `{{vehicle}}` bila ingin memaksa nomor kendaraan. Untuk nama pelanggan
+  di partial/unpaid, gunakan `{{customerName}}`; saat Lunas itu kosong. Template
+  dengan label "Nama" dapat memakai `{{vehicle}}` agar nama/nopol tampil semua
+  status.
 - `PlaceholderPicker` memiliki grup **Utang / Pembayaran** dengan keempat chip
   di atas; grup ini muncul di editor 1 kolom dan 2/3 kolom, dan tap menyisipkan
   token ke kolom yang aktif.
@@ -185,10 +231,9 @@ CREATE INDEX idx_payments_receipt ON payments(receipt_id);
   secara atomik. Restore backup v6 (tanpa tabel `payments`) tetap kompatibel:
   data transaksi/utang lama pulih, `payments` kosong, dan aplikasi tidak crash;
   cicilan baru untuk transaksi lama tetap bisa dicatat setelah restore.
-- Known limitation: placeholder `{{paymentNote}}` belum diterapkan; template
-  default belum memuat placeholder pembayaran baru (template kustom bisa
-  memakainya); field Nama Pelanggan hanya muncul saat status bukan Lunas; label
-  struk masih tidak ikut Backup/Restore (issue #31); preferensi reset nomor
+- Known limitation: template default belum memuat `{{paymentNote}}`
+  (placeholder itu didukung dan bisa dipakai di template kustom); label struk
+  masih tidak ikut Backup/Restore (issue #31); preferensi reset nomor
   resi tidak ikut Backup/Restore (issue #36/#46), sedangkan `last_receipt_no`
   tetap ikut backup. Opsional/telah direncanakan tetapi belum diimplementasi:
   hapus payment untuk koreksi cicilan, Tandai Lunas sebagai payment row audit,
