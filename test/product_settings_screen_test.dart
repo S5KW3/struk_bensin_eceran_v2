@@ -41,8 +41,7 @@ class FakeProductDataSource implements ProductDataSource {
 
   @override
     Future<void> deleteProduct(int id) async {
-      print('DEBUG fake delete id=$id');
-      deleteCalls++;
+        deleteCalls++;
       items.removeWhere((product) => product.id == id);
     }
 
