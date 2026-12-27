@@ -123,10 +123,7 @@ class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-        print('DEBUG delete confirmed=$confirmed id=${product.id}');
-
         final dataSource = await _dataSource();
-        print('DEBUG delete dataSource=$dataSource');
     setState(() => _saving = true);
     try {
       await dataSource.deleteProduct(product.id!);

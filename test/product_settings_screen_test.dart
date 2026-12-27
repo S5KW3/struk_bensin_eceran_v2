@@ -60,8 +60,8 @@ class FakeProductDataSource implements ProductDataSource {
 void main() {
   testWidgets('CRUD produk: edit, tambah, hapus, dan toggle aktif', (tester) async {
     final fake = FakeProductDataSource([
-      Product(name: 'Pertalite', price: 10000, unit: 'L'),
-      Product(name: 'Solar', price: 13000, unit: 'L'),
+      Product(id: 1, name: 'Pertalite', price: 10000, unit: 'L'),
+      Product(id: 2, name: 'Solar', price: 13000, unit: 'L'),
     ]);
 
     await tester.pumpWidget(
@@ -128,8 +128,8 @@ void main() {
 
       testWidgets('hapus produk memanggil dataSource.deleteProduct', (tester) async {
         final fake = FakeProductDataSource([
-          Product(name: 'Pertalite', price: 10000, unit: 'L'),
-          Product(name: 'Solar', price: 13000, unit: 'L'),
+          Product(id: 1, name: 'Pertalite', price: 10000, unit: 'L'),
+          Product(id: 2, name: 'Solar', price: 13000, unit: 'L'),
         ]);
 
         await tester.pumpWidget(
