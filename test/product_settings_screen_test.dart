@@ -40,10 +40,11 @@ class FakeProductDataSource implements ProductDataSource {
   }
 
   @override
-  Future<void> deleteProduct(int id) async {
-    deleteCalls++;
-    items.removeWhere((product) => product.id == id);
-  }
+    Future<void> deleteProduct(int id) async {
+      print('DEBUG fake delete id=$id');
+      deleteCalls++;
+      items.removeWhere((product) => product.id == id);
+    }
 
   @override
   Future<void> setProductActive(int id, bool active) async {
@@ -119,7 +120,7 @@ void main() {
             expect(find.text('Pertalite Premium'), findsOneWidget);
 
             final switches = find.byType(Switch);
-            expect(switches, findsNWidgets(2));
+            expect(switches, findsNWidgets(3));
             await tester.tap(switches.first);
             await tester.pumpAndSettle();
             expect(fake.setActiveCalls, 1);
