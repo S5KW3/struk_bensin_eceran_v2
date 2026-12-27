@@ -19,7 +19,7 @@ void main() {
     db = await databaseFactoryFfi.openDatabase(
       p.join(directory.path, 'test.db'),
       options: OpenDatabaseOptions(
-        version: 3,
+        version: 7,
         onCreate: DatabaseHelper.createSchema,
       ),
     );
@@ -107,9 +107,17 @@ void main() {
     final id = await repository.insertProduct(
       Product(name: 'Aktif', price: 1000, unit: 'L'),
     );
+    final before = await repository.getProductById(id);
+        await Future<void>.delayed(const Duration(milliseconds: 5));
 
-    await repository.setProductActive(id, false);
+        await repository.setProductActive(id, false);
     expect((await repository.getProductById(id))!.isActive, isFalse);
+    expect(
+      (await repository.getProductById(id))!.updatedAt.isAfter(
+        before!.updatedAt,
+      ),
+      isTrue,
+    );
 
     await repository.setProductActive(id, true);
     expect((await repository.getProductById(id))!.isActive, isTrue);

@@ -2,14 +2,25 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/product.dart';
 
+/// Sumber data produk untuk UI. Memisahkan sumber dari implementasi SQLite
+/// agar widget test bisa memakai fake tanpa membuka database.
+abstract class ProductDataSource {
+  Future<List<Product>> getAllProducts();
+  Future<int> insertProduct(Product product);
+  Future<void> updateProduct(Product product);
+  Future<void> deleteProduct(int id);
+  Future<void> setProductActive(int id, bool active);
+}
+
 /// Akses data untuk katalog produk dinamis.
-class ProductRepository {
+class ProductRepository implements ProductDataSource {
   ProductRepository(this._db);
 
   final Database _db;
 
   static const String _productsTable = 'products';
 
+  @override
   Future<List<Product>> getAllProducts() async {
     final rows = await _db.query(
       _productsTable,
@@ -38,6 +49,7 @@ class ProductRepository {
     return Product.fromMap(rows.first);
   }
 
+  @override
   Future<int> insertProduct(Product product) async {
     final sortOrder = product.sortOrder ?? await _nextSortOrder();
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -61,6 +73,7 @@ class ProductRepository {
     return rows.first['sort_order'] as int;
   }
 
+  @override
   Future<void> updateProduct(Product product) async {
     final id = product.id;
     if (id == null) {
@@ -86,10 +99,12 @@ class ProductRepository {
     }
   }
 
+  @override
   Future<void> deleteProduct(int id) async {
     await _db.delete(_productsTable, where: 'id = ?', whereArgs: [id]);
   }
 
+  @override
   Future<void> setProductActive(int id, bool active) async {
     await _db.update(
       _productsTable,
