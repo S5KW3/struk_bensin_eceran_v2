@@ -5,7 +5,6 @@ import '../models/product.dart';
 /// Sumber data produk untuk UI. Memisahkan sumber dari implementasi SQLite
 /// agar widget test bisa memakai fake tanpa membuka database.
 abstract class ProductDataSource {
-  @override
   Future<List<Product>> getAllProducts();
   Future<int> insertProduct(Product product);
   Future<void> updateProduct(Product product);
