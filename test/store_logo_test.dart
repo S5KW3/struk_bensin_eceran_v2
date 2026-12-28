@@ -56,7 +56,7 @@ void main() {
     final logo = File(p.join(directory.path, 'logo.png'));
     await logo.writeAsBytes(img.encodePng(img.Image(width: 120, height: 80)));
 
-    const template = const ReceiptTemplate(
+    const template = ReceiptTemplate(
       elements: [
         TextElement('HEADER'),
         StoreLogoElement(width: 200, align: ReceiptAlign.center),
@@ -77,7 +77,7 @@ void main() {
   });
 
   test('Parser store_logo dilewati bila path null atau file tidak ada', () {
-    const template = const ReceiptTemplate(
+    const template = ReceiptTemplate(
       elements: [
         TextElement('HEADER'),
         StoreLogoElement(width: 200),
@@ -142,7 +142,7 @@ void main() {
       vehicleNo: '',
     );
 
-    const template = const ReceiptTemplate(
+    const template = ReceiptTemplate(
       elements: [StoreLogoElement(width: 120)],
     );
     final bytes = await ReceiptBuilder.build(
@@ -161,7 +161,7 @@ void main() {
     final logo = File(p.join(directory.path, 'logo.png'));
     await logo.writeAsBytes(img.encodePng(img.Image(width: 64, height: 64)));
 
-    const store = const SharedPreferencesStoreLogoStore();
+    const store = SharedPreferencesStoreLogoStore();
     await store.save(logo.path);
     expect(await store.load(), logo.path);
 
