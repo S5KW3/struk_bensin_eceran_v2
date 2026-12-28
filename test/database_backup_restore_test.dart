@@ -312,13 +312,13 @@ void main() {
         db: restoreDb,
         zipPath: zipPath,
         appDocumentsPath: restoreDocs.path,
-        applyLabels: (_) {},
-        applyStoreLogoPath: (path) async {
-          restoredPath = path;
-        },
-      );
+        applyLabels: (_) async {},
+                applyStoreLogoPath: (path) async {
+                  restoredPath = path;
+                },
+              );
 
-      expect(restoredPath, p.join(restoreDocs.path, 'logo.png'));
+              expect(restoredPath, p.join(restoreDocs.path, 'logo.png'));
       expect(await File(restoredPath!).exists(), isTrue);
       expect(summary.imagesRestored, greaterThanOrEqualTo(1));
       expect(summary.receipts, 2);
@@ -348,13 +348,13 @@ void main() {
         db: restoreDb,
         zipPath: zipPath,
         appDocumentsPath: restoreDocs.path,
-        applyLabels: (_) {},
-        applyStoreLogoPath: (path) async {
-          restoredPath = path;
-        },
-      );
+        applyLabels: (_) async {},
+                applyStoreLogoPath: (path) async {
+                  restoredPath = path;
+                },
+              );
 
-      expect(restoredPath, isNull);
+              expect(restoredPath, isNull);
       expect(summary.receipts, 2);
     });
 

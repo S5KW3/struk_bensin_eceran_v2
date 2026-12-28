@@ -15,12 +15,9 @@ class StoreSettingsScreen extends StatefulWidget {
   const StoreSettingsScreen({super.key, this.storeLogoStore});
 
   /// Penyimpan logo toko; bisa diganti di widget test.
-  final StoreLogoStore? storeLogoStore;
+    final StoreLogoStore? storeLogoStore;
 
-  StoreLogoStore get _logoStore =>
-      widget.storeLogoStore ?? const SharedPreferencesStoreLogoStore();
-
-  @override
+    @override
   State<StoreSettingsScreen> createState() => _StoreSettingsScreenState();
 }
 
@@ -28,7 +25,10 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
   final DatabaseHelper _db = DatabaseHelper.instance;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  final TextEditingController _storeNameController = TextEditingController();
+    StoreLogoStore get _logoStore =>
+        widget.storeLogoStore ?? const SharedPreferencesStoreLogoStore();
+
+    final TextEditingController _storeNameController = TextEditingController();
   final TextEditingController _storeAddressController = TextEditingController();
   final TextEditingController _storePhoneController = TextEditingController();
 
@@ -205,7 +205,7 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
                             Container(
                               width: 80,
                               height: 80,
-                              padding: 8,
+                              padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
                                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(12),
