@@ -20,8 +20,8 @@ class StrukBensinApp extends StatelessWidget {
         useMaterial3: true,
       ),
       home: const CompactHomeScreen(
-        storeLogoStore: const SharedPreferencesStoreLogoStore(),
-      ),
+              storeLogoStore: SharedPreferencesStoreLogoStore(),
+            ),
     );
   }
 }

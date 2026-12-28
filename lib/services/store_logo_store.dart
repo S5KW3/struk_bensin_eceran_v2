@@ -87,4 +87,4 @@ class SharedPreferencesStoreLogoStore implements StoreLogoStore {
 
 /// Convenience untuk produksi tanpa harus mengimpor kelas konkret.
 Future<String?> loadStoreLogoPath() =>
-    SharedPreferencesStoreLogoStore().load();
+    const SharedPreferencesStoreLogoStore().load();

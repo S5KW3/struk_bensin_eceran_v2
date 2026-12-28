@@ -593,6 +593,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       final logoPath = hasLogoElement && widget.storeLogoStore != null
           ? await widget.storeLogoStore!.load()
           : null;
+      if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => PreviewScreen(
@@ -600,8 +601,8 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
             storeLogoPath: logoPath,
           ),
         ),
-              );
-          }
+      );
+    }
 
           Future<void> _handleBack() async {
     if (_saving) return;
