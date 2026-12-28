@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
@@ -19,6 +20,7 @@ import '../services/receipt_template_resolver.dart';
 import '../services/thermal_printer.dart';
 import '../services/user_labels_store.dart';
 import '../services/receipt_number_reset_store.dart';
+import '../services/store_logo_store.dart';
 import '../utils/format.dart';
 import '../utils/receipt_no.dart';
 import '../utils/today_summary.dart';
@@ -34,13 +36,21 @@ import 'store_settings_screen.dart';
 /// pembayaran, lalu preview/simpan/cetak. Header toko dan form lama dipindah
 /// ke layar Toko; grade sudah diwakili grid produk.
 class CompactHomeScreen extends StatefulWidget {
-  const CompactHomeScreen({super.key, this.helper, this.saveOverride});
+  const CompactHomeScreen({
+      super.key,
+      this.helper,
+      this.saveOverride,
+      this.storeLogoStore,
+    });
 
-  final DatabaseHelper? helper;
+    final DatabaseHelper? helper;
 
-  /// Override untuk widget test: simulasi penyimpanan tanpa DB nyata.
-  /// Production memakai [saveCheckout] saat nilainya null.
-  final Future<int> Function(CheckoutForm form, ReceiptCart cart)? saveOverride;
+    /// Override untuk widget test: simulasi penyimpanan tanpa DB nyata.
+    /// Production memakai [saveCheckout] saat nilainya null.
+    final Future<int> Function(CheckoutForm form, ReceiptCart cart)? saveOverride;
+
+    /// Penyimpan logo toko; bisa diganti di widget test.
+    final StoreLogoStore? storeLogoStore;
 
   @override
   State<CompactHomeScreen> createState() => _CompactHomeScreenState();
@@ -60,7 +70,8 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   PaymentStatus _paymentStatus = PaymentStatus.paid;
 
   AppSettings _settings = const AppSettings();
-  UserLabels _labels = const UserLabels();
+    UserLabels _labels = const UserLabels();
+    String? _storeLogoPath;
   DateTime _now = DateTime.now();
   DateTime _selectedDateTime = DateTime.now();
   String _lastReceiptNo = '000000';
@@ -139,9 +150,14 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
       _dbInstance = db;
       debugPrint('load: db');
       final settings = await helper.readSettings();
-      debugPrint('load: settings');
-      final labels = await const UserLabelsStore().load();
-      debugPrint('load: labels');
+            debugPrint('load: settings');
+            final labels = await const UserLabelsStore().load();
+            debugPrint('load: labels');
+            final logoPath = widget.storeLogoStore != null
+                ? await widget.storeLogoStore!.load()
+                : null;
+            final logoExists = logoPath != null && await File(logoPath).exists();
+            debugPrint('load: logo');
       final last = await helper.lastReceiptNumber();
       debugPrint('load: last');
       final resetSettings = await _resetStore.load();
@@ -158,9 +174,10 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
 
     setState(() {
       _settings = settings;
-      _labels = labels;
-      _receiptNoController.text = nextReceiptNo;
-      _products = products;
+            _labels = labels;
+            _storeLogoPath = logoExists ? logoPath : null;
+            _receiptNoController.text = nextReceiptNo;
+            _products = products;
       _todaySummary = computeTodaySummary(receipts, DateTime.now());
       _selectedDateTime = DateTime.now();
       _now = DateTime.now();
@@ -174,9 +191,13 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   Future<void> _refreshFromSettings() async {
     final db = _db();
     final settings = await db.readSettings();
-    final labels = await const UserLabelsStore().load();
-    final last = await db.lastReceiptNumber();
-    if (!mounted) return;
+        final labels = await const UserLabelsStore().load();
+        final logoPath = widget.storeLogoStore != null
+            ? await widget.storeLogoStore!.load()
+            : null;
+        final logoExists = logoPath != null && await File(logoPath).exists();
+        final last = await db.lastReceiptNumber();
+        if (!mounted) return;
 
     final resetSettings = await _resetStore.load();
     final nextReceiptNo = await _resolveNextReceiptNumber(
@@ -187,9 +208,10 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
     if (!mounted) return;
     setState(() {
       _settings = settings;
-      _labels = labels;
-      _receiptNoController.text = nextReceiptNo;
-    });
+            _labels = labels;
+            _storeLogoPath = logoExists ? logoPath : null;
+            _receiptNoController.text = nextReceiptNo;
+          });
   }
 
   Future<void> _ensureReceiptReset(DateTime now) async {
@@ -359,10 +381,11 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
       context,
       MaterialPageRoute<void>(
         builder: (_) => PreviewScreen(
-          template: template,
-          receipt: receipt,
-          items: items,
-        ),
+                  template: template,
+                  receipt: receipt,
+                  items: items,
+                  storeLogoPath: _storeLogoPath,
+                ),
       ),
     );
   }
@@ -407,11 +430,12 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
       if (print) {
         final template = await resolveReceiptTemplate(db, receipt);
         final bytes = await ReceiptBuilder.build(
-          receipt,
-          db: db,
-          template: template,
-          items: savedItems,
-        );
+                  receipt,
+                  db: db,
+                  template: template,
+                  items: savedItems,
+                  storeLogoPath: _storeLogoPath,
+                );
         final result = await ThermalPrinter.printBytes(
           bytes,
           settings.printerMac,
@@ -466,7 +490,11 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   Future<void> _openStore() async {
     await Navigator.push<void>(
       context,
-      MaterialPageRoute<void>(builder: (_) => const StoreSettingsScreen()),
+      MaterialPageRoute<void>(
+              builder: (_) => StoreSettingsScreen(
+                storeLogoStore: widget.storeLogoStore,
+              ),
+            ),
     );
     if (!mounted) return;
     await _refreshFromSettings();
@@ -563,6 +591,28 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
     );
   }
 
+  Widget _storeLogoAvatar() {
+    final path = _storeLogoPath;
+    if (path == null) {
+      return const Icon(Icons.store_outlined, size: 32);
+    }
+    return Container(
+      width: 40,
+      height: 40,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Image.file(
+        File(path),
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) =>
+            const Icon(Icons.store_outlined, size: 32),
+      ),
+    );
+  }
+
   Widget _profileCard() {
     return Card(
       margin: EdgeInsets.zero,
@@ -572,9 +622,9 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
-            children: [
-              const Icon(Icons.store_outlined),
-              const SizedBox(width: 12),
+                      children: [
+                        _storeLogoAvatar(),
+                        const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

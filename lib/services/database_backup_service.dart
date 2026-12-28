@@ -195,32 +195,35 @@ class DatabaseBackupService {
   const DatabaseBackupService();
 
   Future<File> writeBackup({
-      required Database db,
-      required String filePath,
-      required String appVersion,
-      required String buildNumber,
-      required String appDocumentsPath,
-      required UserLabels labels,
-    }) async {
-      final bytes = await buildBackupBytes(
-        db: db,
-        appVersion: appVersion,
-        buildNumber: buildNumber,
-        appDocumentsPath: appDocumentsPath,
-        labels: labels,
-      );
+        required Database db,
+        required String filePath,
+        required String appVersion,
+        required String buildNumber,
+        required String appDocumentsPath,
+        required UserLabels labels,
+        String? storeLogoPath,
+      }) async {
+        final bytes = await buildBackupBytes(
+          db: db,
+          appVersion: appVersion,
+          buildNumber: buildNumber,
+          appDocumentsPath: appDocumentsPath,
+          labels: labels,
+          storeLogoPath: storeLogoPath,
+        );
       final file = File(filePath);
       await file.writeAsBytes(bytes, flush: true);
       return file;
     }
 
     Future<Uint8List> buildBackupBytes({
-      required Database db,
-      required String appVersion,
-      required String buildNumber,
-      required String appDocumentsPath,
-      required UserLabels labels,
-    }) async {
+          required Database db,
+          required String appVersion,
+          required String buildNumber,
+          required String appDocumentsPath,
+          required UserLabels labels,
+          String? storeLogoPath,
+        }) async {
     final receipts = await _readReceipts(db);
     final items = await _readReceiptItems(db);
     final templates = await ReceiptTemplateRepository(db).getAllTemplates();
@@ -267,37 +270,54 @@ class DatabaseBackupService {
         );
         if (existing.isNotEmpty) continue;
         imageBackups.add(_ImageBackup(filename, source));
+              }
+            }
+
+            if (storeLogoPath != null && storeLogoPath.trim().isNotEmpty) {
+      final logoFilename = _basename(storeLogoPath);
+      final logoSource = _imageSource(
+        storeLogoPath,
+        appDocumentsPath,
+        logoFilename,
+      );
+      if (logoSource == null) {
+        missingImages.add(storeLogoPath);
+      } else if (imageBackups
+          .map((image) => image.filename)
+          .contains(logoFilename) == false) {
+        imageBackups.add(_ImageBackup(logoFilename, logoSource));
       }
     }
 
     final data = <String, Object?>{
-      'receipts': [
-        for (final receipt in receipts) {...receipt.toMap(), 'id': receipt.id},
-      ],
-      'receipt_items': items.map((item) => item.toMap()).toList(),
-      'receipt_templates': [
-        for (final record in templates)
-          {
-            'id': record.id,
-            'name': record.name,
-            'json': record.template.toJson(),
-            'is_active': record.isActive ? 1 : 0,
-            'created_at': record.createdAt.millisecondsSinceEpoch,
-            'updated_at': record.updatedAt.millisecondsSinceEpoch,
-          },
-      ],
-      'products': products.map((product) => product.toMap()).toList(),
-            'payments': payments.map((payment) => payment.toMap()).toList(),
-                  'preferences': {
-              'storeName': settings.storeName,
-              'storeAddress': settings.storeAddress,
-              'storePhone': settings.storePhone,
-              'printerMac': settings.printerMac,
-              'printerName': settings.printerName,
-              'lastReceiptNo': lastReceiptNo,
-            },
-            'labels': labels.toMap(),
-          };
+          'receipts': [
+            for (final receipt in receipts) {...receipt.toMap(), 'id': receipt.id},
+          ],
+          'receipt_items': items.map((item) => item.toMap()).toList(),
+          'receipt_templates': [
+            for (final record in templates)
+              {
+                'id': record.id,
+                'name': record.name,
+                'json': record.template.toJson(),
+                'is_active': record.isActive ? 1 : 0,
+                'created_at': record.createdAt.millisecondsSinceEpoch,
+                'updated_at': record.updatedAt.millisecondsSinceEpoch,
+              },
+          ],
+          'products': products.map((product) => product.toMap()).toList(),
+                'payments': payments.map((payment) => payment.toMap()).toList(),
+                      'preferences': {
+                  'storeName': settings.storeName,
+                  'storeAddress': settings.storeAddress,
+                  'storePhone': settings.storePhone,
+                  'printerMac': settings.printerMac,
+                  'printerName': settings.printerName,
+                  'lastReceiptNo': lastReceiptNo,
+                  if (storeLogoPath != null) 'storeLogoPath': storeLogoPath,
+                },
+                'labels': labels.toMap(),
+              };
 
     final manifest = BackupManifest(
       backupFormat: _backupFormat,
@@ -341,26 +361,29 @@ class DatabaseBackupService {
   }
 
   Future<BackupRestoreSummary> restoreBackup({
-      required Database db,
-      required String zipPath,
-      required String appDocumentsPath,
-      required Future<void> Function(UserLabels labels) applyLabels,
-    }) async {
-      final bytes = await File(zipPath).readAsBytes();
-      return restoreBytes(
-        db: db,
-        zipBytes: bytes,
-        appDocumentsPath: appDocumentsPath,
-        applyLabels: applyLabels,
-      );
-    }
+        required Database db,
+        required String zipPath,
+        required String appDocumentsPath,
+        required Future<void> Function(UserLabels labels) applyLabels,
+        Future<void> Function(String? path)? applyStoreLogoPath,
+      }) async {
+        final bytes = await File(zipPath).readAsBytes();
+        return restoreBytes(
+          db: db,
+          zipBytes: bytes,
+          appDocumentsPath: appDocumentsPath,
+          applyLabels: applyLabels,
+          applyStoreLogoPath: applyStoreLogoPath,
+        );
+      }
 
-    Future<BackupRestoreSummary> restoreBytes({
-      required Database db,
-      required Uint8List zipBytes,
-      required String appDocumentsPath,
-      required Future<void> Function(UserLabels labels) applyLabels,
-    }) async {
+      Future<BackupRestoreSummary> restoreBytes({
+        required Database db,
+        required Uint8List zipBytes,
+        required String appDocumentsPath,
+        required Future<void> Function(UserLabels labels) applyLabels,
+        Future<void> Function(String? path)? applyStoreLogoPath,
+      }) async {
     final Archive archive;
     try {
       archive = ZipDecoder().decodeBytes(zipBytes);
@@ -477,10 +500,20 @@ class DatabaseBackupService {
       }
     });
         if (data.labels != null) {
-          await applyLabels(data.labels!);
-        }
+                  await applyLabels(data.labels!);
+                }
 
-        final missing = missingImages
+                final storedLogoPath = data.preferences['storeLogoPath']?.toString();
+                final restoredLogoPath = storedLogoPath == null
+                    ? null
+                    : restoredImages.contains(_basename(storedLogoPath))
+                        ? p.join(appDocumentsPath, _basename(storedLogoPath))
+                        : null;
+                if (applyStoreLogoPath != null) {
+                  await applyStoreLogoPath(restoredLogoPath);
+                }
+
+                final missing = missingImages
           ..removeWhere((filename) => restoredImages.contains(filename));
         final uniqueMissing = missing.toList()..sort();
 
@@ -762,7 +795,18 @@ Future<void> _resetSequences(Transaction txn) async {
   }
 }
 
-AppSettings _settingsFromPreferences(Map<String, Object?> preferences) {
+File? _imageSource(String path, String appDocumentsPath, String filename) {
+    final candidates = <File>[
+      File(path),
+      File(p.join(appDocumentsPath, filename)),
+    ];
+    for (final candidate in candidates) {
+      if (candidate.existsSync()) return candidate;
+    }
+    return null;
+  }
+
+  AppSettings _settingsFromPreferences(Map<String, Object?> preferences) {
   return AppSettings(
     storeName: _prefString(
       preferences,

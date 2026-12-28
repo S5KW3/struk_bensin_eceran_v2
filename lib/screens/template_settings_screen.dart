@@ -6,6 +6,7 @@ import '../services/build_info.dart';
 import '../services/receipt_builder.dart';
 import '../services/receipt_template_repository.dart';
 import '../services/receipt_template_resolver.dart';
+import '../services/store_logo_store.dart';
 import '../services/thermal_printer.dart';
 import '../utils/format.dart';
 import '../widgets/template_transfer_section.dart';
@@ -76,11 +77,13 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
       );
 
       final db = await _db.database;
-      final bytes = await ReceiptBuilder.build(
-        receipt,
-        db: db,
-        template: await resolveReceiptTemplate(db, receipt),
-      );
+            final logoPath = await loadStoreLogoPath();
+            final bytes = await ReceiptBuilder.build(
+              receipt,
+              db: db,
+              template: await resolveReceiptTemplate(db, receipt),
+              storeLogoPath: logoPath,
+            );
       final result = await ThermalPrinter.printBytes(
         bytes,
         settings.printerMac,

@@ -64,8 +64,10 @@ void main() {
             type == TemplateElementType.row2 || type == TemplateElementType.row3
                 ? 'row'
                 : type == TemplateElementType.signatureLine
-                ? 'signature_line'
-                : type.name;
+                                ? 'signature_line'
+                                : type == TemplateElementType.storeLogo
+                                ? 'store_logo'
+                                : type.name;
         expect(state.elements.single.type, expectedType);
       }
     });

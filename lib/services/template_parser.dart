@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import '../models/multi_column.dart';
 import '../models/receipt_item.dart';
 import '../models/receipt_line.dart';
@@ -68,10 +70,11 @@ class TemplateParser {
       RegExp(r'\{\{([^{}]+?)(?:\|([^{}]+))?\}\}');
 
   List<ReceiptOp> parse(
-      ReceiptTemplate template,
-      Map<String, String> data, {
-      List<ReceiptItem>? items,
-    }) {
+        ReceiptTemplate template,
+        Map<String, String> data, {
+        List<ReceiptItem>? items,
+        String? storeLogoPath,
+      }) {
       if (template.paperWidth <= 0) {
         throw const FormatException('paperWidth harus positif.');
       }
@@ -95,12 +98,21 @@ class TemplateParser {
             }
             ops.add(QrOp(element.content));
           case ImageElement():
-                    ops.add(ImageOp(
-                      element.path,
-                      width: element.width,
-                      align: element.align,
-                    ));
-                  case MultiColumnElement():
+                              ops.add(ImageOp(
+                                element.path,
+                                width: element.width,
+                                align: element.align,
+                              ));
+                            case StoreLogoElement():
+                              final logoPath = storeLogoPath?.trim();
+                              if (logoPath == null || logoPath.isEmpty) continue;
+                              if (!File(logoPath).existsSync()) continue;
+                              ops.add(ImageOp(
+                                logoPath,
+                                width: element.width,
+                                align: element.align,
+                              ));
+                            case MultiColumnElement():
                     final columns = [
                       for (final column in element.columns)
                         RowColumn(

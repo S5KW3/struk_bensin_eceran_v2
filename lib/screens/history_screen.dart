@@ -4,6 +4,7 @@ import '../data/database_helper.dart';
 import '../models/receipt.dart';
 import '../models/receipt_item.dart';
 import '../services/receipt_builder.dart';
+import '../services/store_logo_store.dart';
 import '../services/receipt_template_resolver.dart';
 import '../services/thermal_printer.dart';
 import '../utils/history_summary.dart';
@@ -67,11 +68,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
       }
 
       final db = await DatabaseHelper.instance.database;
-            final bytes = await ReceiptBuilder.build(
-              receipt,
-              db: db,
-              template: await resolveReceiptTemplate(db, receipt),
-            );
+            final logoPath = await loadStoreLogoPath();
+                  final bytes = await ReceiptBuilder.build(
+                    receipt,
+                    db: db,
+                    template: await resolveReceiptTemplate(db, receipt),
+                    storeLogoPath: logoPath,
+                  );
       final result = await ThermalPrinter.printBytes(
         bytes,
         settings.printerMac,

@@ -70,8 +70,10 @@ abstract class ReceiptElement {
           }
           return QrCodeElement(content, align: align, bold: bold, size: size);
         case 'image':
-                return ImageElement.fromJson(json);
-              case 'row':
+                        return ImageElement.fromJson(json);
+                      case 'store_logo':
+                        return StoreLogoElement.fromJson(json);
+                      case 'row':
                             case 'multiColumn':
                               return MultiColumnElement.fromJson(json);
                             case 'items_table':
@@ -194,10 +196,63 @@ class ImageElement extends ReceiptElement {
   }
 
   @override
-  String get type => 'image';
-}
+    String get type => 'image';
+  }
 
-class BarcodeElement extends ReceiptElement {
+  /// Logo toko yang dibaca dari preferensi (`storeLogoPath`), bukan dari path
+  /// yang disimpan di template. Elemen ini dilewati bila logo belum ada.
+  class StoreLogoElement extends ReceiptElement {
+    const StoreLogoElement({
+      this.width,
+      super.align = ReceiptAlign.center,
+      super.bold = false,
+      super.size = TextSize.normal,
+    }) : super(content: '');
+
+    /// Lebar target dalam piksel. Bila null, renderer memakai lebar default.
+    final int? width;
+
+    @override
+    Map<String, dynamic> toJson() => {
+          'type': type,
+          'content': content,
+          if (width != null) 'width': width,
+          'align': align.name,
+          'bold': bold,
+          'size': size.name,
+        };
+
+    factory StoreLogoElement.fromJson(Map<String, dynamic> json) {
+      final rawWidth = json['width'];
+      int? width;
+      if (rawWidth != null) {
+        if (rawWidth is int) {
+          width = rawWidth;
+        } else if (rawWidth is num &&
+            rawWidth > 0 &&
+            rawWidth == rawWidth.roundToDouble()) {
+          width = rawWidth.toInt();
+        } else {
+          width = int.tryParse('$rawWidth');
+        }
+        if (width == null || width <= 0) {
+          throw const FormatException('Field width harus angka positif.');
+        }
+      }
+
+      return StoreLogoElement(
+        width: width,
+        align: _parseAlign(json['align']),
+        bold: _parseBool(json['bold'], false),
+        size: _parseSize(json['size']),
+      );
+    }
+
+    @override
+    String get type => 'store_logo';
+  }
+
+  class BarcodeElement extends ReceiptElement {
   const BarcodeElement(
     String content, {
     super.align,

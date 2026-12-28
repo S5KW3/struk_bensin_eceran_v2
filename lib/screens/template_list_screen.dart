@@ -5,6 +5,7 @@ import '../data/database_helper.dart';
 import '../models/receipt_template.dart';
 import '../services/default_receipt_template.dart';
 import '../services/receipt_template_repository.dart';
+import '../services/store_logo_store.dart';
 import 'template_editor_screen.dart';
 
 /// Daftar template struk serta aksi kelola: edit, rename, duplikat,
@@ -62,7 +63,12 @@ class _NameDialogState extends State<_NameDialog> {
 }
 
 class TemplateListScreen extends StatefulWidget {
-  const TemplateListScreen({super.key, this.database, this.repository});
+  const TemplateListScreen({
+    super.key,
+    this.database,
+    this.repository,
+    this.storeLogoStore,
+  });
 
   /// Database yang sudah terbuka. Jika tidak diberikan, pakai singleton
   /// [DatabaseHelper] seperti halaman lain.
@@ -70,6 +76,9 @@ class TemplateListScreen extends StatefulWidget {
 
   /// Repository opsional untuk test atau penyimpanan kustom.
   final TemplateRepository? repository;
+
+  /// Penyimpan logo toko; bisa diganti di widget test.
+  final StoreLogoStore? storeLogoStore;
 
   @override
   State<TemplateListScreen> createState() => _TemplateListScreenState();
@@ -120,9 +129,11 @@ class _TemplateListScreenState extends State<TemplateListScreen> {
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => TemplateEditorScreen(
-          database: _databaseSource,
-          templateId: record.id,
-        ),
+                  database: _databaseSource,
+                  storeLogoStore:
+                      widget.storeLogoStore ?? const SharedPreferencesStoreLogoStore(),
+                  templateId: record.id,
+                ),
       ),
     );
     if (!mounted) return;
