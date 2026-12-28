@@ -18,15 +18,17 @@ import '../utils/format.dart';
 /// menampilkan placeholder teks `[QR: <payload>]`.
 class PreviewScreen extends StatelessWidget {
   const PreviewScreen({
-      super.key,
-      required this.template,
-      this.receipt,
-      this.items,
-    });
+        super.key,
+        required this.template,
+        this.receipt,
+        this.items,
+        this.storeLogoPath,
+      });
 
-    final ReceiptTemplate template;
-    final Receipt? receipt;
-    final List<ReceiptItem>? items;
+      final ReceiptTemplate template;
+      final Receipt? receipt;
+      final List<ReceiptItem>? items;
+      final String? storeLogoPath;
 
   static final Receipt _exampleReceipt = Receipt(
     receiptNo: '020123',
@@ -47,10 +49,11 @@ class PreviewScreen extends StatelessWidget {
       final effectiveReceipt = receipt ?? _exampleReceipt;
       final data = receiptData(effectiveReceipt);
       final ops = const TemplateParser().parse(
-        template,
-        data,
-        items: items,
-      );
+              template,
+              data,
+              items: items,
+              storeLogoPath: storeLogoPath,
+            );
 
       return Scaffold(
         appBar: AppBar(title: const Text('Preview Template')),

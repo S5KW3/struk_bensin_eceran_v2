@@ -11,6 +11,7 @@ import '../models/receipt_template.dart';
 import '../models/template_editor_state.dart';
 import '../services/logo_image_store.dart';
 import '../services/receipt_template_repository.dart';
+import '../services/store_logo_store.dart';
 import '../widgets/image_element_editor_sheet.dart';
 import '../widgets/multi_column_editor_sheet.dart';
 import '../widgets/signature_line_editor_sheet.dart';
@@ -27,16 +28,20 @@ class TemplateEditorScreen extends StatefulWidget {
   const TemplateEditorScreen({
     super.key,
     this.database,
-    this.imageStore,
-    this.templateId,
-  });
+        this.imageStore,
+        this.storeLogoStore,
+        this.templateId,
+      });
 
-  /// Database yang sudah terbuka. Jika tidak diberikan, pakai singleton
-  /// [DatabaseHelper] seperti halaman pengaturan lain.
-  final Future<Database>? database;
+      /// Database yang sudah terbuka. Jika tidak diberikan, pakai singleton
+      /// [DatabaseHelper] seperti halaman pengaturan lain.
+      final Future<Database>? database;
 
-  /// Penyimpan gambar; bisa diganti di widget test.
-  final LogoImageStore? imageStore;
+      /// Penyimpan gambar; bisa diganti di widget test.
+      final LogoImageStore? imageStore;
+
+      /// Penyimpan logo toko; bisa diganti di widget test.
+      final StoreLogoStore? storeLogoStore;
 
   /// Jika diisi, editor membuka dan menyimpan template dengan id ini.
   /// Jika null, editor membuka template aktif seperti sebelumnya.
@@ -216,10 +221,12 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
           return '$label (QR) tidak boleh kosong.';
         }
       } else if (element is ImageElement) {
-              if (element.path.trim().isEmpty) {
-                return '$label (image) path gambar tidak boleh kosong.';
-              }
-            } else if (element is MultiColumnElement) {
+                    if (element.path.trim().isEmpty) {
+                      return '$label (image) path gambar tidak boleh kosong.';
+                    }
+                  } else if (element is StoreLogoElement) {
+                    // Logo dibaca dari preferensi Toko, bukan path di template.
+                  } else if (element is MultiColumnElement) {
               if (element.columns.length != 2 && element.columns.length != 3) {
                 return '$label (row) harus 2 atau 3 kolom.';
               }
@@ -365,11 +372,17 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
                       action: () => _addElement(TemplateElementType.spacer),
                     ),
                     (
-                      icon: Icons.qr_code_2,
-                      title: 'QR Code',
-                      subtitle: 'Payload QR',
-                      action: () => _addElement(TemplateElementType.qrcode),
-                    ),
+                                          icon: Icons.qr_code_2,
+                                          title: 'QR Code',
+                                          subtitle: 'Payload QR',
+                                          action: () => _addElement(TemplateElementType.qrcode),
+                                        ),
+                                        (
+                                          icon: Icons.storefront,
+                                          title: 'Logo Toko',
+                                          subtitle: 'Logo dari layar Toko',
+                                          action: () => _addElement(TemplateElementType.storeLogo),
+                                        ),
                     (
                                           icon: Icons.image,
                                           title: 'Gambar / Logo',
@@ -573,16 +586,24 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   }
 
   Future<void> _openPreview() async {
-    final state = _state;
-    if (state == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PreviewScreen(template: state.currentTemplate),
-      ),
-    );
-  }
+      final state = _state;
+      if (state == null) return;
+      final hasLogoElement = state.currentTemplate.elements
+          .any((element) => element is StoreLogoElement);
+      final logoPath = hasLogoElement && widget.storeLogoStore != null
+          ? await widget.storeLogoStore!.load()
+          : null;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PreviewScreen(
+            template: state.currentTemplate,
+            storeLogoPath: logoPath,
+          ),
+        ),
+              );
+          }
 
-  Future<void> _handleBack() async {
+          Future<void> _handleBack() async {
     if (_saving) return;
 
     if (!_hasUnsavedChanges) {
@@ -784,6 +805,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     if (element is SpacerElement) return Icons.drag_handle;
     if (element is QrCodeElement) return Icons.qr_code_2;
     if (element is ImageElement) return Icons.image;
+    if (element is StoreLogoElement) return Icons.storefront;
         if (element is SignatureLineElement) return Icons.edit_note;
             if (element is MultiColumnElement) return Icons.view_column;
         return Icons.qr_code_2;
@@ -806,10 +828,16 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
           return 'QR: ${content.trim().isEmpty ? '(kosong)' : snippet}';
         }
         if (element is ImageElement) {
-                          final name = p.basename(element.path);
-                          final label = name.isEmpty ? element.path : name;
-                          return 'Gambar: ${_snippet(label)}';
-                        }
+                                  final name = p.basename(element.path);
+                                  final label = name.isEmpty ? element.path : name;
+                                  return 'Gambar: ${_snippet(label)}';
+                                }
+                                if (element is StoreLogoElement) {
+                                  final width = element.width == null
+                                      ? 'default'
+                                      : '${element.width}px';
+                                  return 'Logo Toko ($width)';
+                                }
                         if (element is SignatureLineElement) {
                           final subtitle = element.subtitle?.trim();
                           return 'Signature: ${element.label}'
@@ -837,9 +865,15 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
         };
         final style = element.bold ? 'Tebal' : 'Normal';
         if (element is ImageElement) {
-                          final width = element.width == null ? 'auto' : '${element.width}px';
-                          return '$align • $style • Lebar $width';
-                        }
+                                  final width = element.width == null ? 'auto' : '${element.width}px';
+                                  return '$align • $style • Lebar $width';
+                                }
+                                if (element is StoreLogoElement) {
+                                  final width = element.width == null
+                                      ? 'default'
+                                      : '${element.width}px';
+                                  return '$align • $style • Lebar $width';
+                                }
                         if (element is SignatureLineElement) {
                           final subtitle = element.subtitle?.trim();
                           final mode =

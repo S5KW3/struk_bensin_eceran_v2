@@ -107,7 +107,9 @@ class TemplateEditorState {
         case TemplateElementType.qrcode:
           return const QrCodeElement('');
         case TemplateElementType.image:
-                  return const ImageElement('');
+                          return const ImageElement('');
+                        case TemplateElementType.storeLogo:
+                          return const StoreLogoElement();
                 case TemplateElementType.signatureLine:
                           return SignatureLineElement('Tanda Tangan');
                 case TemplateElementType.row2:
@@ -126,4 +128,4 @@ class TemplateEditorState {
   }
 
   /// Jenis elemen yang tersedia di editor MVP.
-  enum TemplateElementType { text, divider, spacer, qrcode, image, signatureLine, row2, row3 }
+  enum TemplateElementType { text, divider, spacer, qrcode, image, storeLogo, signatureLine, row2, row3 }

@@ -11,6 +11,7 @@ import '../models/receipt.dart';
 import '../models/user_labels.dart';
 import '../utils/format.dart';
 import '../services/receipt_builder.dart';
+import '../services/store_logo_store.dart';
 import '../services/receipt_template_repository.dart';
 import '../services/receipt_template_resolver.dart';
 import '../services/transaction_csv_exporter.dart';
@@ -290,11 +291,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
 
       final db = await _db.database;
-            final bytes = await ReceiptBuilder.build(
-              receipt,
-              db: db,
-              template: await resolveReceiptTemplate(db, receipt),
-            );
+                  final logoPath = await loadStoreLogoPath();
+                  final bytes = await ReceiptBuilder.build(
+                    receipt,
+                    db: db,
+                    template: await resolveReceiptTemplate(db, receipt),
+                    storeLogoPath: logoPath,
+                  );
       final result = await ThermalPrinter.printBytes(
         bytes,
         settings.printerMac,
@@ -560,9 +563,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                                 appVersion: _buildInfo.version,
                                                                 buildNumber: _buildInfo.buildNumber,
                                                                 appDocumentsPath:
-                                                                    (await getApplicationDocumentsDirectory()).path,
-                                                                labels: labels,
-                                                              );
+                                                                                                                                    (await getApplicationDocumentsDirectory()).path,
+                                                                                                                                labels: labels,
+                                                                                                                                storeLogoPath:
+                                                                                                                                    await loadStoreLogoPath(),
+                                                                                                                              );
                                                               return DatabaseBackupWriter.writeToDownloads(
                                                                 bytes,
                                                                 databaseBackupFileName(),
@@ -575,8 +580,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                                 appDocumentsPath:
                                                                     (await getApplicationDocumentsDirectory()).path,
                                                                 applyLabels: (labels) =>
-                                                                    const UserLabelsStore().save(labels),
-                                                              );
+                                                                                                                                    const UserLabelsStore().save(labels),
+                                                                                                                                applyStoreLogoPath: (path) =>
+                                                                                                                                    const SharedPreferencesStoreLogoStore().save(path),
+                                                                                                                              );
                                                             },
                               pickArchive: () async {
                                 final file = await openFile();

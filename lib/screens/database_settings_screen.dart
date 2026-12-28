@@ -9,6 +9,7 @@ import '../models/receipt.dart';
 import '../services/database_backup_service.dart';
 import '../services/database_backup_writer.dart';
 import '../services/transaction_csv_exporter.dart';
+import '../services/store_logo_store.dart';
 import '../services/transaction_csv_writer.dart';
 import '../services/user_labels_store.dart';
 import '../services/build_info.dart';
@@ -50,8 +51,9 @@ class _DatabaseSettingsScreenState extends State<DatabaseSettingsScreen> {
         appVersion: _buildInfo.version,
         buildNumber: _buildInfo.buildNumber,
         appDocumentsPath: (await getApplicationDocumentsDirectory()).path,
-        labels: labels,
-      );
+                labels: labels,
+                storeLogoPath: await loadStoreLogoPath(),
+              );
       return DatabaseBackupWriter.writeToDownloads(
         bytes,
         databaseBackupFileName(),
@@ -64,7 +66,9 @@ class _DatabaseSettingsScreenState extends State<DatabaseSettingsScreen> {
         zipPath: zipPath,
         appDocumentsPath: (await getApplicationDocumentsDirectory()).path,
         applyLabels: (labels) => const UserLabelsStore().save(labels),
-      );
+                applyStoreLogoPath: (path) =>
+                    const SharedPreferencesStoreLogoStore().save(path),
+              );
     }
 
   Future<String?> _pickArchive() async {

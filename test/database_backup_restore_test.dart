@@ -287,8 +287,79 @@ void main() {
     expect(await _rowCount(db, 'receipts'), 1);
   });
 
-  test('restore menolak ZIP rusak, manifest hilang, dan data tidak valid',
-      () async {
+  test('backup dan restore memulihkan storeLogoPath beserta file logo', () async {
+      final db = await _openTestDatabase();
+      final docs = await _tempDirectory('backup_logo_docs_');
+      await _seedDatabase(db, docs.path);
+
+      final zipDir = await _tempDirectory('backup_logo_zip_');
+      final zipPath = p.join(zipDir.path, 'logo.zip');
+      const service = DatabaseBackupService();
+      await service.writeBackup(
+        db: db,
+        filePath: zipPath,
+        appVersion: '1.0.0',
+        buildNumber: '2',
+        appDocumentsPath: docs.path,
+        labels: _customLabels,
+        storeLogoPath: p.join(docs.path, 'logo.png'),
+      );
+
+      final restoreDb = await _openTestDatabase();
+      final restoreDocs = await _tempDirectory('restore_logo_docs_');
+      String? restoredPath;
+      final summary = await service.restoreBackup(
+        db: restoreDb,
+        zipPath: zipPath,
+        appDocumentsPath: restoreDocs.path,
+        applyLabels: (_) {},
+        applyStoreLogoPath: (path) async {
+          restoredPath = path;
+        },
+      );
+
+      expect(restoredPath, p.join(restoreDocs.path, 'logo.png'));
+      expect(await File(restoredPath!).exists(), isTrue);
+      expect(summary.imagesRestored, greaterThanOrEqualTo(1));
+      expect(summary.receipts, 2);
+    });
+
+    test('restore backup lama tanpa storeLogoPath tidak crash dan path null', () async {
+      final db = await _openTestDatabase();
+      final docs = await _tempDirectory('backup_old_docs_');
+      await _seedDatabase(db, docs.path);
+
+      final zipDir = await _tempDirectory('backup_old_zip_');
+      final zipPath = p.join(zipDir.path, 'old.zip');
+      const service = DatabaseBackupService();
+      await service.writeBackup(
+        db: db,
+        filePath: zipPath,
+        appVersion: '1.0.0',
+        buildNumber: '1',
+        appDocumentsPath: docs.path,
+        labels: _customLabels,
+      );
+
+      final restoreDb = await _openTestDatabase();
+      final restoreDocs = await _tempDirectory('restore_old_docs_');
+      String? restoredPath = 'tidak dipakai';
+      final summary = await service.restoreBackup(
+        db: restoreDb,
+        zipPath: zipPath,
+        appDocumentsPath: restoreDocs.path,
+        applyLabels: (_) {},
+        applyStoreLogoPath: (path) async {
+          restoredPath = path;
+        },
+      );
+
+      expect(restoredPath, isNull);
+      expect(summary.receipts, 2);
+    });
+
+    test('restore menolak ZIP rusak, manifest hilang, dan data tidak valid',
+        () async {
     final db = await _openTestDatabase();
     final docs = await _tempDirectory('errors_docs_');
     const service = DatabaseBackupService();

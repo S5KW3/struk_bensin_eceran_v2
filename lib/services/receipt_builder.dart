@@ -16,12 +16,13 @@ class ReceiptBuilder {
   const ReceiptBuilder._();
 
     static Future<List<int>> build(
-          Receipt receipt, {
-          DateTime? printedAt,
-          ReceiptTemplate? template,
-          Database? db,
-          List<ReceiptItem>? items,
-        }) async {
+              Receipt receipt, {
+              DateTime? printedAt,
+              ReceiptTemplate? template,
+              Database? db,
+              List<ReceiptItem>? items,
+              String? storeLogoPath,
+            }) async {
           // Jalur cetak baru: template dari DB (opsional) -> parser -> renderer.
           // Jika template tidak diberikan, tetap memakai default in-memory agar
           // pemanggil lama dan oracle test PR #1/#4 tetap kompatibel.
@@ -32,10 +33,11 @@ class ReceiptBuilder {
           final data = receiptData(receipt, printedAt: printedAt);
           final resolvedTemplate = template ?? defaultReceiptTemplate(data);
           final ops = const TemplateParser().parse(
-            resolvedTemplate,
-            data,
-            items: effectiveItems,
-          );
+                      resolvedTemplate,
+                      data,
+                      items: effectiveItems,
+                      storeLogoPath: storeLogoPath,
+                    );
           return const ReceiptRenderer().render(
             ops,
             paperWidth: resolvedTemplate.paperWidth,

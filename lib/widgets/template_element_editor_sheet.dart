@@ -30,8 +30,9 @@ class _TemplateElementEditorSheetState
   late final TextEditingController _controller;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late ReceiptAlign _align;
-  late bool _bold;
-  late TextSize _size;
+    late bool _bold;
+    late TextSize _size;
+    late int _width;
 
   @override
   void initState() {
@@ -39,8 +40,9 @@ class _TemplateElementEditorSheetState
     final element = widget.element;
     _controller = TextEditingController(text: element.content);
     _align = element.align;
-    _bold = element.bold;
-    _size = element.size;
+        _bold = element.bold;
+        _size = element.size;
+        _width = element is StoreLogoElement ? (element.width ?? 384) : 384;
   }
 
   @override
@@ -61,17 +63,24 @@ class _TemplateElementEditorSheetState
       case 'spacer':
         return SpacerElement(content, align: align, bold: bold, size: size);
       case 'qrcode':
-        return QrCodeElement(content, align: align, bold: bold, size: size);
-      default:
+              return QrCodeElement(content, align: align, bold: bold, size: size);
+            case 'store_logo':
+              return StoreLogoElement(width: _width, align: align);
+            default:
         throw StateError('Tipe elemen tidak didukung: ${widget.element.type}');
     }
   }
 
   void _submit() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    widget.onSaved(_buildElement(_controller.text));
-    Navigator.of(context).pop();
-  }
+      if (widget.element is StoreLogoElement) {
+        widget.onSaved(StoreLogoElement(width: _width, align: _align));
+        Navigator.of(context).pop();
+        return;
+      }
+      if (!(_formKey.currentState?.validate() ?? false)) return;
+      widget.onSaved(_buildElement(_controller.text));
+      Navigator.of(context).pop();
+    }
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +106,87 @@ class _TemplateElementEditorSheetState
               child: OutlinedButton(
                 onPressed: () => Navigator.of(context).pop(),
                 child: const Text('Tutup'),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (widget.element is StoreLogoElement) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Edit Logo Toko',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              height: 120,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.storefront, size: 40),
+                  SizedBox(height: 8),
+                  Text('Logo diatur di layar Toko'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('Lebar', style: Theme.of(context).textTheme.labelLarge),
+            Slider(
+              min: 50,
+              max: 384,
+              divisions: 334,
+              value: _width.toDouble(),
+              onChanged: (value) => setState(() => _width = value.round()),
+            ),
+            Row(
+              children: [
+                Text('$_width px', style: Theme.of(context).textTheme.titleSmall),
+                const Spacer(),
+                Text(
+                  'Maksimum 384 px',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text('Rata', style: Theme.of(context).textTheme.labelLarge),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final align in ReceiptAlign.values)
+                  ChoiceChip(
+                    label: Text(_alignLabel(align)),
+                    selected: _align == align,
+                    onSelected: (_) => setState(() => _align = align),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _submit,
+                child: const Text('Simpan'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Batal'),
               ),
             ),
           ],
