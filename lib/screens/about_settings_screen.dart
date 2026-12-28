@@ -172,14 +172,14 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
                 color: const Color(0xFFE8F5E9),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: Text(
-                'BETA',
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF2E7D32),
-                ),
-              ),
+              child: const Text(
+                        'BETA',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF2E7D32),
+                        ),
+                      ),
             );
     }
   }
