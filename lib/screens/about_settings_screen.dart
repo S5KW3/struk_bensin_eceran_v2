@@ -166,7 +166,7 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
 
     @override
     Widget build(BuildContext context) {
-      return const Container(
+      return Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: const Color(0xFFE8F5E9),
