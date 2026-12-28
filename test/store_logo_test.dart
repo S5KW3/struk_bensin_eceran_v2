@@ -12,6 +12,7 @@ import 'package:struk_bensin_eceran/services/store_logo_store.dart';
 import 'package:struk_bensin_eceran/services/template_parser.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() {
     // Tidak ada plugin yang perlu diinisialisasi untuk test unit di sini.
   });
