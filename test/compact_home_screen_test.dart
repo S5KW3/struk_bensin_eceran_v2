@@ -214,10 +214,15 @@ void main() {
           await pumpScreen(tester, width: 360);
           await addItem(tester);
 
-          final chip = tester.getRect(find.text('1 item'));
-          final clear = tester.getRect(find.text('Kosongkan'));
-          expect(clear.top, closeTo(chip.top, 4));
-          expect(clear.left, greaterThan(chip.right));
+          final titleWidget = tester.widget<Text>(find.text('Keranjang'));
+                expect(titleWidget.maxLines, 1);
+                expect(titleWidget.softWrap, false);
+
+                final title = tester.getRect(find.text('Keranjang'));
+                final clear = tester.getRect(find.text('Kosongkan'));
+                expect(tester.getSize(find.text('Keranjang')).height, lessThanOrEqualTo(32));
+                expect(clear.left, greaterThan(title.right));
+                expect(clear.top, closeTo(title.top, 4));
         });
 
         testWidgets('baru action row tidak terpotong di grid sempit',
@@ -253,6 +258,107 @@ void main() {
           expect(find.textContaining('Status: Bayar Sebagian'), findsOneWidget);
           expect(find.textContaining('sisa Rp 6.000'), findsOneWidget);
         });
+
+  testWidgets('segmented control opsi utuh pada grid sempit',
+        (tester) async {
+      await pumpScreen(tester, width: 360);
+
+      final label = tester.widget<Text>(find.text('Bayar Sebagian'));
+      expect(label.maxLines, 1);
+      expect(label.softWrap, false);
+      expect(
+        tester.getSize(find.text('Bayar Sebagian')).height,
+        lessThanOrEqualTo(24),
+        reason: 'label Bayar Sebagian terpotong/wrap',
+      );
+      expect(find.text('Lunas'), findsOneWidget);
+      expect(find.text('Bayar Nanti'), findsOneWidget);
+    });
+
+    testWidgets('label floating meta konsisten pada grid sempit',
+        (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'label_pump': 'Meja',
+        'label_operator': 'Kasir/Operator',
+      });
+      await pumpScreen(tester, width: 360);
+
+      expect(find.text('Nomor Resi'), findsOneWidget);
+      expect(find.text('Meja'), findsOneWidget);
+      expect(find.text('Kasir/Operator'), findsOneWidget);
+    });
+
+    testWidgets('validasi kasir kosong menolak simpan/preview/cetak',
+        (tester) async {
+      var saves = 0;
+      await pumpScreen(
+        tester,
+        saveOverride: (form, cart) async {
+          saves++;
+          return 1;
+        },
+      );
+      await addItem(tester);
+      await tester.enterText(find.byKey(const Key('meta-operator')), '');
+      await settle(tester);
+
+      for (final key in ['save-only', 'preview', 'print']) {
+        saves = 0;
+        await tester.tap(find.byKey(Key(key)));
+        await settle(tester);
+        expect(saves, 0, reason: 'tombol $key tidak boleh menyimpan');
+        expect(
+          find.textContaining('Kasir/Operator wajib diisi'),
+          findsOneWidget,
+        );
+      }
+    });
+
+    testWidgets('validasi meja kosong menolak simpan/preview/cetak',
+        (tester) async {
+      var saves = 0;
+      await pumpScreen(
+        tester,
+        saveOverride: (form, cart) async {
+          saves++;
+          return 1;
+        },
+      );
+      await addItem(tester);
+      await tester.enterText(find.byKey(const Key('meta-pump')), '');
+      await settle(tester);
+
+      for (final key in ['save-only', 'preview', 'print']) {
+        saves = 0;
+        await tester.tap(find.byKey(Key(key)));
+        await settle(tester);
+        expect(saves, 0, reason: 'tombol $key tidak boleh menyimpan');
+        expect(find.textContaining('Meja wajib diisi'), findsOneWidget);
+      }
+    });
+
+    testWidgets('validasi nomor resi huruf menolak simpan/preview/cetak',
+        (tester) async {
+      var saves = 0;
+      await pumpScreen(
+        tester,
+        saveOverride: (form, cart) async {
+          saves++;
+          return 1;
+        },
+      );
+      await addItem(tester);
+      await tester.enterText(find.byKey(const Key('meta-receipt-no')), 'ABC');
+      await settle(tester);
+
+      for (final key in ['save-only', 'preview', 'print']) {
+        saves = 0;
+        await tester.tap(find.byKey(Key(key)));
+        await settle(tester);
+        expect(saves, 0, reason: 'tombol $key tidak boleh menyimpan');
+        expect(find.textContaining('Nomor resi harus angka'), findsOneWidget);
+      }
+    });
 
   testWidgets('menambah produk dari grid dan menghitung total', (tester) async {
     await pumpScreen(tester);

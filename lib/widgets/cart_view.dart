@@ -47,27 +47,33 @@ class CartView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
+            Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Flexible(
-                                              child: Text(
-                                                'Keranjang',
-                                                style: TextStyle(fontWeight: FontWeight.bold),
-                                              ),
-                                            ),
-                            const SizedBox(width: 6),
-                            Chip(
-                              label: Text('${cart.count} item'),
-                              visualDensity: VisualDensity.compact,
+                            Row(
+                              children: [
+                                Text(
+                                  'Keranjang',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                                const Spacer(),
+                                TextButton(
+                                  onPressed: busy || cart.isEmpty ? null : () => _confirmClear(context),
+                                  child: const Text(
+                                    'Kosongkan',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const Spacer(),
-                            TextButton(
-                              onPressed: busy || cart.isEmpty ? null : () => _confirmClear(context),
-                              child: const Text(
-                                                  'Kosongkan',
-                                                  style: TextStyle(fontSize: 12),
-                                                ),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Chip(
+                                label: Text('${cart.count} item'),
+                                visualDensity: VisualDensity.compact,
+                              ),
                             ),
                           ],
                         ),

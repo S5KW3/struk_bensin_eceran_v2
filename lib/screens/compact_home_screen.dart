@@ -335,7 +335,18 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
     int? get _cashReceivedValue =>
         int.tryParse(_cashReceivedController.text.trim());
 
-    String? _paymentError(int total) {
+    String? _metaError() {
+    final receipt = _receiptNoController.text.trim();
+    if (receipt.isEmpty) return 'Nomor resi wajib diisi';
+    if (int.tryParse(receipt) == null) return 'Nomor resi harus angka';
+    final pump = _pumpController.text.trim();
+    if (pump.isEmpty) return 'Meja wajib diisi';
+    final operator = _operatorController.text.trim();
+    if (operator.isEmpty) return 'Kasir/Operator wajib diisi';
+    return null;
+  }
+
+  String? _paymentError(int total) {
       if (_cart.isEmpty) return null;
       return validatePaymentValues(
         status: _paymentStatus.value,
@@ -363,8 +374,14 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
 
   Future<void> _preview() async {
     if (_saving || _cart.isEmpty) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    final paymentError = _paymentError(_cart.total);
+        final metaError = _metaError();
+        if (metaError != null) {
+          _formKey.currentState?.validate();
+          _showMessage(metaError, error: true);
+          return;
+        }
+        if (!(_formKey.currentState?.validate() ?? false)) return;
+        final paymentError = _paymentError(_cart.total);
     if (paymentError != null) {
       _showMessage(paymentError, error: true);
       return;
@@ -392,8 +409,14 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
 
   Future<void> _submit({required bool print}) async {
     if (_saving || _cart.isEmpty) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    final paymentError = _paymentError(_cart.total);
+        final metaError = _metaError();
+        if (metaError != null) {
+          _formKey.currentState?.validate();
+          _showMessage(metaError, error: true);
+          return;
+        }
+        if (!(_formKey.currentState?.validate() ?? false)) return;
+        final paymentError = _paymentError(_cart.total);
     if (paymentError != null) {
       _showMessage(paymentError, error: true);
       return;
@@ -735,7 +758,11 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         ),
         const SizedBox(height: 8),
         SegmentedButton<PaymentStatus>(
-          segments: const [
+                  style: SegmentedButton.styleFrom(
+                    textStyle: const TextStyle(fontSize: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                  ),
+                  segments: const [
             ButtonSegment(value: PaymentStatus.paid, label: Text('Lunas')),
             ButtonSegment(
               value: PaymentStatus.partial,
@@ -902,7 +929,8 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
                     labelText: 'Nomor Resi',
                     hintText: 'Otomatis',
                     border: const OutlineInputBorder(),
-                    isDense: true,
+                                        floatingLabelBehavior: FloatingLabelBehavior.always,
+                                        isDense: true,
                     contentPadding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                     labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -928,7 +956,8 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
                   decoration: InputDecoration(
                     labelText: _labels.pump,
                     border: const OutlineInputBorder(),
-                    isDense: true,
+                                        floatingLabelBehavior: FloatingLabelBehavior.always,
+                                        isDense: true,
                     contentPadding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                     labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -952,7 +981,8 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
                   decoration: InputDecoration(
                     labelText: _labels.operator,
                     border: const OutlineInputBorder(),
-                    isDense: true,
+                                        floatingLabelBehavior: FloatingLabelBehavior.always,
+                                        isDense: true,
                     contentPadding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                     labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
