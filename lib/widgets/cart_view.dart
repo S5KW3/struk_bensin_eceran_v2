@@ -51,7 +51,7 @@ class CartView extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Flexible(
-                              child: const Text(
+                              child: Text(
                                 'Keranjang',
                                 style: const TextStyle(fontWeight: FontWeight.bold),
                               ),
@@ -64,7 +64,7 @@ class CartView extends StatelessWidget {
                             const Spacer(),
                             TextButton(
                               onPressed: busy || cart.isEmpty ? null : () => _confirmClear(context),
-                              child: const Text(
+                              child: Text(
                                 'Kosongkan',
                                 style: const TextStyle(fontSize: 12),
                               ),
