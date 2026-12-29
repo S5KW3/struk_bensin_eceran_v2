@@ -51,8 +51,8 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Struk Bensin Eceran v2 — aplikasi struk digital untuk SPBU '
-            'rumahan.',
+            'abankPOS — aplikasi struk digital untuk SPBU '
+                        'rumahan / kasir umum.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 16),
