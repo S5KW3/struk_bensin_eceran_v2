@@ -201,13 +201,58 @@ void main() {
     });
 
     testWidgets('nama produk panjang memakai dua baris di grid sempit',
-        (tester) async {
-      await pumpScreen(tester, width: 360);
+            (tester) async {
+          await pumpScreen(tester, width: 360);
 
-      final longName = tester.widget<Text>(find.text('MINYAK TANAH'));
-      expect(longName.maxLines, 2);
-      expect(longName.textAlign, TextAlign.center);
-    });
+          final longName = tester.widget<Text>(find.text('MINYAK TANAH'));
+          expect(longName.maxLines, 2);
+          expect(longName.textAlign, TextAlign.center);
+        });
+
+        testWidgets('header keranjang menaruh Kosongkan di kanan pada grid sempit',
+            (tester) async {
+          await pumpScreen(tester, width: 360);
+          await addItem(tester);
+
+          final chip = tester.getRect(find.text('1 item'));
+          final clear = tester.getRect(find.text('Kosongkan'));
+          expect(clear.top, closeTo(chip.top, 1));
+          expect(clear.left, greaterThan(chip.right));
+        });
+
+        testWidgets('baru action row tidak terpotong di grid sempit',
+            (tester) async {
+          await pumpScreen(tester, width: 360);
+
+          final cases = <List<String>>[
+            ['preview', 'Preview'],
+            ['save-only', 'Simpan saja'],
+            ['print', 'Cetak'],
+          ];
+          for (final caseItem in cases) {
+            final button = tester.getSize(find.byKey(Key(caseItem[0])));
+            final label = tester.getSize(find.text(caseItem[1]));
+            expect(
+              button.width,
+              greaterThanOrEqualTo(label.width + 24),
+              reason: 'tombol ${caseItem[0]} terlalu sempit',
+            );
+          }
+        });
+
+        testWidgets('info status pembayaran dinamis', (tester) async {
+          await pumpScreen(tester);
+          await addItem(tester);
+          expect(find.text('Status: Lunas — sisa Rp 0'), findsOneWidget);
+
+          await tester.tap(find.text('Bayar Sebagian'));
+          await settle(tester);
+          await tester.enterText(find.byKey(const Key('amount-paid')), '4000');
+          await settle(tester);
+
+          expect(find.textContaining('Status: Bayar Sebagian'), findsOneWidget);
+          expect(find.textContaining('sisa Rp 6.000'), findsOneWidget);
+        });
 
   testWidgets('menambah produk dari grid dan menghitung total', (tester) async {
     await pumpScreen(tester);

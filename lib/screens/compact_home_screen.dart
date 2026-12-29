@@ -718,7 +718,12 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         : (_amountPaidValue ?? 0);
     final remaining = (total - paid).clamp(0, total);
     final cashReceived =
-        _paymentStatus == PaymentStatus.paid ? _cashReceivedValue : null;
+            _paymentStatus == PaymentStatus.paid ? _cashReceivedValue : null;
+        final statusLabel = switch (_paymentStatus) {
+          PaymentStatus.paid => 'Lunas',
+          PaymentStatus.partial => 'Bayar Sebagian',
+          PaymentStatus.unpaid => 'Bayar Nanti',
+        };
 
     return Column(
       key: const Key('payment-card'),
@@ -809,11 +814,9 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
             const Text('Kembalian: Rp 0'),
         ],
         Text(
-          _paymentStatus == PaymentStatus.paid
-              ? 'Status: Lunas — sisa Rp 0'
-              : 'Sisa: ${formatRupiah(remaining)}',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
+                  'Status: $statusLabel — sisa ${formatRupiah(remaining)}',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
         if (error != null) ...[
           const SizedBox(height: 8),
           Text(
