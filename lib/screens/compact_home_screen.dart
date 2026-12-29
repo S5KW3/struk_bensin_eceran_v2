@@ -900,7 +900,9 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
                     isDense: true,
                     contentPadding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                    style: Theme.of(context).textTheme.bodySmall,
+                    labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
+                    ),
                   ),
                   validator: (value) {
                     final text = value?.trim() ?? '';
@@ -924,7 +926,9 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
                     isDense: true,
                     contentPadding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                    style: Theme.of(context).textTheme.bodySmall,
+                    labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
+                    ),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -946,7 +950,9 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
                     isDense: true,
                     contentPadding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                    style: Theme.of(context).textTheme.bodySmall,
+                    labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
+                    ),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -1121,15 +1127,15 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
         ),
         const SizedBox(height: 8),
         if (widget.products.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(
-              'Belum ada produk aktif. Tambah produk di Pengaturan → Produk.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          )
-        else
-          GridView.count(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      'Belum ada produk aktif. Tambah produk di Pengaturan → Produk.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  )
+                else
+                  GridView.count(
             crossAxisCount: 4,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -1193,9 +1199,9 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
           const SizedBox(height: 4),
           Text(
             'Isi volume atau total (salah satu cukup). '
-            'Jika keduanya diisi, total dipakai sebagai nominal.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+                        'Jika keduanya diisi, total dipakai sebagai nominal.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
@@ -1251,12 +1257,12 @@ class _ProductCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              formatRupiah(product.price),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
+                                                          formatRupiah(product.price),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          textAlign: TextAlign.center,
+                                                          style: Theme.of(context).textTheme.bodySmall,
+                                                        ),
             ],
           ),
         ),
