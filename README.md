@@ -105,14 +105,29 @@ Operator/Kasir, dan Nopol/Pembeli. Label ini tidak mengubah header CSV.
 ### Beranda Compact & Field Pelanggan (Opsi A)
 
 Beranda utama memakai `CompactHomeScreen` dengan ringkasan harian, grid produk
-4 kolom, form volume/total, keranjang, dan area pembayaran. Formulir lama
-(header toko, tanggal/jam besar, transaksi/grade/produk) tidak lagi muncul di
-Beranda; fungsinya tetap di layar masing-masing.
+4 kolom, form volume/total, keranjang, dan area pembayaran. Header toko (logo,
+nama toko, dan alamat singkat) beserta aksi **Riwayat** dan **Pengaturan**
+pindah ke AppBar; tidak ada lagi kartu header terpisah. Formulir lama
+(tanggal/jam besar, transaksi/grade/produk) tidak lagi muncul di Beranda;
+fungsinya tetap di layar masing-masing.
 
+### Beranda v2 (PR #55)
+
+- Header toko dan aksi **Riwayat**/**Pengaturan** berada di AppBar.
+- Meta 3 kolom di paling atas body, sebelum ringkasan/produk:
+  **Nomor Resi | Meja | Kasir/Operator**. Label Meja mengikuti
+  `settings.pump`; label Kasir/Operator mengikuti `settings.operator`.
+- Validasi wajib sebelum **Simpan saja**, **Preview**, dan **Cetak**:
+  Nomor Resi harus terisi dan berupa angka; Meja dan Kasir/Operator tidak
+  boleh kosong. Jika salah satunya invalid, ketiga jalur ditolak, dengan
+  border error merah, pesan kecil di field, dan SnackBar error.
+- Keranjang menampilkan judul **Keranjang**, badge jumlah, dan tombol
+  **Kosongkan** tetap utuh satu baris pada lebar ~360 dp.
+- Segmented control pembayaran penuh lebar, font 11, dan padding 7/12;
+  “Bayar Sebagian” tetap utuh satu baris.
 - Grid produk menampilkan semua produk; nama produk bisa dua baris.
 - Input Volume (suffix satuan) dan Total bayar; tombol **+ Tambah ke Keranjang**
   hanya aktif bila keduanya terisi.
-- Keranjang menampilkan jumlah item, hapus item, kosongkan, dan Total Belanja.
 - Pembayaran memiliki status **Lunas**, **Bayar Sebagian**, dan **Bayar Nanti**,
   dengan field `vehicle` SELALU tampil di area Pembayaran, termasuk Lunas.
   `customerName` tidak lagi input terpisah.
@@ -120,8 +135,8 @@ Beranda; fungsinya tetap di layar masing-masing.
   **Pengaturan → Label Struk** (default `Nopol/Pembeli`; pengguna bisa
   mengganti `Pelanggan`). Nilainya dual-purpose: bisa nama pelanggan atau nomor
   kendaraan; tidak ada validasi format plat nomor.
-- Meta grid: `Nomor Resi | Meja` pada satu baris, lalu `Kasir` full width.
-  Label mengikuti setting; field Pelanggan pindah ke area Pembayaran.
+- Layar Preview memakai AppBar **“Preview Struk”**; menu Kelola Template tetap
+  **“Template Struk”**.
 - Aksi `Preview`, `Simpan saja`, dan `Cetak` satu baris. Proporsi 6/7/5;
   font Simpan/Cetak 12, Preview 14, supaya semua label utuh di layar sempit.
 - Routing status:
