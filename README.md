@@ -7,9 +7,10 @@ cetak ulang (reprint).
 ## Nama & ikon
 
 - Nama tampilan aplikasi: **abankPOS** (huruf kecil `a`, `POS` kapital).
-- Ikon launcher: notebook hijau dengan 3 lubang sederhana dan teks **POS** di
-  kotak putih; tersedia adaptive (Android 8+), legacy PNG per density, dan
-  monochrome untuk Android 13+.
+- Ikon launcher: ikon asli `assets/icon/abankpos_icon_1024.png`
+  (notebook hijau dengan POS outline), dipakai untuk legacy PNG dan
+  adaptive foreground; ada juga monochrome outline + P untuk Android 13+.
+  Legacy memakai latar putih penuh dan resolusi 48/72/96/144/192 px.
 - Package id (`com.s5kw3.strukbensin`), skema DB v7, versi build, dan signing
   tidak berubah.
 
