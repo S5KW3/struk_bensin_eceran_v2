@@ -188,9 +188,12 @@ void main() {
       expect(find.text('Tambah ke Keranjang'), findsOneWidget);
       expect(find.text('+ Tambah ke Keranjang'), findsNothing);
       expect(
-        tester.widget<FilledButton>(find.byKey(const Key('add-to-cart'))).icon,
-        isA<Icon>(),
-      );
+              find.descendant(
+                of: find.byKey(const Key('add-to-cart')),
+                matching: find.byIcon(Icons.add),
+              ),
+              findsOneWidget,
+            );
     });
 
     testWidgets('nama produk panjang memakai dua baris di grid sempit',

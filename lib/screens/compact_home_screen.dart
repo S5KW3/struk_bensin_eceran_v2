@@ -523,136 +523,152 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         _paymentError(_cart.total) == null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Struk Bensin Eceran'),
-        actions: [
-          IconButton(
-            onPressed: _openHistory,
-            tooltip: 'Riwayat',
-            icon: const Icon(Icons.receipt_long),
-          ),
-          IconButton(
-            onPressed: _openSettings,
-            tooltip: 'Pengaturan',
-            icon: const Icon(Icons.settings),
-          ),
-        ],
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(12),
-          children: [
-            _profileCard(),
-            const SizedBox(height: 12),
-            _summaryCard(),
-            const SizedBox(height: 12),
-            _CompactCartEntryForm(
-                          key: ValueKey(_cartFormResetKey),
-                          products: _products,
-                          onAdd: _addToCart,
-                          enabled: !_saving,
-                          resetKey: _cartFormResetKey,
-                        ),
-            const SizedBox(height: 12),
-            CartView(
-              cart: _cart,
-              onRemove: _removeFromCart,
-              onClear: _clearCart,
-              busy: _saving,
-            ),
-            const SizedBox(height: 12),
-            _totalCard(_cart.total),
-            const SizedBox(height: 12),
-            _paymentCard(_cart.total),
-            const SizedBox(height: 12),
-            CheckoutActions(
-              enabled: canSubmit,
-              busy: _saving,
-              onPreview: _preview,
-              onSave: () => _submit(print: false),
-              onPrint: () => _submit(print: true),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                TextButton(
-                  onPressed: _saving ? null : _resetForm,
-                  child: const Text('Reset'),
-                ),
-              ],
-            ),
-            _timeCard(),
-            const SizedBox(height: 12),
-            _metaGrid(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _storeLogoAvatar() {
-    final path = _storeLogoPath;
-    if (path == null) {
-      return const Icon(Icons.store_outlined, size: 32);
-    }
-    return Container(
-      width: 40,
-      height: 40,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Image.file(
-        File(path),
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) =>
-            const Icon(Icons.store_outlined, size: 32),
-      ),
-    );
-  }
-
-  Widget _profileCard() {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: _openStore,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-                      children: [
-                        _storeLogoAvatar(),
-                        const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          appBar: AppBar(
+            title: InkWell(
+              key: const Key('app-bar-store'),
+              onTap: _openStore,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      _settings.storeName.isEmpty ? 'Toko' : _settings.storeName,
-                      style: Theme.of(context).textTheme.titleMedium,
-                      overflow: TextOverflow.ellipsis,
+                    _storeLogoAvatar(
+                      size: 32,
+                      key: const Key('app-bar-store-avatar'),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _settings.storeAddress.isEmpty
-                          ? 'Tap untuk mengatur toko'
-                          : _settings.storeAddress,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall,
+                    const SizedBox(width: 8),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 220),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _settings.storeName.isEmpty
+                                ? 'Toko'
+                                : _settings.storeName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            _settings.storeAddress.isEmpty
+                                ? 'Tap untuk mengatur toko'
+                                : _settings.storeAddress,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.edit_outlined, size: 18),
+            ),
+            actions: [
+              IconButton(
+                onPressed: _openHistory,
+                tooltip: 'Riwayat',
+                icon: const Icon(Icons.receipt_long),
+              ),
+              IconButton(
+                onPressed: _openSettings,
+                tooltip: 'Pengaturan',
+                icon: const Icon(Icons.settings),
+              ),
             ],
           ),
-        ),
-      ),
-    );
+          body: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.all(12),
+              children: [
+                _metaGrid(),
+                const SizedBox(height: 8),
+                _summaryCard(),
+                const SizedBox(height: 8),
+                _CompactCartEntryForm(
+                  key: ValueKey(_cartFormResetKey),
+                  products: _products,
+                  onAdd: _addToCart,
+                  enabled: !_saving,
+                  resetKey: _cartFormResetKey,
+                ),
+                const SizedBox(height: 8),
+                CartView(
+                  cart: _cart,
+                  onRemove: _removeFromCart,
+                  onClear: _clearCart,
+                  busy: _saving,
+                ),
+                const SizedBox(height: 8),
+                _totalCard(_cart.total),
+                const SizedBox(height: 8),
+                _paymentCard(_cart.total),
+                const SizedBox(height: 8),
+                CheckoutActions(
+                  enabled: canSubmit,
+                  busy: _saving,
+                  onPreview: _preview,
+                  onSave: () => _submit(print: false),
+                  onPrint: () => _submit(print: true),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: _saving ? null : _resetForm,
+                      child: const Text('Reset'),
+                    ),
+                  ],
+                ),
+                _timeCard(),
+              ],
+            ),
+          ),
+        );
   }
+
+  Widget _storeLogoAvatar({double size = 32, Key? key}) {
+      final path = _storeLogoPath;
+      if (path == null) {
+        return Icon(
+          Icons.store_outlined,
+          size: size * 0.6,
+          key: key,
+        );
+      }
+      return Container(
+        key: key,
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(size * 0.08),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(size * 0.3),
+        ),
+        child: Image.file(
+          File(path),
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Icon(
+            Icons.store_outlined,
+            size: size * 0.6,
+          ),
+        ),
+      );
+    }
 
   Widget _summaryCard() {
     return Column(
@@ -866,6 +882,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
 
   Widget _metaGrid() {
       return Column(
+        key: const Key('meta-grid'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
@@ -874,21 +891,28 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
                 child: TextFormField(
                   key: const Key('meta-receipt-no'),
                   controller: _receiptNoController,
+                  keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Nomor Resi',
-                    hintText: 'Otomatis nomor urut; bisa diubah manual',
-                    border: OutlineInputBorder(),
+                    hintText: 'Otomatis',
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                   validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Nomor resi wajib diisi';
+                    final text = value?.trim() ?? '';
+                    if (text.isEmpty) return 'Nomor resi wajib diisi';
+                    if (int.tryParse(text) == null) {
+                      return 'Nomor resi harus angka';
                     }
                     return null;
                   },
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Expanded(
                 child: TextFormField(
                   key: const Key('meta-pump'),
@@ -897,27 +921,42 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
                   decoration: InputDecoration(
                     labelText: _labels.pump,
                     border: const OutlineInputBorder(),
+                    isDense: true,
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Pump wajib diisi';
+                      return 'Meja wajib diisi';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: TextFormField(
+                  key: const Key('meta-operator'),
+                  controller: _operatorController,
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    labelText: _labels.operator,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Kasir wajib diisi';
                     }
                     return null;
                   },
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 8),
-          TextFormField(
-            key: const Key('meta-operator'),
-            controller: _operatorController,
-            textInputAction: TextInputAction.done,
-            decoration: InputDecoration(
-              labelText: _labels.operator,
-              hintText: 'Kosongkan bila tidak ada',
-              border: const OutlineInputBorder(),
-            ),
           ),
         ],
       );
@@ -1164,7 +1203,7 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
               key: const Key('add-to-cart'),
               onPressed: _canAdd ? _add : null,
               icon: const Icon(Icons.add),
-              label: const Text('+ Tambah ke Keranjang'),
+              label: const Text('Tambah ke Keranjang'),
             ),
           ),
         ],
