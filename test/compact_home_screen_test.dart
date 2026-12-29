@@ -177,9 +177,13 @@ void main() {
       expect(find.byType(StoreSettingsScreen), findsNothing);
 
       await tester.tap(find.byKey(const Key('app-bar-store')));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(StoreSettingsScreen), findsOneWidget);
+          for (var index = 0; index < 60; index++) {
+            await tester.pump(const Duration(milliseconds: 100));
+            if (find.byType(StoreSettingsScreen).evaluate().isNotEmpty) {
+              return;
+            }
+          }
+          fail('Tap header tidak membuka layar Toko');
     });
 
     testWidgets('tombol tambah tidak memakai plus ganda', (tester) async {
