@@ -492,8 +492,9 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
       context,
       MaterialPageRoute<void>(
               builder: (_) => StoreSettingsScreen(
-                storeLogoStore: widget.storeLogoStore,
-              ),
+                              storeLogoStore: widget.storeLogoStore,
+                              helper: widget.helper,
+                            ),
             ),
     );
     if (!mounted) return;
@@ -531,16 +532,16 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _storeLogoAvatar(
-                      size: 32,
-                      key: const Key('app-bar-store-avatar'),
-                    ),
-                    const SizedBox(width: 8),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 220),
-                      child: Column(
+                              children: [
+                                _storeLogoAvatar(
+                                  size: 32,
+                                  key: const Key('app-bar-store-avatar'),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(maxWidth: 240),
+                                    child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

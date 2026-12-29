@@ -47,22 +47,27 @@ class CartView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Text('Keranjang',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-                const SizedBox(width: 8),
-                Chip(
-                  label: Text('${cart.count} item'),
-                  visualDensity: VisualDensity.compact,
-                ),
-                const Spacer(),
-                TextButton(
-                  onPressed: busy || cart.isEmpty ? null : () => _confirmClear(context),
-                  child: const Text('Kosongkan'),
-                ),
-              ],
-            ),
+            Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
+                          children: [
+                            const Text(
+                              'Keranjang',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            Chip(
+                              label: Text('${cart.count} item'),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            TextButton(
+                              onPressed: busy || cart.isEmpty ? null : () => _confirmClear(context),
+                              child: const Text(
+                                'Kosongkan',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
             if (cart.isEmpty)
               const Padding(
                               padding: EdgeInsets.only(top: 8, bottom: 8),
