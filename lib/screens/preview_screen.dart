@@ -56,7 +56,7 @@ class PreviewScreen extends StatelessWidget {
             );
 
       return Scaffold(
-        appBar: AppBar(title: const Text('Preview Template')),
+        appBar: AppBar(title: const Text('Preview Struk')),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [

@@ -47,22 +47,36 @@ class CartView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Text('Keranjang',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-                const SizedBox(width: 8),
-                Chip(
-                  label: Text('${cart.count} item'),
-                  visualDensity: VisualDensity.compact,
-                ),
-                const Spacer(),
-                TextButton(
-                  onPressed: busy || cart.isEmpty ? null : () => _confirmClear(context),
-                  child: const Text('Kosongkan'),
-                ),
-              ],
-            ),
+            Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Text(
+                                                                  'Keranjang',
+                                                                  maxLines: 1,
+                                                                  softWrap: false,
+                                                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                                                ),
+                                const Spacer(),
+                                TextButton(
+                                  onPressed: busy || cart.isEmpty ? null : () => _confirmClear(context),
+                                  child: const Text(
+                                    'Kosongkan',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Chip(
+                                label: Text('${cart.count} item'),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
+                          ],
+                        ),
             if (cart.isEmpty)
               const Padding(
                               padding: EdgeInsets.only(top: 8, bottom: 8),

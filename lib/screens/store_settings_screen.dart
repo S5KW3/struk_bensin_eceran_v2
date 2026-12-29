@@ -12,7 +12,10 @@ import '../services/store_logo_store.dart';
 
 /// Layar Toko: header toko, label struk, dan tombol simpan.
 class StoreSettingsScreen extends StatefulWidget {
-  const StoreSettingsScreen({super.key, this.storeLogoStore});
+  const StoreSettingsScreen({super.key, this.helper, this.storeLogoStore});
+
+  /// Database testing; production memakai singleton.
+  final DatabaseHelper? helper;
 
   /// Penyimpan logo toko; bisa diganti di widget test.
     final StoreLogoStore? storeLogoStore;
@@ -22,7 +25,7 @@ class StoreSettingsScreen extends StatefulWidget {
 }
 
 class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
-  final DatabaseHelper _db = DatabaseHelper.instance;
+  DatabaseHelper get _db => widget.helper ?? DatabaseHelper.instance;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
     StoreLogoStore get _logoStore =>
