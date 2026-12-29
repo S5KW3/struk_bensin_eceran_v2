@@ -8,6 +8,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:struk_bensin_eceran/data/database_helper.dart';
 import 'package:struk_bensin_eceran/models/cart.dart';
 import 'package:struk_bensin_eceran/models/product.dart';
+import 'package:struk_bensin_eceran/models/payment_status.dart';
 import 'package:struk_bensin_eceran/screens/compact_home_screen.dart';
 import 'package:struk_bensin_eceran/services/checkout_submission.dart';
 import 'package:struk_bensin_eceran/services/product_repository.dart';
@@ -277,7 +278,7 @@ void main() {
               lessThanOrEqualTo(24),
               reason: 'label Bayar Sebagian terpotong/wrap',
             );
-            final segmented = tester.getSize(find.byType(SegmentedButton));
+            final segmented = tester.getSize(find.byType(SegmentedButton<PaymentStatus>));
             expect(segmented.height, greaterThanOrEqualTo(38));
             expect(segmented.width, greaterThan(300));
             expect(find.text('Lunas'), findsOneWidget);
