@@ -11,6 +11,7 @@ import 'package:struk_bensin_eceran/models/product.dart';
 import 'package:struk_bensin_eceran/screens/compact_home_screen.dart';
 import 'package:struk_bensin_eceran/services/checkout_submission.dart';
 import 'package:struk_bensin_eceran/services/product_repository.dart';
+import 'package:struk_bensin_eceran/screens/store_settings_screen.dart';
 
 void main() {
   setUpAll(sqfliteFfiInit);
@@ -31,11 +32,14 @@ void main() {
     );
     repository = ProductRepository(db);
     await repository.insertProduct(
-      Product(name: 'Pertalite', price: 10000, unit: 'L'),
-    );
-    await repository.insertProduct(
-      Product(name: 'Solar', price: 13000, unit: 'L'),
-    );
+          Product(name: 'Pertalite', price: 10000, unit: 'L'),
+        );
+        await repository.insertProduct(
+          Product(name: 'Solar', price: 13000, unit: 'L'),
+        );
+        await repository.insertProduct(
+          Product(name: 'MINYAK TANAH', price: 12000, unit: 'L'),
+        );
   });
 
   tearDown(() async {
@@ -50,33 +54,36 @@ void main() {
   }
 
   Future<void> pumpScreen(
-    WidgetTester tester, {
-    Future<int> Function(CheckoutForm form, ReceiptCart cart)? saveOverride,
-  }) async {
-    tester.view.physicalSize = const Size(800, 5000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.runAsync(() async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: CompactHomeScreen(
-            helper: DatabaseHelper.forTesting(db),
-            saveOverride: saveOverride,
+      WidgetTester tester, {
+      Future<int> Function(CheckoutForm form, ReceiptCart cart)? saveOverride,
+      double width = 800,
+    }) async {
+      tester.view.physicalSize = Size(width, 5000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: CompactHomeScreen(
+              helper: DatabaseHelper.forTesting(db),
+              saveOverride: saveOverride,
+            ),
           ),
-        ),
-      );
-      await Future<void>.delayed(const Duration(seconds: 2));
-      for (var index = 0; index < 100; index++) {
+        );
+        await Future<void>.delayed(const Duration(seconds: 2));
+        for (var index = 0; index < 100; index++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      });
+      await tester.pump();
+      for (var index = 0; index < 300; index++) {
         await tester.pump(const Duration(milliseconds: 100));
+        if (find.byKey(const Key('meta-receipt-no')).evaluate().isNotEmpty) {
+          return;
+        }
       }
-    });
-    await tester.pump();
-    for (var index = 0; index < 300; index++) {
-      await tester.pump(const Duration(milliseconds: 100));
-      if (find.text('Struk Bensin Eceran').evaluate().isNotEmpty) return;
+      fail('Beranda compact tidak termuat');
     }
-    fail('Beranda compact tidak termuat');
-  }
 
   Future<void> addItem(WidgetTester tester) async {
     await tester.tap(find.text('Pertalite'));
@@ -89,10 +96,11 @@ void main() {
   }
 
   Future<void> fillMeta(WidgetTester tester) async {
-    await tester.enterText(find.byKey(const Key('meta-pump')), '1');
-    await tester.enterText(find.byKey(const Key('meta-receipt-no')), '0001');
-    await settle(tester);
-  }
+      await tester.enterText(find.byKey(const Key('meta-pump')), '1');
+      await tester.enterText(find.byKey(const Key('meta-receipt-no')), '0001');
+      await tester.enterText(find.byKey(const Key('meta-operator')), 'Kasir');
+      await settle(tester);
+    }
 
   Future<void> tapSave(WidgetTester tester) async {
     final button = tester.widget<OutlinedButton>(
@@ -107,43 +115,92 @@ void main() {
     fail('Snackbar Struk tersimpan tidak muncul');
   }
 
-  testWidgets('beranda compact menampilkan field pelanggan dan meta rapat',
-      (tester) async {
-    await pumpScreen(tester);
+  testWidgets('beranda compact menampilkan header, meta 3 kolom, dan form',
+        (tester) async {
+      await pumpScreen(tester);
 
-    expect(find.byKey(const Key('vehicle-field')), findsOneWidget);
-    expect(find.byKey(const Key('customer-name')), findsNothing);
-    expect(find.text('Pilih produk'), findsOneWidget);
-    expect(find.text('Pertalite'), findsOneWidget);
-    expect(find.text('Solar'), findsOneWidget);
-    expect(find.text('Total Belanja'), findsOneWidget);
-    expect(find.text('Pembayaran'), findsOneWidget);
-    expect(find.text('Simpan saja'), findsOneWidget);
-    expect(find.text('Cetak'), findsOneWidget);
-    expect(find.text('Preview'), findsOneWidget);
+      expect(find.byKey(const Key('app-bar-store')), findsOneWidget);
+      expect(find.byKey(const Key('app-bar-store-avatar')), findsOneWidget);
+      expect(find.text('SPBU MINI 47-42100'), findsOneWidget);
+      expect(find.textContaining('Ahmad Yani'), findsOneWidget);
 
-    final receipt = tester.getRect(find.byKey(const Key('meta-receipt-no')));
-    final operator = tester.getRect(find.byKey(const Key('meta-operator')));
-    final rowGap = operator.top - receipt.bottom;
-    expect(rowGap, lessThanOrEqualTo(24), reason: 'gap baris meta=$rowGap');
-    expect(
-      operator.width,
-      greaterThan(receipt.width),
-      reason: 'Kasir harus full width',
-    );
+      expect(find.byKey(const Key('meta-grid')), findsOneWidget);
+      expect(find.byKey(const Key('meta-receipt-no')), findsOneWidget);
+      expect(find.byKey(const Key('meta-pump')), findsOneWidget);
+      expect(find.byKey(const Key('meta-operator')), findsOneWidget);
 
-    final name = tester.widget<Text>(find.text('Pertalite'));
-    expect(name.maxLines, 2);
-    expect(name.textAlign, TextAlign.center);
+      final receipt = tester.getRect(find.byKey(const Key('meta-receipt-no')));
+      final pump = tester.getRect(find.byKey(const Key('meta-pump')));
+      final operator = tester.getRect(find.byKey(const Key('meta-operator')));
+      expect(receipt.top, closeTo(pump.top, 1));
+      expect(pump.top, closeTo(operator.top, 1));
+      expect(receipt.left, lessThan(pump.left));
+      expect(pump.left, lessThan(operator.left));
+      expect(receipt.width, closeTo(pump.width, 1));
+      expect(pump.width, closeTo(operator.width, 1));
 
-    final saveButton = tester.getSize(find.byKey(const Key('save-only')));
-    final saveLabel = tester.getSize(find.text('Simpan saja'));
-    expect(
-      saveButton.width,
-      greaterThanOrEqualTo(saveLabel.width + 24),
-      reason: 'tombol simpan terlalu sempit',
-    );
-  });
+      final meta = tester.getRect(find.byKey(const Key('meta-grid')));
+      final productTitle = tester.getRect(find.text('Pilih produk'));
+      expect(meta.bottom, lessThan(productTitle.top));
+
+      expect(find.descendant(of: find.byKey(const Key('meta-grid')),
+          matching: find.byKey(const Key('vehicle-field'))), findsNothing);
+      expect(find.byKey(const Key('vehicle-field')), findsOneWidget);
+      expect(find.text('Nopol/Pembeli'), findsOneWidget);
+
+      expect(find.text('Tambah ke Keranjang'), findsOneWidget);
+      expect(find.text('+ Tambah ke Keranjang'), findsNothing);
+
+      expect(find.text('MINYAK TANAH'), findsOneWidget);
+      final longName = tester.widget<Text>(find.text('MINYAK TANAH'));
+      expect(longName.maxLines, 2);
+      expect(longName.textAlign, TextAlign.center);
+
+      expect(find.text('Pilih produk'), findsOneWidget);
+      expect(find.text('Total Belanja'), findsOneWidget);
+      expect(find.text('Pembayaran'), findsOneWidget);
+      expect(find.text('Simpan saja'), findsOneWidget);
+      expect(find.text('Cetak'), findsOneWidget);
+      expect(find.text('Preview'), findsOneWidget);
+
+      final saveButton = tester.getSize(find.byKey(const Key('save-only')));
+      final saveLabel = tester.getSize(find.text('Simpan saja'));
+      expect(
+        saveButton.width,
+        greaterThanOrEqualTo(saveLabel.width + 24),
+        reason: 'tombol simpan terlalu sempit',
+      );
+    });
+
+    testWidgets('header AppBar tap membuka layar Toko', (tester) async {
+      await pumpScreen(tester);
+      expect(find.byType(StoreSettingsScreen), findsNothing);
+
+      await tester.tap(find.byKey(const Key('app-bar-store')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StoreSettingsScreen), findsOneWidget);
+    });
+
+    testWidgets('tombol tambah tidak memakai plus ganda', (tester) async {
+      await pumpScreen(tester);
+
+      expect(find.text('Tambah ke Keranjang'), findsOneWidget);
+      expect(find.text('+ Tambah ke Keranjang'), findsNothing);
+      expect(
+        tester.widget<FilledButton>(find.byKey(const Key('add-to-cart'))).icon,
+        isA<Icon>(),
+      );
+    });
+
+    testWidgets('nama produk panjang memakai dua baris di grid sempit',
+        (tester) async {
+      await pumpScreen(tester, width: 360);
+
+      final longName = tester.widget<Text>(find.text('MINYAK TANAH'));
+      expect(longName.maxLines, 2);
+      expect(longName.textAlign, TextAlign.center);
+    });
 
   testWidgets('menambah produk dari grid dan menghitung total', (tester) async {
     await pumpScreen(tester);
