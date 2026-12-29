@@ -674,7 +674,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Struk Bensin Eceran'),
+        title: const Text('abankPOS'),
         actions: [
           IconButton(
             onPressed: _openHistory,

@@ -1,4 +1,4 @@
-# Panduan Pengguna
+# abankPOS — Panduan Pengguna
 
 ## Tentang Versi Beta
 

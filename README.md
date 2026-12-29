@@ -1,7 +1,17 @@
-# Struk Bensin Eceran
+# abankPOS
 
-Aplikasi Flutter untuk mencetak struk bensin eceran (pertalite/pertamax/DEX)
-beserta riwayat transaksi di SQLite dan fitur cetak ulang (reprint).
+Aplikasi Flutter **abankPOS** untuk mencetak struk bensin eceran
+(pertalite/pertamax/DEX) beserta riwayat transaksi di SQLite dan fitur
+cetak ulang (reprint).
+
+## Nama & ikon
+
+- Nama tampilan aplikasi: **abankPOS** (huruf kecil `a`, `POS` kapital).
+- Ikon launcher: notebook hijau dengan 3 lubang sederhana dan teks **POS** di
+  kotak putih; tersedia adaptive (Android 8+), legacy PNG per density, dan
+  monochrome untuk Android 13+.
+- Package id (`com.s5kw3.strukbensin`), skema DB v7, versi build, dan signing
+  tidak berubah.
 
 ## Kompatibilitas & build
 

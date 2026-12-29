@@ -28,5 +28,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('1.1.0-beta'), findsOneWidget);
-  });
+        expect(find.textContaining('abankPOS'), findsOneWidget);
+        expect(find.textContaining('Struk Bensin Eceran'), findsNothing);
+      });
 }
