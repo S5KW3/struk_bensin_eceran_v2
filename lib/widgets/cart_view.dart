@@ -52,12 +52,12 @@ class CartView extends StatelessWidget {
                           children: [
                             Row(
                               children: [
-                                Text(
-                                  'Keranjang',
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                ),
+                                const Text(
+                                                                  'Keranjang',
+                                                                  maxLines: 1,
+                                                                  softWrap: false,
+                                                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                                                ),
                                 const Spacer(),
                                 TextButton(
                                   onPressed: busy || cart.isEmpty ? null : () => _confirmClear(context),
