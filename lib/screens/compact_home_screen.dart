@@ -530,55 +530,56 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
               onTap: _openStore,
               borderRadius: BorderRadius.circular(8),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                              children: [
-                                _storeLogoAvatar(
-                                  size: 32,
-                                  key: const Key('app-bar-store-avatar'),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: ConstrainedBox(
-                                    constraints: const BoxConstraints(maxWidth: 240),
-                                    child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _settings.storeName.isEmpty
-                                ? 'Toko'
-                                : _settings.storeName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme.titleSmall
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 1),
-                          Text(
-                            _settings.storeAddress.isEmpty
-                                ? 'Tap untuk mengatur toko'
-                                : _settings.storeAddress,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Row(
+                                children: [
+                                  _storeLogoAvatar(
+                                    size: 32,
+                                    key: const Key('app-bar-store-avatar'),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(maxWidth: 240),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _settings.storeName.isEmpty
+                                                ? 'Toko'
+                                                : _settings.storeName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme.titleSmall
+                                                ?.copyWith(fontWeight: FontWeight.bold),
+                                          ),
+                                          const SizedBox(height: 1),
+                                          Text(
+                                            _settings.storeAddress.isEmpty
+                                                ? 'Tap untuk mengatur toko'
+                                                : _settings.storeAddress,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                                                          ),
+                                                      ),
+                                          actions: [
               IconButton(
                 onPressed: _openHistory,
                 tooltip: 'Riwayat',
