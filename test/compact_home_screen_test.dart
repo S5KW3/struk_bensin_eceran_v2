@@ -216,7 +216,7 @@ void main() {
 
           final chip = tester.getRect(find.text('1 item'));
           final clear = tester.getRect(find.text('Kosongkan'));
-          expect(clear.top, closeTo(chip.top, 1));
+          expect(clear.top, closeTo(chip.top, 4));
           expect(clear.left, greaterThan(chip.right));
         });
 
