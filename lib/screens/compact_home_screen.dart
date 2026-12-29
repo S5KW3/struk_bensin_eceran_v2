@@ -760,10 +760,9 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
         SizedBox(
                   width: double.infinity,
                   child: SegmentedButton<PaymentStatus>(
-                    style: ButtonStyle(
-                      minimumSize: const Size(0, 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 7),
+                    style: SegmentedButton.styleFrom(
                       textStyle: const TextStyle(fontSize: 11),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 12),
                     ),
                     segments: const [
                       ButtonSegment(
