@@ -763,15 +763,30 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                   ),
                   segments: const [
-            ButtonSegment(value: PaymentStatus.paid, label: Text('Lunas')),
             ButtonSegment(
-              value: PaymentStatus.partial,
-              label: Text('Bayar Sebagian'),
-            ),
-            ButtonSegment(
-              value: PaymentStatus.unpaid,
-              label: Text('Bayar Nanti'),
-            ),
+                          value: PaymentStatus.paid,
+                          label: Text(
+                            'Lunas',
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                        ),
+                        ButtonSegment(
+                          value: PaymentStatus.partial,
+                          label: Text(
+                            'Bayar Sebagian',
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                        ),
+                        ButtonSegment(
+                          value: PaymentStatus.unpaid,
+                          label: Text(
+                            'Bayar Nanti',
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                        ),
           ],
           selected: {_paymentStatus},
           onSelectionChanged: _saving || _cart.isEmpty

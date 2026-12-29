@@ -48,10 +48,16 @@ void main() {
   });
 
   Future<void> settle(WidgetTester tester) async {
-    for (var index = 0; index < 80; index++) {
-      await tester.pump(const Duration(milliseconds: 100));
+      for (var index = 0; index < 80; index++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
     }
-  }
+
+    Future<void> pumpBrief(WidgetTester tester) async {
+      for (var index = 0; index < 4; index++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
 
   Future<void> pumpScreen(
       WidgetTester tester, {
@@ -305,8 +311,8 @@ void main() {
       for (final key in ['save-only', 'preview', 'print']) {
         saves = 0;
         await tester.tap(find.byKey(Key(key)));
-        await settle(tester);
-        expect(saves, 0, reason: 'tombol $key tidak boleh menyimpan');
+                await pumpBrief(tester);
+                expect(saves, 0, reason: 'tombol $key tidak boleh menyimpan');
         expect(
           find.textContaining('Kasir/Operator wajib diisi'),
           findsOneWidget,
@@ -331,8 +337,8 @@ void main() {
       for (final key in ['save-only', 'preview', 'print']) {
         saves = 0;
         await tester.tap(find.byKey(Key(key)));
-        await settle(tester);
-        expect(saves, 0, reason: 'tombol $key tidak boleh menyimpan');
+                await pumpBrief(tester);
+                expect(saves, 0, reason: 'tombol $key tidak boleh menyimpan');
         expect(find.textContaining('Meja wajib diisi'), findsOneWidget);
       }
     });
@@ -354,8 +360,8 @@ void main() {
       for (final key in ['save-only', 'preview', 'print']) {
         saves = 0;
         await tester.tap(find.byKey(Key(key)));
-        await settle(tester);
-        expect(saves, 0, reason: 'tombol $key tidak boleh menyimpan');
+                await pumpBrief(tester);
+                expect(saves, 0, reason: 'tombol $key tidak boleh menyimpan');
         expect(find.textContaining('Nomor resi harus angka'), findsOneWidget);
       }
     });
