@@ -273,12 +273,15 @@ void main() {
       expect(label.maxLines, 1);
       expect(label.softWrap, false);
       expect(
-        tester.getSize(find.text('Bayar Sebagian')).height,
-        lessThanOrEqualTo(24),
-        reason: 'label Bayar Sebagian terpotong/wrap',
-      );
-      expect(find.text('Lunas'), findsOneWidget);
-      expect(find.text('Bayar Nanti'), findsOneWidget);
+              tester.getSize(find.text('Bayar Sebagian')).height,
+              lessThanOrEqualTo(24),
+              reason: 'label Bayar Sebagian terpotong/wrap',
+            );
+            final segmented = tester.getSize(find.byType(SegmentedButton));
+            expect(segmented.height, greaterThanOrEqualTo(38));
+            expect(segmented.width, greaterThan(300));
+            expect(find.text('Lunas'), findsOneWidget);
+            expect(find.text('Bayar Nanti'), findsOneWidget);
     });
 
     testWidgets('label floating meta konsisten pada grid sempit',

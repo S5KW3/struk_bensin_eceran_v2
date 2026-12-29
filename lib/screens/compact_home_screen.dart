@@ -757,50 +757,54 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
-        SegmentedButton<PaymentStatus>(
-                  style: SegmentedButton.styleFrom(
-                    textStyle: const TextStyle(fontSize: 10),
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+        SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<PaymentStatus>(
+                    style: ButtonStyle(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 7),
+                      textStyle: const TextStyle(fontSize: 11),
+                    ),
+                    segments: const [
+                      ButtonSegment(
+                        value: PaymentStatus.paid,
+                        label: Text(
+                          'Lunas',
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: PaymentStatus.partial,
+                        label: Text(
+                          'Bayar Sebagian',
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: PaymentStatus.unpaid,
+                        label: Text(
+                          'Bayar Nanti',
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
+                      ),
+                    ],
+                    selected: {_paymentStatus},
+                    onSelectionChanged: _saving || _cart.isEmpty
+                        ? null
+                        : (values) {
+                            if (values.isEmpty) return;
+                            setState(() {
+                              _paymentStatus = values.first;
+                              if (values.first != PaymentStatus.paid) {
+                                _cashReceivedController.clear();
+                              }
+                            });
+                          },
                   ),
-                  segments: const [
-            ButtonSegment(
-                          value: PaymentStatus.paid,
-                          label: Text(
-                            'Lunas',
-                            maxLines: 1,
-                            softWrap: false,
-                          ),
-                        ),
-                        ButtonSegment(
-                          value: PaymentStatus.partial,
-                          label: Text(
-                            'Bayar Sebagian',
-                            maxLines: 1,
-                            softWrap: false,
-                          ),
-                        ),
-                        ButtonSegment(
-                          value: PaymentStatus.unpaid,
-                          label: Text(
-                            'Bayar Nanti',
-                            maxLines: 1,
-                            softWrap: false,
-                          ),
-                        ),
-          ],
-          selected: {_paymentStatus},
-          onSelectionChanged: _saving || _cart.isEmpty
-              ? null
-              : (values) {
-                  if (values.isEmpty) return;
-                  setState(() {
-                    _paymentStatus = values.first;
-                    if (values.first != PaymentStatus.paid) {
-                      _cashReceivedController.clear();
-                    }
-                  });
-                },
-        ),
+                ),
         const SizedBox(height: 12),
                 TextFormField(
                   key: const Key('vehicle-field'),
