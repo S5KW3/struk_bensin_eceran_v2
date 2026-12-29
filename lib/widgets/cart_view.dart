@@ -64,7 +64,7 @@ class CartView extends StatelessWidget {
                             const Spacer(),
                             TextButton(
                               onPressed: busy || cart.isEmpty ? null : () => _confirmClear(context),
-                              child: Text(
+                              child: const Text(
                                                   'Kosongkan',
                                                   style: TextStyle(fontSize: 12),
                                                 ),
