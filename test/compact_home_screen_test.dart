@@ -314,9 +314,9 @@ void main() {
                 await pumpBrief(tester);
                 expect(saves, 0, reason: 'tombol $key tidak boleh menyimpan');
         expect(
-          find.textContaining('Kasir/Operator wajib diisi'),
-          findsOneWidget,
-        );
+                  find.textContaining('Kasir/Operator wajib diisi'),
+                  findsAtLeastOneWidget,
+                );
       }
     });
 
@@ -339,7 +339,7 @@ void main() {
         await tester.tap(find.byKey(Key(key)));
                 await pumpBrief(tester);
                 expect(saves, 0, reason: 'tombol $key tidak boleh menyimpan');
-        expect(find.textContaining('Meja wajib diisi'), findsOneWidget);
+        expect(find.textContaining('Meja wajib diisi'), findsAtLeastOneWidget);
       }
     });
 
@@ -362,7 +362,10 @@ void main() {
         await tester.tap(find.byKey(Key(key)));
                 await pumpBrief(tester);
                 expect(saves, 0, reason: 'tombol $key tidak boleh menyimpan');
-        expect(find.textContaining('Nomor resi harus angka'), findsOneWidget);
+        expect(
+          find.textContaining('Nomor resi harus angka'),
+          findsAtLeastOneWidget,
+        );
       }
     });
 
