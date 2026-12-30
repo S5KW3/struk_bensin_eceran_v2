@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -306,18 +307,17 @@ class DatabaseBackupService {
               },
           ],
           'products': products.map((product) => product.toMap()).toList(),
-                'payments': payments.map((payment) => payment.toMap()).toList(),
-                      'preferences': {
-                  'storeName': settings.storeName,
-                  'storeAddress': settings.storeAddress,
-                  'storePhone': settings.storePhone,
-                  'printerMac': settings.printerMac,
-                  'printerName': settings.printerName,
-                  'lastReceiptNo': lastReceiptNo,
-                  if (storeLogoPath != null) 'storeLogoPath': storeLogoPath,
-                },
-                'labels': labels.toMap(),
-              };
+                    'payments': payments.map((payment) => payment.toMap()).toList(),
+                    'preferences': {
+                      'storeName': settings.storeName,
+                      'storeAddress': settings.storeAddress,
+                      'storePhone': settings.storePhone,
+                      'printerMac': settings.printerMac,
+                      'printerName': settings.printerName,
+                      'lastReceiptNo': lastReceiptNo,
+                      if (storeLogoPath != null) 'storeLogoPath': storeLogoPath,
+                    },
+                  };
 
     final manifest = BackupManifest(
       backupFormat: _backupFormat,
@@ -344,8 +344,9 @@ class DatabaseBackupService {
     );
 
     final archive = Archive()
-      ..addFile(_archiveFile('manifest.json', manifest))
-      ..addFile(_archiveFile('data.json', data));
+          ..addFile(_archiveFile('manifest.json', manifest))
+          ..addFile(_archiveFile('data.json', data))
+          ..addFile(_archiveFile('labels.json', labels.toMap()));
 
     for (final image in imageBackups) {
       archive.addFile(
@@ -392,20 +393,28 @@ class DatabaseBackupService {
     }
 
     final manifestEntry = archive.findFile('manifest.json');
-    final dataEntry = archive.findFile('data.json');
-    if (manifestEntry == null || dataEntry == null) {
-      throw const FormatException(
-        'ZIP tidak lengkap: manifest.json atau data.json tidak ditemukan.',
-      );
-    }
+        final dataEntry = archive.findFile('data.json');
+        final labelsEntry = archive.findFile('labels.json');
+        if (manifestEntry == null || dataEntry == null) {
+          throw const FormatException(
+            'ZIP tidak lengkap: manifest.json atau data.json tidak ditemukan.',
+          );
+        }
 
-    final manifest = BackupManifest.fromJson(
-          _decodeObject(_fileBytes(manifestEntry), 'manifest.json'),
-        );
+        final manifest = BackupManifest.fromJson(
+              _decodeObject(_fileBytes(manifestEntry), 'manifest.json'),
+            );
         final data = _parseData(_fileBytes(dataEntry), manifest);
         if (manifest.schemaVersion >= 7) {
-              await _ensurePaymentsTable(db);
-            }
+          await _ensurePaymentsTable(db);
+        }
+
+        UserLabels? labelsToApply;
+        var labelsRestored = false;
+        if (labelsEntry != null) {
+          labelsToApply = _labelsFromZip(_fileBytes(labelsEntry));
+          labelsRestored = labelsToApply != null;
+        }
 
     final restoredImages = <String>[];
     final missingImages = <String>{...manifest.missingImages};
@@ -499,35 +508,35 @@ class DatabaseBackupService {
         });
       }
     });
-        if (data.labels != null) {
-                  await applyLabels(data.labels!);
-                }
+            if (labelsToApply != null) {
+                      await applyLabels(labelsToApply!);
+                    }
 
-                final storedLogoPath = data.preferences['storeLogoPath']?.toString();
-                final restoredLogoPath = storedLogoPath == null
-                    ? null
-                    : restoredImages.contains(_basename(storedLogoPath))
-                        ? p.join(appDocumentsPath, _basename(storedLogoPath))
-                        : null;
-                if (applyStoreLogoPath != null) {
-                  await applyStoreLogoPath(restoredLogoPath);
-                }
+                    final storedLogoPath = data.preferences['storeLogoPath']?.toString();
+                    final restoredLogoPath = storedLogoPath == null
+                        ? null
+                        : restoredImages.contains(_basename(storedLogoPath))
+                            ? p.join(appDocumentsPath, _basename(storedLogoPath))
+                            : null;
+                    if (applyStoreLogoPath != null) {
+                      await applyStoreLogoPath(restoredLogoPath);
+                    }
 
-                final missing = missingImages
-          ..removeWhere((filename) => restoredImages.contains(filename));
-        final uniqueMissing = missing.toList()..sort();
+                    final missing = missingImages
+                      ..removeWhere((filename) => restoredImages.contains(filename));
+                    final uniqueMissing = missing.toList()..sort();
 
-        return BackupRestoreSummary(
-          receipts: data.receipts.length,
-          receiptItems: data.receiptItems.length,
-          receiptTemplates: data.templates.length,
-          products: data.products.length,
-                    payments: data.payments.length,
-                    imagesRestored: restoredImages.length,
-          imagesMissing: uniqueMissing.length,
-          missingImages: uniqueMissing,
-          labelsRestored: data.labels != null,
-        );
+                    return BackupRestoreSummary(
+                      receipts: data.receipts.length,
+                      receiptItems: data.receiptItems.length,
+                      receiptTemplates: data.templates.length,
+                      products: data.products.length,
+                      payments: data.payments.length,
+                      imagesRestored: restoredImages.length,
+                      imagesMissing: uniqueMissing.length,
+                      missingImages: uniqueMissing,
+                      labelsRestored: labelsRestored,
+                    );
       }
     }
 
@@ -545,18 +554,16 @@ class _ParsedBackup {
     required this.templates,
     required this.products,
     required this.payments,
-    required this.preferences,
-    this.labels,
-  });
+        required this.preferences,
+      });
 
-  final List<Receipt> receipts;
-  final List<ReceiptItem> receiptItems;
-  final List<_ParsedTemplate> templates;
-  final List<Product> products;
-  final List<Payment> payments;
-  final Map<String, Object?> preferences;
-  final UserLabels? labels;
-}
+      final List<Receipt> receipts;
+      final List<ReceiptItem> receiptItems;
+      final List<_ParsedTemplate> templates;
+      final List<Product> products;
+      final List<Payment> payments;
+      final Map<String, Object?> preferences;
+    }
 
 class _ParsedTemplate {
   _ParsedTemplate({
@@ -609,9 +616,8 @@ _ParsedBackup _parseData(Uint8List bytes, BackupManifest manifest) {
     );
     final preferences = decoded['preferences'];
     if (preferences is! Map) {
-      throw const FormatException('data.json harus memuat preferensi.');
-    }
-    final labels = _labelsFromData(decoded['labels']);
+          throw const FormatException('data.json harus memuat preferensi.');
+        }
 
   if (manifest.counts.receipts != receiptsRaw.length ||
       manifest.counts.receiptItems != itemsRaw.length ||
@@ -653,9 +659,8 @@ _ParsedBackup _parseData(Uint8List bytes, BackupManifest manifest) {
         templates: templates,
         products: products,
         payments: payments,
-        preferences: Map<String, Object?>.from(preferences),
-        labels: labels,
-      );
+                preferences: Map<String, Object?>.from(preferences),
+              );
 }
 
 Receipt _parseReceipt(Map<String, Object?> row, int index) {
@@ -837,29 +842,29 @@ String _prefString(
   return value?.toString() ?? '';
 }
 
-UserLabels? _labelsFromData(Object? value) {
-  if (value is! Map) return null;
-  final map = <String, String>{};
-  for (final entry in value.entries) {
-    if (entry.key is! String || entry.value is! String) return null;
-    map[entry.key as String] = entry.value as String;
+UserLabels? _labelsFromZip(Uint8List bytes) {
+  try {
+    final decoded = jsonDecode(utf8.decode(bytes));
+    if (decoded is! Map) {
+      throw const FormatException('labels.json harus berupa object JSON.');
+    }
+    final map = <String, String>{};
+    for (final key in const [
+      'label_pump',
+      'label_operator',
+      'label_vehicle',
+    ]) {
+      final value = decoded[key];
+      if (value is! String) {
+        throw FormatException('labels.json harus memuat $key sebagai string.');
+      }
+      map[key] = value;
+    }
+    return UserLabels.fromMap(map);
+  } catch (error) {
+    debugPrint('Gagal membaca labels.json: ${_message(error)}');
+    return null;
   }
-  final pump = _labelValue(map, 'label_pump', 'labelPump');
-  final operator = _labelValue(map, 'label_operator', 'labelOperator');
-  final vehicle = _labelValue(map, 'label_vehicle', 'labelVehicle');
-  if (pump == null && operator == null && vehicle == null) return null;
-  return UserLabels(
-    pump: pump ?? UserLabels.pumpDefault,
-    operator: operator ?? UserLabels.operatorDefault,
-    vehicle: vehicle ?? UserLabels.vehicleDefault,
-  );
-}
-
-String? _labelValue(Map<String, String> map, String snake, String camel) {
-  final value = map[snake] ?? map[camel];
-  if (value == null) return null;
-  final trimmed = value.trim();
-  return trimmed.isEmpty ? null : trimmed;
 }
 
 String _message(Object error) {
