@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
@@ -509,7 +508,7 @@ class DatabaseBackupService {
       }
     });
             if (labelsToApply != null) {
-                      await applyLabels(labelsToApply!);
+                      await applyLabels(labelsToApply);
                     }
 
                     final storedLogoPath = data.preferences['storeLogoPath']?.toString();
