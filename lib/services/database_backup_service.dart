@@ -413,6 +413,10 @@ class DatabaseBackupService {
         if (labelsEntry != null) {
           labelsToApply = _labelsFromZip(_fileBytes(labelsEntry));
           labelsRestored = labelsToApply != null;
+        } else if (data.labels != null) {
+          // Format lama: label tersimpan di data.json (sebelum labels.json).
+          labelsToApply = data.labels;
+          labelsRestored = true;
         }
 
     final restoredImages = <String>[];
@@ -554,6 +558,7 @@ class _ParsedBackup {
     required this.products,
     required this.payments,
         required this.preferences,
+    this.labels,
       });
 
       final List<Receipt> receipts;
@@ -562,7 +567,8 @@ class _ParsedBackup {
       final List<Product> products;
       final List<Payment> payments;
       final Map<String, Object?> preferences;
-    }
+  final UserLabels? labels;
+}
 
 class _ParsedTemplate {
   _ParsedTemplate({
@@ -615,8 +621,9 @@ _ParsedBackup _parseData(Uint8List bytes, BackupManifest manifest) {
     );
     final preferences = decoded['preferences'];
     if (preferences is! Map) {
-          throw const FormatException('data.json harus memuat preferensi.');
-        }
+      throw const FormatException('data.json harus memuat preferensi.');
+    }
+    final labels = _labelsFromData(decoded['labels']);
 
   if (manifest.counts.receipts != receiptsRaw.length ||
       manifest.counts.receiptItems != itemsRaw.length ||
@@ -658,8 +665,9 @@ _ParsedBackup _parseData(Uint8List bytes, BackupManifest manifest) {
         templates: templates,
         products: products,
         payments: payments,
-                preferences: Map<String, Object?>.from(preferences),
-              );
+        preferences: Map<String, Object?>.from(preferences),
+        labels: labels,
+      );
 }
 
 Receipt _parseReceipt(Map<String, Object?> row, int index) {
@@ -839,6 +847,31 @@ String _prefString(
 ) {
   final value = preferences[camelCase] ?? preferences[snakeCase];
   return value?.toString() ?? '';
+}
+
+UserLabels? _labelsFromData(Object? value) {
+  if (value is! Map) return null;
+  final map = <String, String>{};
+  for (final entry in value.entries) {
+    if (entry.key is! String || entry.value is! String) return null;
+    map[entry.key as String] = entry.value as String;
+  }
+  final pump = _labelValue(map, 'label_pump', 'labelPump');
+  final operator = _labelValue(map, 'label_operator', 'labelOperator');
+  final vehicle = _labelValue(map, 'label_vehicle', 'labelVehicle');
+  if (pump == null && operator == null && vehicle == null) return null;
+  return UserLabels(
+    pump: pump ?? UserLabels.pumpDefault,
+    operator: operator ?? UserLabels.operatorDefault,
+    vehicle: vehicle ?? UserLabels.vehicleDefault,
+  );
+}
+
+String? _labelValue(Map<String, String> map, String snake, String camel) {
+  final value = map[snake] ?? map[camel];
+  if (value == null) return null;
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
 }
 
 UserLabels? _labelsFromZip(Uint8List bytes) {

@@ -15,8 +15,8 @@ Gunakan **Database → Backup & Restore Database** (atau Pengaturan → Backup &
 
 - Backup memuat transaksi, produk, template, logo toko, pengaturan, dan **label struk** (`label_pump`, `label_operator`, `label_vehicle`) di file `labels.json`.
 - Restore di perangkat baru mengembalikan data tersebut, termasuk label kustom; label tidak lagi tinggal di perangkat asal.
-- Backup lama tanpa `labels.json` tetap bisa direstore. Restore tidak error, tetapi label perangkat dipertahankan.
-- Jika `labels.json` rusak, restore data/template tetap berjalan; label perangkat dipertahankan dan aplikasi mencatat warning di log.
+- Backup lama tanpa `labels.json` tetap bisa direstore. Jika format lama masih menyimpan label di `data.json`, label itu dipulihkan; jika tidak ada label, label perangkat dipertahankan.
+- Jika `labels.json` rusak, restore data/template tetap berjalan; label perangkat dipertahankan dan aplikasi mencatat warning di log (tanpa fallback ke `data.json`).
 
 ## Versi
 

@@ -288,11 +288,52 @@ void main() {
         expect(await _rowCount(db, 'receipts'), 1);
       });
 
-      test('labels.json rusak tidak menghalangi restore dan label perangkat tetap',
+      test('restore backup lama dengan label di data.json tetap memulihkan label',
+      () async {
+    final db = await _openTestDatabase();
+    final docs = await _tempDirectory('legacy_labels_docs_');
+    final data = _minimalData();
+    data['labels'] = _customLabels.toMap();
+    final zip = _zipEntries({
+      'manifest.json': utf8.encode(jsonEncode({
+        'backupFormat': 1,
+        'schemaVersion': 5,
+        'createdAt': DateTime.utc(2026, 1, 3).toIso8601String(),
+        'counts': {
+          'receipts': data['receipts'].length,
+          'receipt_items': 0,
+          'receipt_templates': 0,
+          'products': 0,
+        },
+      })),
+      'data.json': utf8.encode(jsonEncode(data)),
+    });
+
+    var applied = false;
+    UserLabels? restoredLabels;
+    final summary = await const DatabaseBackupService().restoreBytes(
+      db: db,
+      zipBytes: zip,
+      appDocumentsPath: docs.path,
+      applyLabels: (labels) async {
+        applied = true;
+        restoredLabels = labels;
+      },
+    );
+
+    expect(applied, isTrue);
+    expect(restoredLabels, _customLabels);
+    expect(summary.labelsRestored, isTrue);
+    expect(summary.receipts, 1);
+    expect(await _rowCount(db, 'receipts'), 1);
+  });
+
+  test('labels.json rusak tidak menghalangi restore dan label perangkat tetap',
           () async {
         final db = await _openTestDatabase();
         final docs = await _tempDirectory('bad_labels_docs_');
         final data = _minimalData();
+        data['labels'] = _customLabels.toMap();
         final zip = _zipEntries({
           'manifest.json': utf8.encode(jsonEncode({
             'backupFormat': 1,
