@@ -69,8 +69,9 @@ void main() {
           'payments': 0,
         });
     expect((manifest['images'] as List).contains('logo.png'), isTrue);
-    expect(manifest['missingImages'] as List, isEmpty);
-        expect(data['labels'], _customLabels.toMap());
+        expect(manifest['missingImages'] as List, isEmpty);
+        expect(data.containsKey('labels'), isFalse);
+        expect(_readJson(zipBytes, 'labels.json'), _customLabels.toMap());
 
         final restoreDocs = await _tempDirectory('restore_docs_');
         final emptyDb = await _openTestDatabase();
@@ -281,11 +282,51 @@ void main() {
     );
 
     expect(applied, isFalse);
-    expect(restoredLabels, isNull);
-    expect(summary.labelsRestored, isFalse);
-    expect(summary.receipts, 1);
-    expect(await _rowCount(db, 'receipts'), 1);
-  });
+        expect(restoredLabels, isNull);
+        expect(summary.labelsRestored, isFalse);
+        expect(summary.receipts, 1);
+        expect(await _rowCount(db, 'receipts'), 1);
+      });
+
+      test('labels.json rusak tidak menghalangi restore dan label perangkat tetap',
+          () async {
+        final db = await _openTestDatabase();
+        final docs = await _tempDirectory('bad_labels_docs_');
+        final data = _minimalData();
+        final zip = _zipEntries({
+          'manifest.json': utf8.encode(jsonEncode({
+            'backupFormat': 1,
+            'schemaVersion': 5,
+            'createdAt': DateTime.utc(2026, 1, 3).toIso8601String(),
+            'counts': {
+              'receipts': data['receipts'].length,
+              'receipt_items': 0,
+              'receipt_templates': 0,
+              'products': 0,
+            },
+          })),
+          'data.json': utf8.encode(jsonEncode(data)),
+          'labels.json': utf8.encode('{invalid'),
+        });
+
+        var applied = false;
+        UserLabels? restoredLabels;
+        final summary = await const DatabaseBackupService().restoreBytes(
+          db: db,
+          zipBytes: zip,
+          appDocumentsPath: docs.path,
+          applyLabels: (labels) async {
+            applied = true;
+            restoredLabels = labels;
+          },
+        );
+
+        expect(applied, isFalse);
+        expect(restoredLabels, isNull);
+        expect(summary.labelsRestored, isFalse);
+        expect(summary.receipts, 1);
+        expect(await _rowCount(db, 'receipts'), 1);
+      });
 
   test('backup dan restore memulihkan storeLogoPath beserta file logo', () async {
       final db = await _openTestDatabase();
