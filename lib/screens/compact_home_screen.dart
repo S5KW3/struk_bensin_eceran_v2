@@ -1642,6 +1642,8 @@ class _ProductCard extends StatelessWidget {
     );
   }
 
+}
+
 class _ProductListTile extends StatelessWidget {
   const _ProductListTile({
     required this.product,
