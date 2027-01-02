@@ -25,6 +25,8 @@ class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
   bool _loading = true;
   String? _error;
   bool _saving = false;
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
 
   @override
   void initState() {
@@ -89,7 +91,15 @@ class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
   Future<void> _editProduct(Product product) async {
     final updated = await showDialog<Product?>(
       context: context,
-      builder: (dialogContext) => _ProductFormDialog(product: product),
+      builder: (dialogContext) => _ProductFormDialog(
+        product: product,
+        categories: _products
+            .map((product) => product.category)
+            .where((category) => category != null && category.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort(),
+      ),
     );
     if (updated == null || !mounted) return;
     await _saveProduct(updated, isEdit: true);
@@ -98,7 +108,14 @@ class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
   Future<void> _addProduct() async {
     final created = await showDialog<Product?>(
       context: context,
-      builder: (dialogContext) => const _ProductFormDialog(),
+      builder: (dialogContext) => _ProductFormDialog(
+        categories: _products
+            .map((product) => product.category)
+            .where((category) => category != null && category.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort(),
+      ),
     );
     if (created == null || !mounted) return;
     await _saveProduct(created, isEdit: false);
@@ -153,6 +170,12 @@ class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   void _showMessage(String message, {bool error = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -164,6 +187,31 @@ class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
       );
   }
 
+  List<Product> get _visibleProducts {
+    final query = _query.trim().toLowerCase();
+    if (query.isEmpty) return _products;
+    return _products
+        .where((product) => product.name.toLowerCase().contains(query))
+        .toList();
+  }
+
+  Future<void> _toggleFavorite(Product product, bool favorite) async {
+    final dataSource = await _dataSource();
+    setState(() => _saving = true);
+    try {
+      await dataSource.updateProduct(
+        product.copyWith(isFavorite: favorite),
+      );
+      if (!mounted) return;
+      await _reload();
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage('Gagal mengubah favorit: $error', error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -171,20 +219,63 @@ class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
       body: _loading
           ? const Center(child: Text('Memuat produk...'))
           : _error == null
-              ? ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
-                  itemCount: _products.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final product = _products[index];
-                    return _ProductTile(
-                      product: product,
-                      busy: _saving,
-                      onEdit: () => _editProduct(product),
-                      onDelete: () => _deleteProduct(product),
-                      onToggleActive: (value) => _setActive(product, value),
-                    );
-                  },
+              ? Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (value) => setState(() => _query = value),
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: 'Cari produk...',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _query.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Bersihkan pencarian',
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _query = '');
+                                  },
+                                  icon: const Icon(Icons.clear),
+                                ),
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: _visibleProducts.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Text(
+                                  'Tidak ada produk yang cocok.',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 104),
+                              itemCount: _visibleProducts.length,
+                              separatorBuilder: (_, __) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, index) {
+                                final product = _visibleProducts[index];
+                                return _ProductTile(
+                                  product: product,
+                                  busy: _saving,
+                                  onEdit: () => _editProduct(product),
+                                  onDelete: () => _deleteProduct(product),
+                                  onToggleActive: (value) =>
+                                      _setActive(product, value),
+                                  onToggleFavorite: (value) =>
+                                      _toggleFavorite(product, value),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
                 )
               : Center(
                   child: Padding(
@@ -222,6 +313,7 @@ class _ProductTile extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onToggleActive,
+    required this.onToggleFavorite,
   });
 
   final Product product;
@@ -229,6 +321,7 @@ class _ProductTile extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final ValueChanged<bool> onToggleActive;
+  final ValueChanged<bool> onToggleFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -252,8 +345,11 @@ class _ProductTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${product.unit} · ${formatRupiah(product.price)}',
+                    '${product.unit} · ${formatRupiah(product.price)} · '
+                    '${product.category == null || product.category!.isEmpty ? 'Tanpa kategori' : product.category!}',
                     style: Theme.of(context).textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     product.isActive ? 'Aktif' : 'Nonaktif',
@@ -266,6 +362,14 @@ class _ProductTile extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+            IconButton(
+              tooltip: product.isFavorite ? 'Hapus favorit' : 'Favoritkan',
+              icon: Icon(
+                product.isFavorite ? Icons.star : Icons.star_border,
+                color: product.isFavorite ? const Color(0xFFF5B73C) : null,
+              ),
+              onPressed: busy ? null : () => onToggleFavorite(!product.isFavorite),
             ),
             Switch(
               value: product.isActive,
@@ -291,9 +395,10 @@ class _ProductTile extends StatelessWidget {
 }
 
 class _ProductFormDialog extends StatefulWidget {
-  const _ProductFormDialog({this.product});
+  const _ProductFormDialog({this.product, this.categories = const []});
 
   final Product? product;
+  final List<String> categories;
 
   @override
   State<_ProductFormDialog> createState() => _ProductFormDialogState();
@@ -304,6 +409,8 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
   late final TextEditingController _nameController;
   late final TextEditingController _priceController;
   late final TextEditingController _unitController;
+  late final TextEditingController _categoryController;
+  bool _isFavorite = false;
 
   @override
   void initState() {
@@ -313,6 +420,9 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
     _priceController =
         TextEditingController(text: product?.price.toString() ?? '');
     _unitController = TextEditingController(text: product?.unit ?? '');
+    _categoryController =
+        TextEditingController(text: product?.category ?? '');
+    _isFavorite = product?.isFavorite ?? false;
   }
 
   @override
@@ -320,6 +430,7 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
     _nameController.dispose();
     _priceController.dispose();
     _unitController.dispose();
+    _categoryController.dispose();
     super.dispose();
   }
 
@@ -332,6 +443,10 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
         name: _nameController.text.trim(),
         price: int.parse(_priceController.text.trim()),
         unit: _unitController.text.trim(),
+        category: _categoryController.text.trim().isEmpty
+            ? null
+            : _categoryController.text.trim(),
+        isFavorite: _isFavorite,
         isActive: product?.isActive ?? true,
         sortOrder: product?.sortOrder,
         createdAt: product?.createdAt ?? DateTime.now(),
@@ -397,6 +512,42 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _categoryController,
+                textInputAction: TextInputAction.done,
+                decoration: const InputDecoration(
+                  labelText: 'Kategori',
+                  hintText: 'Kosongkan untuk tanpa kategori',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (widget.categories.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: widget.categories
+                      .where((category) => category.isNotEmpty)
+                      .map(
+                        (category) => ActionChip(
+                          label: Text(category),
+                          onPressed: () {
+                            _categoryController.text = category;
+                            setState(() {});
+                          },
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _isFavorite,
+                onChanged: (value) => setState(() => _isFavorite = value),
+                title: const Text('Favorit'),
+                subtitle: const Text('Tampil di chip Favorit beranda'),
               ),
             ],
           ),

@@ -78,14 +78,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit Produk'), findsOneWidget);
     final fields = find.byType(TextFormField);
-    expect(fields, findsNWidgets(3));
+    expect(fields, findsNWidgets(4));
     await tester.enterText(fields.at(0), 'Pertalite Premium');
     await tester.enterText(fields.at(1), '12500');
     await tester.enterText(fields.at(2), 'L');
+    await tester.enterText(fields.at(3), 'Bensin');
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
     await tester.pumpAndSettle();
 
     expect(fake.updateCalls, 1);
+    expect(fake.items.first.category, 'Bensin');
     expect(find.text('Pertalite Premium'), findsOneWidget);
     expect(find.text('Pertalite'), findsNothing);
 
@@ -93,7 +95,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tambah Produk'), findsOneWidget);
     final addFields = find.byType(TextFormField);
-    expect(addFields, findsNWidgets(3));
+    expect(addFields, findsNWidgets(4));
     expect(
       tester.widget<TextFormField>(addFields.at(0)).controller?.text,
       isEmpty,
@@ -105,10 +107,15 @@ void main() {
     await tester.enterText(addFields.at(0), 'Bensin Solar');
     await tester.enterText(addFields.at(1), '25000');
     await tester.enterText(addFields.at(2), 'L');
+    await tester.enterText(addFields.at(3), 'Aditif');
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Favorit'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
     await tester.pumpAndSettle();
 
     expect(fake.insertCalls, 1);
+    expect(fake.items.last.category, 'Aditif');
+    expect(fake.items.last.isFavorite, isTrue);
     expect(find.text('Bensin Solar'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('delete-product')).first);
@@ -146,5 +153,59 @@ void main() {
             expect(fake.deleteCalls, 1);
         expect(find.text('Pertalite'), findsNothing);
         expect(find.text('Solar'), findsOneWidget);
+      });
+
+      testWidgets('bintang favorit di daftar produk tersimpan dan diperbarui',
+          (tester) async {
+        final fake = FakeProductDataSource([
+          Product(id: 1, name: 'Pertalite', price: 10000, unit: 'L'),
+        ]);
+
+        await tester.pumpWidget(
+          MaterialApp(home: ProductSettingsScreen(dataSource: fake)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Favoritkan'));
+        await tester.pumpAndSettle();
+
+        expect(fake.items.first.isFavorite, isTrue);
+        expect(find.byIcon(Icons.star), findsOneWidget);
+      });
+
+      testWidgets('form edit produk lama bisa mengisi kategori dan favorit',
+          (tester) async {
+        final fake = FakeProductDataSource([
+          Product(id: 1, name: 'Pertalite', price: 10000, unit: 'L'),
+        ]);
+
+        await tester.pumpWidget(
+          MaterialApp(home: ProductSettingsScreen(dataSource: fake)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('edit-product')));
+        await tester.pumpAndSettle();
+
+        final fields = find.byType(TextFormField);
+        expect(fields, findsNWidgets(4));
+        expect(
+          tester.widget<TextFormField>(fields.at(3)).controller?.text,
+          isEmpty,
+        );
+        expect(find.byType(SwitchListTile), findsOneWidget);
+        final favoriteSwitch = tester.widget<SwitchListTile>(
+          find.byType(SwitchListTile),
+        );
+        expect(favoriteSwitch.value, isFalse);
+
+        await tester.enterText(fields.at(3), 'Bensin');
+        await tester.tap(find.widgetWithText(SwitchListTile, 'Favorit'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+        await tester.pumpAndSettle();
+
+        expect(fake.items.first.category, 'Bensin');
+        expect(fake.items.first.isFavorite, isTrue);
       });
     }

@@ -19,7 +19,7 @@ void main() {
     db = await databaseFactoryFfi.openDatabase(
       p.join(directory.path, 'test.db'),
       options: OpenDatabaseOptions(
-        version: 7,
+        version: 8,
         onCreate: DatabaseHelper.createSchema,
       ),
     );
@@ -132,6 +132,46 @@ void main() {
 
     expect(await repository.getProductById(id), isNull);
     expect(await repository.getAllProducts(), isEmpty);
+  });
+
+  test('Product.fromMap memakai default kategori dan favorit untuk data lama',
+      () async {
+    final product = Product.fromMap({
+      'id': 1,
+      'name': 'PERTALITE',
+      'price': 13000,
+      'unit': 'L',
+      'is_active': 1,
+      'sort_order': 0,
+      'created_at': DateTime.utc(2026, 1, 1).millisecondsSinceEpoch,
+      'updated_at': DateTime.utc(2026, 1, 1).millisecondsSinceEpoch,
+    });
+
+    expect(product.category, isNull);
+    expect(product.isFavorite, isFalse);
+  });
+
+  test('insert dan update memuatkan category serta isFavorite', () async {
+    final id = await repository.insertProduct(
+      Product(
+        name: 'Aditif',
+        price: 5000,
+        unit: 'L',
+        category: 'Aditif',
+        isFavorite: true,
+      ),
+    );
+
+    final inserted = await repository.getProductById(id);
+    expect(inserted!.category, 'Aditif');
+    expect(inserted.isFavorite, isTrue);
+
+    await repository.updateProduct(
+      inserted.copyWith(category: 'Bahan Bakar', isFavorite: false),
+    );
+    final updated = await repository.getProductById(id);
+    expect(updated!.category, 'Bahan Bakar');
+    expect(updated.isFavorite, isFalse);
   });
 
   test('reorderProducts mengubah sort_order sesuai urutan dalam satu transaksi',

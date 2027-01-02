@@ -60,6 +60,8 @@ class ProductRepository implements ProductDataSource {
       'unit': product.unit,
       'is_active': product.isActive ? 1 : 0,
       'sort_order': sortOrder,
+      'category': product.category,
+      'is_favorite': product.isFavorite ? 1 : 0,
       'created_at': now,
       'updated_at': now,
     });
@@ -88,6 +90,8 @@ class ProductRepository implements ProductDataSource {
         'unit': product.unit,
         'is_active': product.isActive ? 1 : 0,
         'sort_order': product.sortOrder ?? 0,
+        'category': product.category,
+        'is_favorite': product.isFavorite ? 1 : 0,
         'updated_at': DateTime.now().millisecondsSinceEpoch,
       },
       where: 'id = ?',

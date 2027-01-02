@@ -29,7 +29,7 @@ class DatabaseHelper {
   static const String _productsTable = 'products';
   static const String _receiptItemsTable = 'receipt_items';
 
-  static const int databaseVersion = 7;
+  static const int databaseVersion = 8;
 
   Database? _database;
 
@@ -95,7 +95,7 @@ class DatabaseHelper {
     );
 
     await _createReceiptTemplates(db);
-        await _createProducts(db);
+        await _createProducts(db, version);
         if (version >= 4) await _createReceiptItems(db);
         if (version >= 7) await _createPayments(db);
       }
@@ -111,7 +111,7 @@ class DatabaseHelper {
       if (oldVersion >= databaseVersion) return;
       if (oldVersion > newVersion) return;
       if (oldVersion < 2) await _createReceiptTemplates(db);
-      if (oldVersion < 3) await _createProducts(db);
+      if (oldVersion < 3) await _createProducts(db, newVersion);
       if (newVersion >= 4) {
         await _createReceiptItems(db);
         await _backfillReceiptItems(db);
@@ -156,6 +156,9 @@ class DatabaseHelper {
       if (newVersion >= 7) {
         await _createPayments(db);
       }
+      if (newVersion >= 8) {
+        await _ensureProductCatalogColumns(db);
+      }
     }
 
     /// Mengisi transaksi lama sebagai lunas: dibayar sama dengan total,
@@ -192,7 +195,7 @@ class DatabaseHelper {
       await batch.commit(noResult: true);
     }
 
-  static Future<void> _createProducts(Database db) async {
+  static Future<void> _createProducts(Database db, int version) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS $_productsTable (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -206,10 +209,29 @@ class DatabaseHelper {
       )
     ''');
 
+    if (version >= 8) {
+      await _ensureProductCatalogColumns(db);
+    }
+
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_products_active '
       'ON $_productsTable (is_active, sort_order)',
     );
+  }
+
+  static Future<void> _ensureProductCatalogColumns(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info($_productsTable)');
+    final names = columns.map((column) => column['name'] as String).toSet();
+
+    if (!names.contains('category')) {
+      await db.execute('ALTER TABLE $_productsTable ADD COLUMN category TEXT NULL');
+    }
+    if (!names.contains('is_favorite')) {
+      await db.execute(
+        'ALTER TABLE $_productsTable '
+        'ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0',
+      );
+    }
   }
 
   static Future<void> _createReceiptItems(Database db) async {

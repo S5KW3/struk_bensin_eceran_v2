@@ -148,6 +148,107 @@ void main() {
     expect(settings['last_receipt_no'], '000002');
   });
 
+  test('restore backup v7 ke v8 memuat produk dengan kolom baru default', () async {
+    final source = await _openTestDatabase();
+    final backupDocs = await _tempDirectory('backup_v7_docs_');
+    await _seedDatabase(source, backupDocs.path);
+
+    final zipDir = await _tempDirectory('backup_v7_zip_');
+    final zipPath = p.join(zipDir.path, 'backup.zip');
+    await const DatabaseBackupService().writeBackup(
+      db: source,
+      filePath: zipPath,
+      appVersion: '1.1.0-beta',
+      buildNumber: '4',
+      appDocumentsPath: backupDocs.path,
+      labels: const UserLabels(),
+    );
+
+    final targetDir = await _tempDirectory('restore_v8_db_');
+    final target = await databaseFactoryFfi.openDatabase(
+      p.join(targetDir.path, 'target.db'),
+      options: OpenDatabaseOptions(
+        version: 8,
+        onCreate: DatabaseHelper.createSchema,
+      ),
+    );
+    addTearDown(() => target.close());
+
+    final restoreDocs = await _tempDirectory('restore_v8_docs_');
+    final summary = await const DatabaseBackupService().restoreBackup(
+      db: target,
+      zipPath: zipPath,
+      appDocumentsPath: restoreDocs.path,
+      applyLabels: (_) {},
+    );
+
+    expect(summary.products, 3);
+    final rows = await target.query('products', orderBy: 'id ASC');
+    expect(rows, hasLength(3));
+    for (final row in rows) {
+      expect(row['category'], isNull);
+      expect(row['is_favorite'], 0);
+    }
+  });
+
+  test('backup v8 restore v8 memulihkan category dan isFavorite', () async {
+    final sourceDir = await _tempDirectory('backup_v8_source_');
+    final source = await databaseFactoryFfi.openDatabase(
+      p.join(sourceDir.path, 'source.db'),
+      options: OpenDatabaseOptions(
+        version: 8,
+        onCreate: DatabaseHelper.createSchema,
+      ),
+    );
+    addTearDown(() => source.close());
+    await source.insert('products', {
+      'id': 1,
+      'name': 'Aditif',
+      'price': 5000,
+      'unit': 'L',
+      'is_active': 1,
+      'sort_order': 0,
+      'category': 'Aditif',
+      'is_favorite': 1,
+      'created_at': DateTime.utc(2026, 1, 1).millisecondsSinceEpoch,
+      'updated_at': DateTime.utc(2026, 1, 1).millisecondsSinceEpoch,
+    });
+
+    final zipDir = await _tempDirectory('backup_v8_zip_');
+    final zipPath = p.join(zipDir.path, 'backup.zip');
+    await const DatabaseBackupService().writeBackup(
+      db: source,
+      filePath: zipPath,
+      appVersion: '1.2.0-beta',
+      buildNumber: '5',
+      appDocumentsPath: sourceDir.path,
+      labels: const UserLabels(),
+    );
+
+    final targetDir = await _tempDirectory('restore_v8_target_');
+    final target = await databaseFactoryFfi.openDatabase(
+      p.join(targetDir.path, 'target.db'),
+      options: OpenDatabaseOptions(
+        version: 8,
+        onCreate: DatabaseHelper.createSchema,
+      ),
+    );
+    addTearDown(() => target.close());
+
+    final restoreDocs = await _tempDirectory('restore_v8_docs2_');
+    final summary = await const DatabaseBackupService().restoreBackup(
+      db: target,
+      zipPath: zipPath,
+      appDocumentsPath: restoreDocs.path,
+      applyLabels: (_) {},
+    );
+
+    expect(summary.products, 1);
+    final row = (await target.query('products')).single;
+    expect(row['category'], 'Aditif');
+    expect(row['is_favorite'], 1);
+  });
+
   test('manifest counts dan images sesuai isi backup', () async {
     final db = await _openTestDatabase();
     final docs = await _tempDirectory('manifest_docs_');

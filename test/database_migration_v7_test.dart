@@ -96,6 +96,76 @@ void main() {
         .single['amountPaid'], 40000);
   });
 
+  test('migrasi v7 -> v8 menambah category dan is_favorite tanpa mengubah data', () async {
+    final directory = await Directory.systemTemp.createTemp('v8_migrate_');
+    addTearDown(() => directory.delete(recursive: true));
+
+    final path = p.join(directory.path, 'test.db');
+    final v7 = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 7,
+        onCreate: DatabaseHelper.createSchema,
+      ),
+    );
+    addTearDown(() => v7.close());
+
+    final createdAt = DateTime.utc(2026, 12, 1, 8, 0, 0).millisecondsSinceEpoch;
+    final id = await v7.insert('products', {
+      'name': 'PERTALITE',
+      'price': 13000,
+      'unit': 'L',
+      'is_active': 1,
+      'sort_order': 0,
+      'created_at': createdAt,
+      'updated_at': createdAt,
+    });
+    await v7.close();
+
+    final v8 = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 8,
+        onCreate: _createEmpty,
+        onUpgrade: DatabaseHelper.onUpgrade,
+      ),
+    );
+    addTearDown(() => v8.close());
+
+    final columns = await columnNames(v8, 'products');
+    expect(columns, contains('category'));
+    expect(columns, contains('is_favorite'));
+
+    final row = (await v8.query('products', where: 'id = ?', whereArgs: [id]))
+        .single;
+    expect(row['name'], 'PERTALITE');
+    expect(row['price'], 13000);
+    expect(row['category'], isNull);
+    expect(row['is_favorite'], 0);
+
+    // Idempoten: jalankan migrasi lagi tanpa mengubah data.
+    await DatabaseHelper.onUpgrade(v8, 7, 8);
+    final after = (await v8.query('products', where: 'id = ?', whereArgs: [id]))
+        .single;
+    expect(after['category'], isNull);
+    expect(after['is_favorite'], 0);
+  });
+
+  test('DB baru v8 langsung punya category dan is_favorite', () async {
+    final db = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 8,
+        onCreate: DatabaseHelper.createSchema,
+      ),
+    );
+    addTearDown(() => db.close());
+
+    final columns = await columnNames(db, 'products');
+    expect(columns, contains('category'));
+    expect(columns, contains('is_favorite'));
+  });
+
   test('DB baru v7 membuat payments dan index', () async {
     final db = await databaseFactoryFfi.openDatabase(
       inMemoryDatabasePath,
