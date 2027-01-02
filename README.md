@@ -13,6 +13,8 @@ cetak ulang (reprint).
   Legacy memakai latar putih penuh dan resolusi 48/72/96/144/192 px.
 - Package id (`com.s5kw3.strukbensin`), skema DB v7, versi build, dan signing
   tidak berubah.
+- Versi beta aktif: **1.1.0-beta+4** (versionName `1.1.0-beta`, build `4`);
+  badge BETA di layar Tentang tetap ada.
 
 ## Kompatibilitas & build
 
@@ -76,9 +78,11 @@ Ekspor/impor template JSON menyimpan gambar/logo sebagai path lokal. Saat templa
 
 Beberapa printer thermal memakai nol bergaris (slashed zero) di font bawaan. Ini **known limitation perangkat**, bukan bug aplikasi. Gunakan self-test/DIP switch printer untuk mengubahnya; aplikasi tidak mengganti font global secara default karena belum terverifikasi dan berisiko mengubah layout.
 
-### Batasan terpasang: label struk tidak ikut Backup/Restore
+### Backup/Restore menyertakan label struk
 
-Label struk (`label_pump`, `label_operator`, dan `label_vehicle`) disimpan di `SharedPreferences`, sedangkan Backup/Restore saat ini belum memindahkan preferensi tersebut. Setelah restore ke perangkat/data aplikasi baru, label kustom bisa hilang dan kembali ke default. Ini **known limitation sementara** (issue #31), bukan bug aplikasi. Solusi yang diusulkan (belum dikerjakan) adalah menyertakan label dalam paket backup dan menuliskannya kembali saat restore; backup lama akan memakai default bila label tidak tersedia.
+Backup ZIP kini memuat file `labels.json` di root dengan `label_pump`, `label_operator`, dan `label_vehicle`. Saat restore, label diterapkan setelah transaksi SQLite sukses, sehingga label kustom ikut kembali ke perangkat atau data aplikasi baru.
+
+Format lama yang menyimpan label di `data.json` tetap dibaca untuk kompatibilitas. Backup tanpa `labels.json` dan tanpa label tetap aman; restore tidak error dan label perangkat dipertahankan. Jika `labels.json` rusak, restore data/template tetap berjalan, label perangkat tidak diubah, dan aplikasi mencatat warning (tanpa fallback ke `data.json`).
 
 ### Ekspor Transaksi CSV
 
@@ -282,11 +286,11 @@ CREATE INDEX idx_payments_receipt ON payments(receipt_id);
   cicilan baru untuk transaksi lama tetap bisa dicatat setelah restore.
 - Known limitation: template default belum memuat `{{paymentNote}}`
   (placeholder itu didukung dan bisa dipakai di template kustom); label struk
-  masih tidak ikut Backup/Restore (issue #31); preferensi reset nomor
-  resi tidak ikut Backup/Restore (issue #36/#46), sedangkan `last_receipt_no`
-  tetap ikut backup. Opsional/telah direncanakan tetapi belum diimplementasi:
-  hapus payment untuk koreksi cicilan, Tandai Lunas sebagai payment row audit,
-  dan ringkasan cicilan di CSV.
+  kini ikut Backup/Restore via `labels.json` (issue #31 selesai), sedangkan
+  preferensi reset nomor resi tidak ikut Backup/Restore (issue #36/#46),
+  sedangkan `last_receipt_no` tetap ikut backup. Opsional/telah direncanakan
+  tetapi belum diimplementasi: hapus payment untuk koreksi cicilan, Tandai
+  Lunas sebagai payment row audit, dan ringkasan cicilan di CSV.
 
 ## Parser template struk
 
