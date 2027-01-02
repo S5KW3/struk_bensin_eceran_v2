@@ -90,6 +90,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
         }
       });
+      await tester.pumpAndSettle();
     }
 
   Future<void> addItem(WidgetTester tester) async {
