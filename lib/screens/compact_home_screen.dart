@@ -1545,12 +1545,12 @@ class _ProductCard extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 90;
-        final initialSize = compact ? 28.0 : 42.0;
+        final initialSize = compact ? 24.0 : 42.0;
         final nameStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontSize: compact ? 9 : 11,
+          fontSize: compact ? 8 : 11,
         );
         final priceStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-          fontSize: compact ? 9 : null,
+          fontSize: compact ? 8 : null,
         );
         return Card(
           key: const Key('product-grid-item'),
@@ -1579,7 +1579,7 @@ class _ProductCard extends StatelessWidget {
                           productInitials(product.name),
                           style: TextStyle(
                             color: const Color(0xFF0B5E3B),
-                            fontSize: compact ? 10 : 14,
+                            fontSize: compact ? 9 : 14,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
