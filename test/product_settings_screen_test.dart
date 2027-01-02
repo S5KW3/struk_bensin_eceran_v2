@@ -108,7 +108,9 @@ void main() {
     await tester.enterText(addFields.at(1), '25000');
     await tester.enterText(addFields.at(2), 'L');
     await tester.enterText(addFields.at(3), 'Aditif');
-    await tester.tap(find.widgetWithText(SwitchListTile, 'Favorit'));
+    await tester.ensureVisible(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
     await tester.pumpAndSettle();
@@ -200,7 +202,9 @@ void main() {
         expect(favoriteSwitch.value, isFalse);
 
         await tester.enterText(fields.at(3), 'Bensin');
-        await tester.tap(find.widgetWithText(SwitchListTile, 'Favorit'));
+        await tester.ensureVisible(find.byType(Switch));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(Switch).first);
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
         await tester.pumpAndSettle();
