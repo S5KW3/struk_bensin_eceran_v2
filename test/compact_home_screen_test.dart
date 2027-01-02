@@ -82,7 +82,6 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
         }
       });
-      await tester.pump();
       for (var index = 0; index < 300; index++) {
         await tester.pump(const Duration(milliseconds: 100));
         if (find.byKey(const Key('meta-receipt-no')).evaluate().isNotEmpty) {

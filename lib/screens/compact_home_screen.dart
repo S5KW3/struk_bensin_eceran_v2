@@ -1545,7 +1545,7 @@ class _ProductCard extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 90;
-        final initialSize = compact ? 30.0 : 42.0;
+        final initialSize = compact ? 28.0 : 42.0;
         final nameStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
           fontSize: compact ? 9 : 11,
         );
@@ -1587,7 +1587,7 @@ class _ProductCard extends StatelessWidget {
                       SizedBox(height: compact ? 2 : 4),
                       Text(
                         product.name,
-                        maxLines: compact ? 1 : 2,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: nameStyle,
