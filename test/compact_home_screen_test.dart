@@ -68,6 +68,9 @@ void main() {
       tester.view.physicalSize = Size(width, 5000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
+      addTearDown(() async {
+        await tester.pumpAndSettle();
+      });
       await tester.runAsync(() async {
         await tester.pumpWidget(
           MaterialApp(
