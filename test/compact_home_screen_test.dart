@@ -78,8 +78,8 @@ void main() {
           ),
         );
         await Future<void>.delayed(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
       });
-      await tester.pump();
     }
 
   Future<void> addItem(WidgetTester tester) async {
