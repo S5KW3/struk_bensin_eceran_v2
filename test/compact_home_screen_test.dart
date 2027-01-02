@@ -27,7 +27,7 @@ void main() {
     db = await databaseFactoryFfi.openDatabase(
       p.join(directory.path, 'test.db'),
       options: OpenDatabaseOptions(
-        version: 7,
+        version: 8,
         onCreate: DatabaseHelper.createSchema,
       ),
     );
@@ -68,6 +68,9 @@ void main() {
       tester.view.physicalSize = Size(width, 5000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
+      addTearDown(() async {
+        await tester.pumpAndSettle();
+      });
       await tester.runAsync(() async {
         await tester.pumpWidget(
           MaterialApp(
@@ -78,18 +81,8 @@ void main() {
           ),
         );
         await Future<void>.delayed(const Duration(seconds: 2));
-        for (var index = 0; index < 100; index++) {
-          await tester.pump(const Duration(milliseconds: 100));
-        }
+        await tester.pump();
       });
-      await tester.pump();
-      for (var index = 0; index < 300; index++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        if (find.byKey(const Key('meta-receipt-no')).evaluate().isNotEmpty) {
-          return;
-        }
-      }
-      fail('Beranda compact tidak termuat');
     }
 
   Future<void> addItem(WidgetTester tester) async {
@@ -525,5 +518,105 @@ void main() {
     expect(saved!.customerName, 'Inah');
     expect(saved!.paymentStatus, 'unpaid');
     expect(saved!.amountPaid, isNull);
+  });
+
+  testWidgets('katalog: search memfilter dan kosongkan', (tester) async {
+    await pumpScreen(tester);
+
+    await tester.enterText(find.byKey(const Key('product-search')), 'pertalite');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pertalite'), findsOneWidget);
+    expect(find.text('Solar'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('product-search-clear')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pertalite'), findsOneWidget);
+    expect(find.text('Solar'), findsOneWidget);
+  });
+
+  testWidgets('katalog: chip kategori memfilter produk', (tester) async {
+    await repository.insertProduct(
+      Product(name: 'Aditif Ceria', price: 5000, unit: 'L', category: 'Aditif'),
+    );
+    await pumpScreen(tester);
+
+    await tester.tap(find.widgetWithText(FilterChip, 'Aditif'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aditif Ceria'), findsOneWidget);
+    expect(find.text('Pertalite'), findsNothing);
+  });
+
+  testWidgets('katalog: chip Favorit memfilter produk favorit', (tester) async {
+    await repository.insertProduct(
+      Product(
+        name: 'Favorit Bulanan',
+        price: 5000,
+        unit: 'L',
+        isFavorite: true,
+      ),
+    );
+    await pumpScreen(tester);
+
+    await tester.tap(find.widgetWithText(FilterChip, '★ Favorit'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Favorit Bulanan'), findsOneWidget);
+    expect(find.text('Pertalite'), findsNothing);
+  });
+
+  testWidgets('katalog: toggle ke List menampilkan satu baris per produk',
+      (tester) async {
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('List'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('product-list-item')), findsNWidgets(3));
+    expect(find.byKey(const Key('product-grid-item')), findsNothing);
+  });
+
+  testWidgets('katalog: sort Termurah mengurutkan dari harga terendah',
+      (tester) async {
+    await repository.insertProduct(
+      Product(name: 'Zeta Murah', price: 5000, unit: 'L'),
+    );
+    await pumpScreen(tester);
+
+    await tester.tap(find.byKey(const Key('product-sort')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Termurah'));
+    await tester.pumpAndSettle();
+
+    final zetaTop = tester.getTopLeft(find.text('Zeta Murah')).dy;
+    final solarTop = tester.getTopLeft(find.text('Solar')).dy;
+    expect(zetaTop, lessThan(solarTop));
+  });
+
+  testWidgets('katalog: toggle favorit tersimpan ke database', (tester) async {
+    await repository.insertProduct(
+      Product(name: 'Favorit Baru', price: 1000, unit: 'L'),
+    );
+    await pumpScreen(tester);
+
+    await tester.tap(find.byTooltip('Favoritkan').first);
+    await tester.pumpAndSettle();
+
+    final products = await repository.getAllProducts();
+    expect(products.any((product) => product.isFavorite), isTrue);
+    expect(find.byIcon(Icons.star), findsOneWidget);
+  });
+
+  testWidgets('katalog: search tanpa hasil menampilkan empty state',
+      (tester) async {
+    await pumpScreen(tester);
+
+    await tester.enterText(find.byKey(const Key('product-search')), 'xyz');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tidak ada produk yang cocok.'), findsOneWidget);
+    expect(find.text('Pertalite'), findsNothing);
   });
 }

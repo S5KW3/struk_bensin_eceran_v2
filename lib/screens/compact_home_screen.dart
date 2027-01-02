@@ -22,6 +22,7 @@ import '../services/user_labels_store.dart';
 import '../services/receipt_number_reset_store.dart';
 import '../services/store_logo_store.dart';
 import '../utils/format.dart';
+import '../utils/product_initials.dart';
 import '../utils/receipt_no.dart';
 import '../utils/today_summary.dart';
 import '../widgets/cart_view.dart';
@@ -364,6 +365,19 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
     });
   }
 
+  Future<void> _toggleFavorite(Product product) async {
+    final updated = product.copyWith(isFavorite: !product.isFavorite);
+    final db = _dbInstance ?? await _db().database;
+    await ProductRepository(db).updateProduct(updated);
+    if (!mounted) return;
+    setState(() {
+      _products = [
+        for (final item in _products)
+          item.id == updated.id ? updated : item,
+      ];
+    });
+  }
+
   void _removeFromCart(CartItem item) {
     setState(() => _cart.remove(item.productId));
   }
@@ -630,6 +644,7 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
                   onAdd: _addToCart,
                   enabled: !_saving,
                   resetKey: _cartFormResetKey,
+                  onToggleFavorite: _toggleFavorite,
                 ),
                 const SizedBox(height: 8),
                 CartView(
@@ -1037,6 +1052,10 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
   String _two(int value) => value.toString().padLeft(2, '0');
 }
 
+enum _ProductViewMode { grid, list }
+
+enum _ProductSortMode { name, favorites, priceAsc, priceDesc }
+
 class _CompactCartEntryForm extends StatefulWidget {
   const _CompactCartEntryForm({
     super.key,
@@ -1044,12 +1063,14 @@ class _CompactCartEntryForm extends StatefulWidget {
     required this.onAdd,
     required this.enabled,
     required this.resetKey,
+    required this.onToggleFavorite,
   });
 
   final List<Product> products;
   final ValueChanged<CartItem> onAdd;
   final bool enabled;
   final int resetKey;
+  final Future<void> Function(Product product) onToggleFavorite;
 
   @override
   State<_CompactCartEntryForm> createState() => _CompactCartEntryFormState();
@@ -1058,7 +1079,12 @@ class _CompactCartEntryForm extends StatefulWidget {
 class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
   final TextEditingController _volumeController = TextEditingController();
   final TextEditingController _totalController = TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
   Product? _selected;
+  String _query = '';
+  String _category = 'Semua';
+  _ProductSortMode _sort = _ProductSortMode.name;
+  _ProductViewMode _view = _ProductViewMode.grid;
 
   @override
   void initState() {
@@ -1081,6 +1107,12 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
         _selected = widget.products.first;
       } else {
         _selected = null;
+      }
+    }
+    if (_selected != null) {
+      final visibleIds = _visibleProducts.map((product) => product.id).toSet();
+      if (!visibleIds.contains(_selected!.id)) {
+        _selected = _visibleProducts.isEmpty ? null : _visibleProducts.first;
       }
     }
   }
@@ -1169,6 +1201,83 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
     });
   }
 
+  List<Product> get _visibleProducts {
+    final query = _query.trim().toLowerCase();
+    var items = widget.products
+        .where((product) => product.name.toLowerCase().contains(query))
+        .toList();
+
+    if (_category == '★ Favorit') {
+      items = items.where((product) => product.isFavorite).toList();
+    } else if (_category != 'Semua') {
+      items = items.where((product) => product.category == _category).toList();
+    }
+
+    switch (_sort) {
+      case _ProductSortMode.name:
+        items.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        break;
+      case _ProductSortMode.favorites:
+        items.sort((a, b) {
+          final byFavorite = (b.isFavorite ? 1 : 0).compareTo(a.isFavorite ? 1 : 0);
+          return byFavorite != 0
+              ? byFavorite
+              : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        });
+        break;
+      case _ProductSortMode.priceAsc:
+        items.sort((a, b) =>
+            a.price != b.price ? a.price.compareTo(b.price) : a.name.compareTo(b.name));
+        break;
+      case _ProductSortMode.priceDesc:
+        items.sort((a, b) =>
+            a.price != b.price ? b.price.compareTo(a.price) : a.name.compareTo(b.name));
+        break;
+    }
+    return items;
+  }
+
+  List<String> get _categories {
+    final categories = widget.products
+        .map((product) => product.category)
+        .whereType<String>()
+        .where((category) => category.isNotEmpty)
+        .toList()
+      ..sort();
+    return ['Semua', '★ Favorit', ...categories];
+  }
+
+  void _ensureSelection() {
+    if (_selected == null) {
+      if (_visibleProducts.isNotEmpty) _selected = _visibleProducts.first;
+      return;
+    }
+    if (_visibleProducts.any((product) => product.id == _selected!.id)) return;
+    _selected = _visibleProducts.isEmpty ? null : _visibleProducts.first;
+  }
+
+  void _setQuery(String value) {
+    _query = value;
+    _ensureSelection();
+    setState(() {});
+  }
+
+  void _setCategory(String value) {
+    _category = value;
+    _ensureSelection();
+    setState(() {});
+  }
+
+  void _setSort(_ProductSortMode value) {
+    _sort = value;
+    setState(() {});
+  }
+
+  void _setView(_ProductViewMode value) {
+    _view = value;
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -1179,16 +1288,146 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
-        if (widget.products.isEmpty)
+        TextField(
+          key: const Key('product-search'),
+          controller: _searchController,
+          onChanged: _setQuery,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: 'Cari produk...',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    key: const Key('product-search-clear'),
+                    tooltip: 'Bersihkan pencarian',
+                    onPressed: () {
+                      _searchController.clear();
+                      _setQuery('');
+                    },
+                    icon: const Icon(Icons.clear),
+                  ),
+            border: const OutlineInputBorder(),
+            isDense: true,
+          ),
+        ),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 42,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final category in _categories)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(
-                      'Belum ada produk aktif. Tambah produk di Pengaturan → Produk.',
-                      style: Theme.of(context).textTheme.bodySmall,
+                    padding: const EdgeInsets.only(right: 6),
+                    child: FilterChip(
+                      label: Text(category),
+                      selected: _category == category,
+                      selectedColor: category == '★ Favorit' &&
+                              _category == category
+                          ? const Color(0xFFFFF0CC)
+                          : Theme.of(context).colorScheme.primaryContainer,
+                      checkmarkColor: Colors.green.shade900,
+                      onSelected: (_) => _setCategory(category),
                     ),
-                  )
-                else
-                  GridView.count(
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: SizedBox(
+                height: 40,
+                child: SegmentedButton<_ProductViewMode>(
+                  key: const Key('product-view-toggle'),
+                  style: SegmentedButton.styleFrom(
+                    textStyle: const TextStyle(fontSize: 11),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                  ),
+                  segments: const [
+                    ButtonSegment(
+                      value: _ProductViewMode.grid,
+                      label: Text('Grid'),
+                    ),
+                    ButtonSegment(
+                      value: _ProductViewMode.list,
+                      label: Text('List'),
+                    ),
+                  ],
+                  selected: {_view},
+                  onSelectionChanged: widget.enabled
+                      ? (values) {
+                          if (values.isEmpty) return;
+                          _setView(values.first);
+                        }
+                      : null,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 2,
+              child: DropdownButton<_ProductSortMode>(
+                key: const Key('product-sort'),
+                value: _sort,
+                isExpanded: true,
+                isDense: true,
+                items: [
+                  DropdownMenuItem(
+                    value: _ProductSortMode.name,
+                    child: Text('Nama A–Z',
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ),
+                  DropdownMenuItem(
+                    value: _ProductSortMode.favorites,
+                    child: Text('Favorit dulu',
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ),
+                  DropdownMenuItem(
+                    value: _ProductSortMode.priceAsc,
+                    child: Text('Termurah',
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ),
+                  DropdownMenuItem(
+                    value: _ProductSortMode.priceDesc,
+                    child: Text('Termahal',
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ),
+                ],
+                onChanged: widget.enabled
+                    ? (value) {
+                        if (value != null) _setSort(value);
+                      }
+                    : null,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (widget.products.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              'Belum ada produk aktif. Tambah produk di Pengaturan → Produk.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          )
+        else if (_visibleProducts.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              'Tidak ada produk yang cocok.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          )
+        else if (_view == _ProductViewMode.grid)
+          GridView.count(
             crossAxisCount: 4,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -1196,12 +1435,26 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
             crossAxisSpacing: 6,
             childAspectRatio: 1.05,
             children: [
-              for (final product in widget.products)
+              for (final product in _visibleProducts)
                 _ProductCard(
                   product: product,
                   selected: _selected?.id == product.id,
                   enabled: widget.enabled,
                   onTap: () => _select(product),
+                  onToggleFavorite: widget.onToggleFavorite,
+                ),
+            ],
+          )
+        else
+          Column(
+            children: [
+              for (final product in _visibleProducts)
+                _ProductListTile(
+                  product: product,
+                  selected: _selected?.id == product.id,
+                  enabled: widget.enabled,
+                  onTap: () => _select(product),
+                  onToggleFavorite: widget.onToggleFavorite,
                 ),
             ],
           ),
@@ -1252,9 +1505,9 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
           const SizedBox(height: 4),
           Text(
             'Isi volume atau total (salah satu cukup). '
-                        'Jika keduanya diisi, total dipakai sebagai nominal.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+            'Jika keduanya diisi, total dipakai sebagai nominal.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
@@ -1277,45 +1530,199 @@ class _ProductCard extends StatelessWidget {
     required this.selected,
     required this.enabled,
     required this.onTap,
+    required this.onToggleFavorite,
   });
 
   final Product product;
   final bool selected;
   final bool enabled;
   final VoidCallback onTap;
+  final Future<void> Function(Product product) onToggleFavorite;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 90;
+        final initialSize = compact ? 24.0 : 42.0;
+        final nameStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
+          fontSize: compact ? 8 : 11,
+        );
+        final priceStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+          fontSize: compact ? 8 : null,
+        );
+        return Card(
+          key: const Key('product-grid-item'),
+          margin: EdgeInsets.zero,
+          color: selected ? scheme.primaryContainer : null,
+          child: Stack(
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: enabled ? onTap : null,
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: initialSize,
+                        height: initialSize,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD8F0E4),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          productInitials(product.name),
+                          style: TextStyle(
+                            color: const Color(0xFF0B5E3B),
+                            fontSize: compact ? 9 : 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: compact ? 2 : 4),
+                      Text(
+                        product.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: nameStyle,
+                      ),
+                      if (!compact &&
+                          product.category != null &&
+                          product.category!.isNotEmpty)
+                        Text(
+                          product.category!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(fontSize: 9),
+                        ),
+                      Text(
+                        formatRupiah(product.price),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: priceStyle,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 2,
+                right: 2,
+                child: IconButton(
+                  tooltip: product.isFavorite ? 'Hapus favorit' : 'Favoritkan',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  iconSize: 18,
+                  icon: Icon(
+                    product.isFavorite ? Icons.star : Icons.star_border,
+                    color: product.isFavorite
+                        ? const Color(0xFFF5B73C)
+                        : scheme.onSurfaceVariant,
+                  ),
+                  onPressed: enabled
+                      ? () => onToggleFavorite(product)
+                      : null,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+}
+
+class _ProductListTile extends StatelessWidget {
+  const _ProductListTile({
+    required this.product,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+    required this.onToggleFavorite,
+  });
+
+  final Product product;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+  final Future<void> Function(Product product) onToggleFavorite;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Card(
-      margin: EdgeInsets.zero,
+      key: const Key('product-list-item'),
+      margin: const EdgeInsets.only(bottom: 6),
       color: selected ? scheme.primaryContainer : null,
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: enabled ? onTap : null,
         child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.all(8),
+          child: Row(
             children: [
-              Text(
-                              product.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                fontSize: 11,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                                                          formatRupiah(product.price),
-                                                          maxLines: 1,
-                                                          overflow: TextOverflow.ellipsis,
-                                                          textAlign: TextAlign.center,
-                                                          style: Theme.of(context).textTheme.bodySmall,
-                                                        ),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFD8F0E4),
+                  borderRadius: BorderRadius.all(Radius.circular(6)),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  productInitials(product.name),
+                  style: const TextStyle(
+                    color: Color(0xFF0B5E3B),
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      product.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    Text(
+                      '${product.category ?? 'Tanpa kategori'} · '
+                      '${product.unit} ${formatRupiah(product.price)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: product.isFavorite ? 'Hapus favorit' : 'Favoritkan',
+                icon: Icon(
+                  product.isFavorite ? Icons.star : Icons.star_border,
+                  color: product.isFavorite
+                      ? const Color(0xFFF5B73C)
+                      : scheme.onSurfaceVariant,
+                ),
+                onPressed: enabled
+                    ? () => onToggleFavorite(product)
+                    : null,
+              ),
             ],
           ),
         ),
