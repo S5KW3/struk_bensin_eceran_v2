@@ -81,6 +81,14 @@ void main() {
         for (var index = 0; index < 100; index++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
+        for (var index = 0; index < 200; index++) {
+          if (find.byKey(const Key('product-grid-item')).evaluate().isNotEmpty ||
+              find.byKey(const Key('product-list-item')).evaluate().isNotEmpty ||
+              find.text('Tidak ada produk yang cocok').evaluate().isNotEmpty) {
+            break;
+          }
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       });
     }
 
