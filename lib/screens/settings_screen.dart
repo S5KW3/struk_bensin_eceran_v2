@@ -548,11 +548,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           icon: Icons.backup,
                           children: [
                             Text(
-                              'Backup semua transaksi, template, produk, pengaturan, dan '
-                              'logo ke ZIP di folder Download. Restore menggantikan semua '
-                              'data dan menampilkan ringkasan hasil.',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
+                                                          'Backup semua transaksi, template, produk, pengaturan, '
+                                                          'label struk, dan logo ke ZIP di folder Download. '
+                                                          'Restore menggantikan semua data dan menampilkan '
+                                                          'ringkasan hasil.',
+                                                          style: Theme.of(context).textTheme.bodySmall,
+                                                        ),
                             const SizedBox(height: 12),
                             DatabaseBackupRestoreSection(
                               backup: () async {
