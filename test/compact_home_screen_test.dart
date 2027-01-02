@@ -78,7 +78,7 @@ void main() {
           ),
         );
         await Future<void>.delayed(const Duration(seconds: 2));
-        await tester.pumpAndSettle();
+        await tester.pump();
       });
     }
 
@@ -539,7 +539,6 @@ void main() {
     );
     await pumpScreen(tester);
 
-    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Aditif'));
     await tester.tap(find.widgetWithText(FilterChip, 'Aditif'));
     await tester.pumpAndSettle();
 
@@ -558,7 +557,6 @@ void main() {
     );
     await pumpScreen(tester);
 
-    await tester.ensureVisible(find.widgetWithText(FilterChip, '★ Favorit'));
     await tester.tap(find.widgetWithText(FilterChip, '★ Favorit'));
     await tester.pumpAndSettle();
 
@@ -570,7 +568,6 @@ void main() {
       (tester) async {
     await pumpScreen(tester);
 
-    await tester.ensureVisible(find.text('List'));
     await tester.tap(find.text('List'));
     await tester.pumpAndSettle();
 
@@ -585,10 +582,8 @@ void main() {
     );
     await pumpScreen(tester);
 
-    await tester.ensureVisible(find.byKey(const Key('product-sort')));
     await tester.tap(find.byKey(const Key('product-sort')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Termurah'));
     await tester.tap(find.text('Termurah'));
     await tester.pumpAndSettle();
 
@@ -603,7 +598,6 @@ void main() {
     );
     await pumpScreen(tester);
 
-    await tester.ensureVisible(find.byTooltip('Favoritkan').first);
     await tester.tap(find.byTooltip('Favoritkan').first);
     await tester.pumpAndSettle();
 
