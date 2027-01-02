@@ -1542,93 +1542,105 @@ class _ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      key: const Key('product-grid-item'),
-      margin: EdgeInsets.zero,
-      color: selected ? scheme.primaryContainer : null,
-      child: Stack(
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: enabled ? onTap : null,
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFD8F0E4),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      productInitials(product.name),
-                      style: const TextStyle(
-                        color: Color(0xFF0B5E3B),
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 90;
+        final initialSize = compact ? 30.0 : 42.0;
+        final nameStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
+          fontSize: compact ? 9 : 11,
+        );
+        final priceStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+          fontSize: compact ? 9 : null,
+        );
+        return Card(
+          key: const Key('product-grid-item'),
+          margin: EdgeInsets.zero,
+          color: selected ? scheme.primaryContainer : null,
+          child: Stack(
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: enabled ? onTap : null,
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: initialSize,
+                        height: initialSize,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD8F0E4),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          productInitials(product.name),
+                          style: TextStyle(
+                            color: const Color(0xFF0B5E3B),
+                            fontSize: compact ? 10 : 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    product.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 11,
-                    ),
-                  ),
-                  if (product.category != null && product.category!.isNotEmpty)
-                    Text(
-                      product.category!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 9,
+                      SizedBox(height: compact ? 2 : 4),
+                      Text(
+                        product.name,
+                        maxLines: compact ? 1 : 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: nameStyle,
                       ),
-                    ),
-                  Text(
-                    formatRupiah(product.price),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall,
+                      if (!compact &&
+                          product.category != null &&
+                          product.category!.isNotEmpty)
+                        Text(
+                          product.category!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(fontSize: 9),
+                        ),
+                      Text(
+                        formatRupiah(product.price),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: priceStyle,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-          Positioned(
-            top: 2,
-            right: 2,
-            child: IconButton(
-              tooltip: product.isFavorite ? 'Hapus favorit' : 'Favoritkan',
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              iconSize: 18,
-              icon: Icon(
-                product.isFavorite ? Icons.star : Icons.star_border,
-                color: product.isFavorite
-                    ? const Color(0xFFF5B73C)
-                    : scheme.onSurfaceVariant,
+              Positioned(
+                top: 2,
+                right: 2,
+                child: IconButton(
+                  tooltip: product.isFavorite ? 'Hapus favorit' : 'Favoritkan',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  iconSize: 18,
+                  icon: Icon(
+                    product.isFavorite ? Icons.star : Icons.star_border,
+                    color: product.isFavorite
+                        ? const Color(0xFFF5B73C)
+                        : scheme.onSurfaceVariant,
+                  ),
+                  onPressed: enabled
+                      ? () => onToggleFavorite(product)
+                      : null,
+                ),
               ),
-              onPressed: enabled
-                  ? () => onToggleFavorite(product)
-                  : null,
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
-}
 
 class _ProductListTile extends StatelessWidget {
   const _ProductListTile({
