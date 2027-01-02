@@ -179,7 +179,7 @@ void main() {
       db: target,
       zipPath: zipPath,
       appDocumentsPath: restoreDocs.path,
-      applyLabels: (_) {},
+      applyLabels: (_) async {},
     );
 
     expect(summary.products, 3);
@@ -240,7 +240,7 @@ void main() {
       db: target,
       zipPath: zipPath,
       appDocumentsPath: restoreDocs.path,
-      applyLabels: (_) {},
+      applyLabels: (_) async {},
     );
 
     expect(summary.products, 1);

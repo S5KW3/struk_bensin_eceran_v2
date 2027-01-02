@@ -367,7 +367,8 @@ class _CompactHomeScreenState extends State<CompactHomeScreen> {
 
   Future<void> _toggleFavorite(Product product) async {
     final updated = product.copyWith(isFavorite: !product.isFavorite);
-    await ProductRepository(_db()).updateProduct(updated);
+    final db = _dbInstance ?? await _db().database;
+    await ProductRepository(db).updateProduct(updated);
     if (!mounted) return;
     setState(() {
       _products = [
@@ -1202,7 +1203,7 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
 
   List<Product> get _visibleProducts {
     final query = _query.trim().toLowerCase();
-    var items = _products
+    var items = widget.products
         .where((product) => product.name.toLowerCase().contains(query))
         .toList();
 
@@ -1237,8 +1238,12 @@ class _CompactCartEntryFormState extends State<_CompactCartEntryForm> {
   }
 
   List<String> get _categories {
-    final categories = <String>{_products.map((product) => product.category).whereType<String>().where((category) => category.isNotEmpty)};
-    categories.sort();
+    final categories = widget.products
+        .map((product) => product.category)
+        .whereType<String>()
+        .where((category) => category.isNotEmpty)
+        .toList()
+      ..sort();
     return ['Semua', '★ Favorit', ...categories];
   }
 

@@ -93,12 +93,7 @@ class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
       context: context,
       builder: (dialogContext) => _ProductFormDialog(
         product: product,
-        categories: _products
-            .map((product) => product.category)
-            .where((category) => category != null && category.isNotEmpty)
-            .toSet()
-            .toList()
-          ..sort(),
+        categories: _categorySuggestions,
       ),
     );
     if (updated == null || !mounted) return;
@@ -109,12 +104,7 @@ class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
     final created = await showDialog<Product?>(
       context: context,
       builder: (dialogContext) => _ProductFormDialog(
-        categories: _products
-            .map((product) => product.category)
-            .where((category) => category != null && category.isNotEmpty)
-            .toSet()
-            .toList()
-          ..sort(),
+        categories: _categorySuggestions,
       ),
     );
     if (created == null || !mounted) return;
@@ -187,6 +177,16 @@ class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
       );
   }
 
+  List<String> get _categorySuggestions {
+    final categories = _products
+        .map((product) => product.category)
+        .whereType<String>()
+        .where((category) => category.isNotEmpty)
+        .toList()
+      ..sort();
+    return categories;
+  }
+
   List<Product> get _visibleProducts {
     final query = _query.trim().toLowerCase();
     if (query.isEmpty) return _products;
@@ -246,9 +246,9 @@ class _ProductSettingsScreenState extends State<ProductSettingsScreen> {
                     ),
                     Expanded(
                       child: _visibleProducts.isEmpty
-                          ? Center(
+                          ? const Center(
                               child: Padding(
-                                padding: const EdgeInsets.all(24),
+                                padding: EdgeInsets.all(24),
                                 child: Text(
                                   'Tidak ada produk yang cocok.',
                                   textAlign: TextAlign.center,
